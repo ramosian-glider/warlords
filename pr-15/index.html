@@ -1612,12 +1612,12 @@
           p(10, 8, '#ff1744'); p(13, 8, '#ff1744'); // glowing red eyes
           p(11, 10, '#eceff1'); p(12, 10, '#eceff1'); // tiny fangs
           break;
-        case 'UND_SKEL': // Scary reaper-skeleton: hollow skull, high-contrast ribs & bold crescent-blade scythe
-          line(15, 4, 14, 20, '#5d4037'); // sturdy scythe shaft held near torso
+        case 'UND_SKEL': // Scary reaper-skeleton: rounded skull, high-contrast ribs & clean crescent-blade scythe
+          r(15, 4, 1, 16, '#5d4037'); // clean vertical scythe shaft
           // Bold sweeping crescent scythe blade with metallic cutting edge
           r(15, 3, 5, 2, '#90a4ae'); r(18, 5, 3, 2, '#90a4ae'); p(20, 7, '#90a4ae');
           r(16, 4, 4, 1, '#eceff1'); r(19, 5, 2, 2, '#ffffff'); p(20, 8, '#eceff1');
-          r(8, 4, 6, 5, '#eceff1'); r(9, 4, 4, 2, '#ffffff');
+          r(9, 4, 4, 1, '#ffffff'); r(8, 5, 6, 4, '#eceff1'); r(9, 5, 4, 1, '#ffffff'); // rounded cranium
           r(10, 6, 1, 2, '#080a0f'); r(13, 6, 1, 2, '#080a0f'); p(10, 6, '#ff1744'); p(13, 6, '#ff1744'); // hollow eyes
           r(10, 8, 4, 1, '#080a0f'); p(11, 8, '#eceff1'); p(13, 8, '#eceff1'); // grinning skull teeth
           r(6, 9, 9, 8, '#311b92'); r(6, 15, 2, 3, '#311b92'); r(12, 15, 2, 3, '#311b92'); // ragged reaper shroud
@@ -1627,20 +1627,21 @@
           r(9, 13, 4, 1, '#cfd8dc'); r(9, 14, 4, 1, '#080a0f');
           r(9, 16, 1, 4, '#eceff1'); r(12, 16, 1, 4, '#eceff1'); // bony legs
           break;
-        case 'UND_GHOUL': // Creepy hunched ghoul: sunken dark sockets, grimacing jaw & asymmetrical downward-clawed arms
+        case 'UND_GHOUL': // Creepy ghoul: sunken dark sockets, smooth torso & downward-clawed arm
           r(11, 5, 5, 4, '#9ea793'); r(11, 5, 5, 1, '#7d8a74'); // gaunt skull-like head
           r(12, 6, 1, 2, '#1b1e23'); r(14, 6, 1, 2, '#1b1e23'); // hollow sunken sockets
           r(12, 8, 3, 1, '#1b1e23'); p(13, 8, '#d7ccc8'); // jagged grimacing mouth
-          r(7, 8, 6, 3, '#4a148c'); r(8, 10, 6, 5, '#6a1b9a'); // hunched ragged torso
+          r(8, 9, 6, 6, '#4a148c'); r(9, 10, 5, 4, '#6a1b9a'); // clean hunched tunic (no upper-left hump)
           line(13, 10, 17, 13, '#9ea793'); line(17, 13, 18, 15, '#7d8a74'); p(18, 16, '#ef5350'); p(19, 15, '#ef5350'); // front clawed arm angled down
-          line(10, 11, 13, 15, '#7d8a74'); p(14, 16, '#ef5350'); // rear dangling claw
+          line(10, 11, 13, 14, '#7d8a74'); // tucked rear arm (no stray red hip pixel)
           r(8, 15, 2, 5, '#546e7a'); r(12, 15, 2, 5, '#546e7a'); // creeping legs
           break;
-        case 'UND_WOLF': // Dire wolf in predator stride: separated front/back legs, haunches, tail & glowing purple eye
+        case 'UND_WOLF': // Dire wolf in agile predator stride: leaner spine, clean tail separation & glowing purple eye
           p(15, 4, '#cfd8dc'); p(17, 4, '#cfd8dc'); // pointed ears
           r(15, 5, 5, 4, '#90a4ae'); r(19, 7, 3, 2, '#cfd8dc'); p(18, 6, '#e040fb'); // clean snout & glowing purple eye
-          r(12, 8, 5, 6, '#455a64'); r(6, 9, 7, 4, '#455a64'); r(8, 8, 8, 2, '#607d8b'); // deep chest, lean waist & grey fur ridge
-          line(6, 9, 2, 12, '#78909c'); line(5, 10, 2, 13, '#546e7a'); // bushy tail
+          r(12, 9, 5, 5, '#455a64'); r(12, 9, 4, 1, '#607d8b'); // shoulders & chest
+          r(6, 10, 6, 3, '#455a64'); r(7, 10, 5, 1, '#607d8b'); // leaner lowered spine/waist
+          line(5, 10, 2, 12, '#78909c'); line(4, 11, 2, 13, '#546e7a'); // separated bushy tail
           r(6, 13, 3, 2, '#37474f'); line(7, 15, 5, 19, '#37474f'); p(6, 19, '#cfd8dc'); // back haunched leg
           line(8, 14, 8, 19, '#263238'); // back far leg
           line(15, 14, 17, 19, '#37474f'); p(18, 19, '#cfd8dc'); // front striding leg
@@ -1782,9 +1783,9 @@
             ctx.beginPath();
             ctx.arc(drawX + ts * 0.5, drawY + ts * 0.52, ts * 0.34, 0, Math.PI * 2);
             ctx.fill();
-            const uSize = Math.round(ts * 0.84);
+            const uOffY = Math.round(ts * 0.04);
+            const uSize = Math.min(Math.round(ts * 0.78), Math.max(8, ts - 8 - uOffY));
             const uOffX = Math.round((ts - uSize) / 2);
-            const uOffY = Math.round(ts * 0.06);
             ctx.drawImage(PixelArt.getUnitSprite(top.type), drawX + uOffX, drawY + uOffY, uSize, uSize);
           } else {
             ctx.font = `${Math.floor(ts * 0.55)}px sans-serif`;
