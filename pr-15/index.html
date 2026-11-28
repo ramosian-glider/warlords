@@ -1622,29 +1622,30 @@
           p(10, 7, '#1c1b26'); p(13, 7, '#1c1b26');
           p(10, 8, '#ff4081'); p(13, 8, '#ff4081');
           break;
-        case 'UND_SKEL': // Skeleton Warrior: warm bone (#e8e0cc), purple cloak, sword & small round shield
-          r(6, 9, 9, 8, '#6a1b9a'); r(6, 15, 2, 3, '#38006b'); r(12, 15, 2, 3, '#38006b'); // purple cloak
-          // Rounded bone skull with warm bone + gray shading for snow contrast
-          r(9, 4, 4, 1, '#e8e0cc'); r(8, 5, 6, 4, '#e8e0cc'); r(12, 6, 2, 3, '#9e9585');
+        case 'UND_SKEL': // Reaper-skeleton: sweeping crescent scythe, rounded bone skull, purple cloak & high-contrast ribs
+          r(15, 4, 1, 16, '#5d4037'); // clean vertical scythe shaft
+          // Bold sweeping curved scythe blade extending outward and curving down cleanly
+          r(15, 3, 5, 2, '#90a4ae'); r(18, 5, 3, 2, '#90a4ae'); p(20, 7, '#90a4ae');
+          r(16, 4, 4, 1, '#eceff1'); r(19, 5, 2, 2, '#ffffff'); p(20, 8, '#eceff1');
+          // Rounded bone skull with highlight + shade for snow legibility
+          r(9, 4, 4, 1, '#ffffff'); r(8, 5, 6, 4, '#e8e0cc'); r(12, 6, 2, 3, '#9e9585');
           r(10, 6, 1, 2, '#14121c'); r(13, 6, 1, 2, '#14121c'); p(10, 6, '#ff4081'); p(13, 6, '#ff4081');
           r(10, 8, 4, 1, '#14121c'); p(11, 8, '#e8e0cc'); p(13, 8, '#e8e0cc');
-          // Exposed ribcage with dark gaps
+          r(6, 9, 9, 8, '#6a1b9a'); r(6, 15, 2, 3, '#38006b'); r(12, 15, 2, 3, '#38006b'); // purple cloak
+          // High-contrast ribcage & pelvis with dark 1px gaps
           r(9, 9, 4, 1, '#e8e0cc'); r(9, 10, 4, 1, '#14121c');
           r(9, 11, 4, 1, '#e8e0cc'); r(9, 12, 4, 1, '#14121c');
           r(9, 13, 4, 1, '#9e9585'); r(9, 14, 4, 1, '#14121c');
-          // Small round shield on left & sword raised right
-          r(4, 10, 4, 5, '#546e7a'); r(5, 11, 2, 3, '#9e9585'); p(6, 12, '#6a1b9a');
-          line(16, 11, 20, 4, '#eceff1'); p(20, 4, '#ffffff'); r(15, 11, 3, 1, '#9e9585');
           r(9, 16, 1, 4, '#e8e0cc'); r(12, 16, 1, 4, '#9e9585'); // bony legs
           break;
-        case 'UND_GHOUL': // Rotting Ghoul: darker/greener than Skeleton, exposed gaunt head, tattered hair, purple rags & sickly green decay
+        case 'UND_GHOUL': // Eerie hunched shambling ghoul: gaunt face, smooth back, purple rags & angled claw
           r(11, 4, 4, 1, '#1c1b26'); p(10, 5, '#1c1b26'); // tattered dark hair
-          r(11, 5, 5, 4, '#6b7a5e'); r(11, 5, 5, 1, '#4f5d44'); // gray-green rotting head
-          p(12, 6, '#b2ff59'); p(14, 6, '#b2ff59'); // sunken glowing eyes
-          r(12, 8, 3, 1, '#14121c'); // open grimacing mouth
-          r(7, 9, 7, 6, '#38006b'); r(8, 10, 5, 4, '#6a1b9a'); p(9, 11, '#b2ff59'); p(12, 13, '#b2ff59'); // purple rags + green decay
-          line(13, 10, 18, 13, '#6b7a5e'); line(18, 13, 19, 16, '#4f5d44'); p(19, 16, '#b2ff59'); // long forward clawed arm
-          line(10, 11, 13, 15, '#4f5d44'); // hunched rear arm
+          r(11, 5, 5, 4, '#6b7a5e'); r(11, 5, 5, 1, '#4f5d44'); // gaunt gray-green head
+          r(12, 6, 1, 2, '#14121c'); r(14, 6, 1, 2, '#14121c'); p(12, 6, '#b2ff59'); p(14, 6, '#b2ff59'); // sunken eerie eyes
+          r(12, 8, 3, 1, '#14121c'); p(13, 8, '#d7ccc8'); // jagged grimacing mouth
+          r(8, 9, 6, 6, '#38006b'); r(9, 10, 5, 4, '#6a1b9a'); p(10, 12, '#b2ff59'); // hunched purple rags (smooth back)
+          line(13, 10, 17, 13, '#6b7a5e'); line(17, 13, 18, 15, '#4f5d44'); p(18, 16, '#b2ff59'); p(19, 15, '#b2ff59'); // angled shambling claw
+          line(10, 11, 13, 14, '#4f5d44'); // tucked rear arm (no stray hip pixel)
           r(8, 15, 2, 5, '#455a64'); r(12, 15, 2, 5, '#455a64');
           break;
         case 'UND_WOLF': // Dire Wolf: lower head, shorter legs/neck, pointed snout, jagged purple-tinted back mane & magenta eye
@@ -1820,7 +1821,7 @@
           ctx.strokeStyle = '#14121c';
           ctx.lineWidth = 1.5;
           if (pixelArtMode) {
-            const mx = Math.round(drawX + ts * 0.16), my = Math.round(drawY + ts - 12);
+            const mx = Math.round(drawX + ts * 0.18), my = Math.round(drawY + ts - 13);
             const mr = Math.max(3, Math.round(ts * 0.095));
             ctx.beginPath();
             if (top.owner === 'EMPIRE') {
