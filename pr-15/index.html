@@ -1771,10 +1771,7 @@
         if (town) {
           if (pixelArtMode) {
             const pad = Math.round(ts * 0.06);
-            ctx.save();
-            if (units.length > 0) ctx.globalAlpha = 0.8; // Dim town by 20% when a unit stands on it
             ctx.drawImage(PixelArt.getTownSprite(town.owner), px + pad, py + pad, ts - pad * 2, ts - pad * 2);
-            ctx.restore();
           } else {
             ctx.fillStyle = town.owner ? CONFIG.FACTIONS[town.owner].color : '#757575';
             ctx.beginPath();
@@ -1799,15 +1796,9 @@
             if (t >= 1) animatingUnits.delete(top.id);
           }
           if (pixelArtMode) {
-            const baseOffY = Math.round(ts * 0.04);
-            const baseSize = Math.min(Math.round(ts * 0.80), Math.max(8, ts - 8 - baseOffY));
-            let uSize = baseSize, uOffX = Math.round((ts - uSize) / 2), uOffY = baseOffY;
-            if (town && !anim) {
-              // Stacked on town: draw unit at 80% scale, offset to lower-right
-              uSize = Math.max(8, Math.round(baseSize * 0.8));
-              uOffX = Math.round(ts - uSize - 2);
-              uOffY = Math.round(ts - uSize - 7);
-            }
+            const uOffY = Math.round(ts * 0.04);
+            const uSize = Math.min(Math.round(ts * 0.80), Math.max(8, ts - 8 - uOffY));
+            const uOffX = Math.round((ts - uSize) / 2);
             ctx.drawImage(PixelArt.getUnitSprite(top.type), drawX + uOffX, drawY + uOffY, uSize, uSize);
           } else {
             ctx.font = `${Math.floor(ts * 0.55)}px sans-serif`;
