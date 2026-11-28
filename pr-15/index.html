@@ -1510,171 +1510,188 @@
       };
 
       switch (type) {
-        case 'EMP_SCOUT': // Hooded leather-armored ranger with belt, boots & angled dagger
-          r(10, 3, 4, 1, '#1e88e5'); r(9, 4, 6, 3, '#1565c0'); r(10, 6, 4, 2, '#263238'); // shadowed hood (no dot eyes)
-          r(8, 8, 8, 2, '#1e3a5f'); r(9, 10, 6, 4, '#5d4037'); r(9, 13, 6, 1, '#d7ccc8'); // leather jerkin & belt
-          r(7, 9, 2, 7, '#1565c0'); // flowing side cloak
-          r(9, 14, 2, 3, '#37474f'); r(13, 14, 2, 3, '#37474f'); // trousers
+        case 'EMP_SCOUT': // Slim hooded ranger (Tier 1): top-left light-blue rim light, gold belt trim & angled dagger
+          r(10, 4, 4, 1, '#64b5f6'); r(9, 5, 6, 3, '#1976d2'); r(9, 5, 2, 1, '#64b5f6'); r(10, 7, 4, 2, '#1c1b26'); // rim-lit hood
+          r(8, 9, 8, 2, '#0d47a1'); r(8, 9, 2, 1, '#64b5f6'); // shoulder rim light
+          r(9, 11, 6, 3, '#6d4c41'); r(9, 13, 6, 1, '#ffc107'); // leather jerkin & gold belt trim
+          r(7, 10, 2, 6, '#1976d2'); // flowing side cloak
+          r(9, 14, 2, 3, '#455a64'); r(13, 14, 2, 3, '#455a64'); // trousers
           r(9, 17, 2, 3, '#3e2723'); r(13, 17, 2, 3, '#3e2723'); // leather boots
-          line(15, 11, 19, 7, '#eceff1'); p(19, 7, '#ffffff');
+          line(15, 11, 19, 8, '#eceff1'); p(19, 8, '#ffffff');
           break;
-        case 'EMP_GUARD': // Steel-armored halberdier with pauldrons, belt, greaves & tower shield
-          line(18, 2, 18, 20, '#8d6e63'); r(17, 2, 3, 4, '#eceff1'); p(20, 3, '#ffffff');
-          r(10, 4, 5, 3, '#b0bec5'); r(11, 3, 3, 1, '#1e88e5'); r(10, 7, 5, 2, '#37474f'); // visored steel helm
-          r(8, 9, 8, 2, '#cfd8dc'); // steel pauldrons
-          r(9, 10, 6, 4, '#1976d2'); r(11, 10, 2, 3, '#ffd54f'); r(9, 14, 6, 1, '#4e342e'); // tabard & belt
-          r(4, 8, 5, 8, '#1565c0'); r(5, 9, 3, 6, '#eceff1'); r(6, 10, 1, 4, '#1e88e5');
-          r(9, 15, 2, 5, '#78909c'); r(13, 15, 2, 5, '#78909c'); r(9, 18, 2, 2, '#455a64'); r(13, 18, 2, 2, '#455a64');
+        case 'EMP_GUARD': // Bulkier Royal Guard: blue-tinted steel armor, gold shield emblem & halberd
+          line(18, 2, 18, 20, '#6d4c41'); r(17, 2, 3, 4, '#eceff1'); p(20, 3, '#ffffff');
+          r(9, 4, 6, 3, '#90a4ae'); r(10, 3, 4, 1, '#1976d2'); r(10, 7, 5, 2, '#455a64'); // visored steel helm
+          r(7, 9, 10, 2, '#64b5f6'); r(8, 9, 8, 1, '#90a4ae'); // bulkier blue-tinted steel pauldrons
+          r(8, 10, 8, 4, '#1976d2'); r(11, 10, 2, 3, '#ffc107'); r(8, 14, 8, 1, '#4e342e'); // tabard & belt
+          r(3, 8, 5, 8, '#0d47a1'); r(4, 9, 3, 6, '#1976d2'); r(5, 10, 1, 4, '#ffc107'); // shield with gold emblem
+          r(8, 15, 3, 5, '#78909c'); r(13, 15, 3, 5, '#78909c'); r(8, 18, 3, 2, '#455a64'); r(13, 18, 3, 2, '#455a64');
           break;
-        case 'EMP_PALADIN': // Winged-helm armored Paladin (narrower helm): steel plate, gold trim, belt, royal cape & greatsword
-          r(5, 9, 11, 9, '#1565c0'); r(4, 13, 3, 6, '#0d47a1');
-          line(15, 9, 19, 4, '#ffd54f'); line(16, 9, 19, 5, '#fff9c4'); r(14, 9, 4, 1, '#ff8f00');
+        case 'EMP_PALADIN': // Paladin: gold helm, blue cape, HOLY_AURA sword glow & shaded tabard for snow contrast
+          r(4, 9, 12, 9, '#1976d2'); r(3, 13, 3, 6, '#0d47a1');
+          // Raised greatsword + subtle HOLY_AURA golden glow pixels
+          p(18, 2, '#fff59d'); p(21, 4, '#fff59d'); p(16, 5, '#ffc107');
+          line(15, 9, 19, 4, '#ffc107'); line(16, 9, 19, 5, '#fff9c4'); r(14, 9, 4, 1, '#c79100');
           p(8, 3, '#ffffff'); p(9, 4, '#ffffff'); p(14, 4, '#ffffff'); p(15, 3, '#ffffff');
-          r(10, 3, 4, 3, '#ffd54f'); r(10, 6, 4, 2, '#263238'); // narrower closed visor helm
-          r(8, 8, 8, 2, '#ffd54f'); // golden pauldrons
-          r(9, 9, 6, 5, '#eceff1'); r(11, 10, 2, 3, '#1976d2'); r(9, 14, 6, 1, '#ff8f00'); // breastplate & gold belt
-          r(9, 15, 2, 5, '#b0bec5'); r(13, 15, 2, 5, '#b0bec5'); r(9, 18, 2, 2, '#ffd54f'); r(13, 18, 2, 2, '#ffd54f');
+          r(10, 3, 4, 3, '#ffc107'); r(10, 6, 4, 2, '#263238'); // gold winged helm
+          r(7, 8, 9, 2, '#ffc107'); // golden pauldrons
+          r(9, 9, 6, 5, '#eceff1'); r(11, 10, 2, 3, '#1976d2'); r(14, 10, 1, 4, '#0d47a1'); r(9, 14, 6, 1, '#c79100'); // shaded tabard & gold belt
+          r(9, 15, 2, 5, '#90a4ae'); r(13, 15, 2, 5, '#90a4ae'); r(9, 18, 2, 2, '#ffc107'); r(13, 18, 2, 2, '#ffc107');
           break;
-        case 'EMP_KNIGHT': // Heavy cavalry facing right with lance & banner streaming behind
-          line(8, 2, 8, 12, '#eceff1'); r(3, 2, 5, 3, '#1e88e5'); r(3, 3, 4, 1, '#ffd54f'); // rear banner
-          r(10, 3, 4, 3, '#cfd8dc'); r(11, 2, 2, 1, '#1e88e5');
-          r(9, 6, 6, 5, '#1e88e5'); r(11, 7, 2, 3, '#ffd54f');
-          line(5, 12, 2, 15, '#4e342e'); // horse tail on left
-          r(5, 11, 12, 5, '#6d4c41'); r(6, 11, 10, 3, '#1976d2'); r(6, 14, 10, 1, '#ffd54f'); // barded horse body
-          r(16, 8, 4, 4, '#8d6e63'); r(18, 9, 3, 2, '#a1887f'); // horse head facing right
-          r(6, 16, 2, 4, '#4e342e'); r(11, 16, 2, 4, '#4e342e'); r(15, 16, 2, 4, '#4e342e');
+        case 'EMP_KNIGHT': // Heavy Knight: larger rider torso & taller blue plume, rear blue banner, blue/gold barding & dark-bellied horse
+          line(7, 2, 7, 12, '#eceff1'); r(2, 2, 5, 3, '#1976d2'); r(2, 3, 4, 1, '#ffc107'); // rear blue banner
+          r(10, 1, 3, 2, '#64b5f6'); p(9, 2, '#1976d2'); // taller blue helmet plume
+          r(10, 3, 4, 3, '#90a4ae'); r(11, 3, 2, 1, '#64b5f6'); // larger helmet
+          r(8, 6, 7, 5, '#1976d2'); r(10, 7, 3, 3, '#ffc107'); // larger rider torso
+          line(5, 12, 2, 15, '#3e2723'); // horse tail
+          r(5, 11, 12, 5, '#6d4c41'); r(6, 11, 10, 3, '#1976d2'); r(6, 14, 10, 1, '#ffc107'); r(6, 15, 10, 1, '#3e2723'); // barding + dark underside
+          r(16, 9, 4, 3, '#6d4c41'); r(18, 10, 3, 2, '#8d6e63'); // horse head facing right
+          r(6, 16, 2, 4, '#3e2723'); r(11, 16, 2, 4, '#3e2723'); r(15, 16, 2, 4, '#3e2723');
           break;
-        case 'EMP_EAGLE': // Giant eagle gliding right with hooked golden beak
-          line(2, 4, 10, 8, '#6d4c41'); line(2, 5, 9, 9, '#8d6e63'); line(4, 7, 9, 10, '#4e342e');
-          line(20, 5, 13, 9, '#6d4c41'); line(20, 6, 14, 10, '#8d6e63');
-          r(9, 7, 5, 6, '#5d4037'); r(11, 3, 4, 4, '#ffffff'); p(14, 4, '#263238'); // white head facing right
-          r(15, 4, 2, 2, '#ffb300'); p(16, 6, '#ff8f00'); // hooked beak right
-          r(9, 13, 2, 3, '#ffb300'); r(13, 13, 2, 3, '#ffb300');
+        case 'EMP_EAGLE': // Apex Giant Eagle: wide wings with blue feather tips, gold talon anklets & bold body
+          line(1, 3, 10, 8, '#5d4037'); line(1, 4, 9, 9, '#8d6e63'); r(2, 5, 7, 4, '#6d4c41');
+          r(1, 3, 3, 2, '#1976d2'); p(2, 3, '#64b5f6'); // blue left wingtip
+          line(22, 4, 14, 8, '#5d4037'); line(22, 5, 14, 9, '#8d6e63'); r(15, 6, 7, 3, '#6d4c41');
+          r(20, 4, 3, 2, '#1976d2'); p(21, 4, '#64b5f6'); // blue right wingtip
+          r(8, 7, 7, 7, '#5d4037'); r(9, 8, 5, 3, '#1976d2'); // larger body + blue saddle cloth
+          r(11, 2, 5, 5, '#ffffff'); p(14, 4, '#14121c'); // bold white head facing right
+          r(16, 4, 3, 2, '#ff8f00'); p(18, 6, '#e65100'); // hooked orange beak
+          r(9, 14, 2, 3, '#ffc107'); r(13, 14, 2, 3, '#ffc107'); // gold anklets & talons
           break;
-        case 'SYL_PIXIE': // Woodland pixie facing right with swept wings & glowing wand
-          r(3, 4, 7, 4, '#80deea'); r(4, 5, 5, 2, '#e0f7fa'); r(4, 8, 6, 3, '#4dd0e1'); // swept back wings
-          r(14, 5, 4, 3, '#80deea'); r(15, 6, 2, 1, '#e0f7fa'); // far wing
-          r(10, 3, 4, 3, '#ffe0b2'); r(9, 2, 4, 2, '#f06292'); p(9, 4, '#f06292');
-          r(10, 6, 4, 6, '#43a047'); r(9, 11, 6, 3, '#81c784');
-          r(10, 14, 1, 2, '#ffe0b2'); r(13, 14, 1, 2, '#ffe0b2');
-          line(14, 9, 19, 6, '#ffd54f'); p(19, 6, '#fff9c4'); // wand pointing right
+        case 'SYL_PIXIE': // Tier 1 Forest Pixie: smaller angular translucent cyan wings, clear face/pink hair & green leaf dress
+          // Smaller, angular translucent cyan wings
+          line(5, 5, 9, 8, '#b2ebf2'); r(6, 6, 4, 3, '#80deea'); p(5, 5, '#e0f7fa');
+          line(18, 6, 14, 8, '#b2ebf2'); r(14, 6, 4, 2, '#80deea'); p(18, 6, '#e0f7fa');
+          // Clear 2-3px face & pink hair silhouette
+          r(9, 3, 5, 2, '#f06292'); p(9, 5, '#f06292'); r(10, 5, 4, 3, '#ffe0b2');
+          // Stronger green leaf dress
+          r(10, 8, 4, 4, '#2e7d32'); r(9, 12, 6, 3, '#81c784'); r(10, 12, 4, 2, '#2e7d32');
+          r(10, 15, 1, 2, '#ffe0b2'); r(13, 15, 1, 2, '#ffe0b2');
+          line(14, 10, 18, 7, '#ffc107'); p(18, 7, '#fff9c4'); // wand
           break;
-        case 'SYL_ELF': // Forest archer with leather chestguard, belt, quiver & boots (no pyjamas)
-          p(11, 2, '#2e7d32'); r(10, 3, 4, 2, '#2e7d32'); r(9, 5, 6, 2, '#43a047');
+        case 'SYL_ELF': // Sylvan Archer (reference): Sylvan palette greens, leather chestguard, belt & boots
+          p(11, 2, '#1b5e20'); r(10, 3, 4, 2, '#2e7d32'); r(9, 5, 6, 2, '#81c784');
           r(10, 7, 4, 2, '#ffe0b2');
-          r(8, 9, 6, 2, '#2e7d32'); r(9, 10, 5, 3, '#6d4c41'); r(9, 13, 5, 1, '#ffd54f'); // leather chest & belt
-          r(9, 14, 2, 3, '#2e7d32'); r(12, 14, 2, 3, '#2e7d32'); // leggings
+          r(8, 9, 6, 2, '#2e7d32'); r(9, 10, 5, 3, '#6d4c41'); r(9, 13, 5, 1, '#ffc107'); // leather chest & belt
+          r(9, 14, 2, 3, '#1b5e20'); r(12, 14, 2, 3, '#1b5e20'); // leggings
           r(9, 17, 2, 3, '#4e342e'); r(12, 17, 2, 3, '#4e342e'); // boots
-          line(16, 5, 18, 10, '#8d6e63'); line(18, 10, 16, 16, '#8d6e63');
+          line(16, 5, 18, 10, '#6d4c41'); line(18, 10, 16, 16, '#6d4c41');
           line(13, 10, 19, 10, '#eceff1');
           break;
-        case 'SYL_TROLL':
-          line(18, 4, 19, 17, '#4e342e'); r(17, 3, 4, 5, '#6d4c41'); r(18, 2, 2, 2, '#689f38');
-          r(8, 5, 7, 4, '#6d4c41'); r(9, 5, 5, 2, '#558b2f'); p(11, 7, '#ffee58'); p(14, 7, '#ffee58');
-          r(5, 9, 12, 7, '#5d4037'); r(6, 9, 10, 3, '#689f38'); r(8, 12, 6, 4, '#795548');
-          r(6, 16, 4, 4, '#4e342e'); r(12, 16, 4, 4, '#4e342e');
+        case 'SYL_TROLL': // Moss Troll: greener-brown body, bright moss patches, vine-wrapped club, heavy brow & tusks
+          line(18, 3, 19, 17, '#4e342e'); r(17, 3, 4, 5, '#6d4c41'); r(17, 4, 3, 2, '#9ccc65'); p(20, 6, '#2e7d32'); // vine-wrapped club
+          r(7, 5, 8, 4, '#556b2f'); r(8, 4, 6, 2, '#9ccc65'); // mossy head & heavy brow
+          p(11, 7, '#b2ff59'); p(14, 7, '#b2ff59'); p(10, 8, '#eceff1'); p(14, 8, '#eceff1'); // yellow-green eyes & tusks
+          r(4, 9, 13, 7, '#4e5d32'); r(5, 9, 11, 3, '#9ccc65'); r(7, 12, 7, 4, '#6d4c41'); // bulky mossy shoulders & torso
+          r(5, 16, 4, 4, '#3e4a27'); r(12, 16, 4, 4, '#3e4a27');
           break;
-        case 'SYL_UNICORN':
-          line(17, 2, 14, 5, '#ff8f00'); p(17, 2, '#ffd54f'); p(16, 3, '#ffd54f');
-          r(12, 5, 5, 3, '#ffffff');
-          r(9, 6, 4, 5, '#00897b'); r(10, 7, 3, 3, '#26a69a');
-          r(6, 10, 10, 5, '#eceff1'); r(7, 10, 8, 3, '#ffffff'); r(6, 14, 10, 1, '#b0bec5');
-          line(5, 11, 3, 15, '#00897b');
-          r(6, 15, 2, 5, '#cfd8dc'); r(9, 15, 2, 5, '#cfd8dc'); r(14, 15, 2, 5, '#cfd8dc');
+        case 'SYL_UNICORN': // Unicorn: warm cream body with gray-blue underside for snow, larger teal mane/tail & hoof glow
+          line(18, 2, 14, 5, '#c79100'); p(18, 2, '#ffc107'); p(17, 3, '#fff59d'); // golden horn
+          r(12, 5, 5, 3, '#f5efe0'); // warm cream head
+          r(8, 5, 5, 6, '#00897b'); r(9, 6, 4, 4, '#26a69a'); // enlarged teal mane
+          r(6, 10, 10, 5, '#f5efe0'); r(7, 10, 8, 3, '#fffdf5'); r(6, 14, 10, 1, '#90a4ae'); // cream body + gray-blue belly shade
+          line(5, 10, 2, 15, '#00897b'); line(4, 11, 2, 16, '#26a69a'); // enlarged teal tail
+          r(6, 15, 2, 4, '#90a4ae'); r(9, 15, 2, 4, '#90a4ae'); r(14, 15, 2, 4, '#90a4ae');
+          r(6, 19, 2, 1, '#80cbc4'); r(9, 19, 2, 1, '#80cbc4'); r(14, 19, 2, 1, '#80cbc4'); // teal hoof glow
           break;
-        case 'SYL_DRAGON': // Side-profile emerald dragon facing right with clear wing/neck/jaw separation
-          // Raised sweeping wing behind back (separated from neck)
-          line(4, 2, 11, 9, '#1b5e20'); line(5, 2, 11, 8, '#66bb6a');
-          r(5, 4, 5, 5, '#2e7d32'); r(4, 5, 3, 3, '#1b5e20'); p(4, 2, '#ffd54f');
+        case 'SYL_DRAGON': // Apex Emerald Dragon (side profile, scaled up to match apex tier)
+          // Raised sweeping wing behind back
+          line(3, 1, 11, 9, '#1b5e20'); line(4, 1, 11, 8, '#81c784');
+          r(4, 3, 6, 6, '#2e7d32'); r(3, 5, 3, 3, '#1b5e20'); p(3, 1, '#ffc107');
           // Arched neck & horned dragon head facing right
-          r(13, 6, 3, 4, '#2e7d32'); r(14, 7, 2, 3, '#ff7043');
-          line(14, 2, 16, 4, '#ffd54f'); p(15, 3, '#ffd54f'); // swept-back horn
-          r(15, 4, 6, 2, '#2e7d32'); r(16, 4, 4, 1, '#43a047'); p(18, 5, '#ffee58'); // upper snout & eye
-          r(16, 7, 5, 1, '#1b5e20'); p(20, 6, '#ffffff'); // lower jaw with open gap & fang
-          // Muscular torso & fiery belly scales
-          r(8, 9, 8, 6, '#1b5e20'); r(9, 10, 6, 3, '#2e7d32');
-          r(10, 13, 5, 2, '#ff7043'); r(11, 13, 3, 1, '#ffd54f');
+          r(13, 5, 3, 5, '#2e7d32'); r(14, 6, 2, 4, '#ff7043');
+          line(14, 1, 16, 3, '#ffc107'); p(15, 2, '#ffc107'); // swept-back horn
+          r(15, 3, 7, 3, '#2e7d32'); r(16, 3, 5, 1, '#81c784'); p(19, 4, '#ffee58'); // snout & eye
+          r(16, 7, 6, 1, '#1b5e20'); p(21, 6, '#ffffff'); // lower jaw & fang
+          // Bulky apex torso & fiery belly scales
+          r(7, 9, 10, 6, '#1b5e20'); r(8, 10, 8, 3, '#2e7d32');
+          r(9, 13, 7, 2, '#ff7043'); r(11, 13, 4, 1, '#ffc107');
           // Sweeping S-curved tail to the left with barbed tip
-          line(8, 13, 4, 15, '#1b5e20'); line(4, 15, 2, 12, '#43a047'); p(2, 11, '#ffd54f');
+          line(7, 13, 3, 15, '#1b5e20'); line(3, 15, 1, 12, '#81c784'); p(1, 11, '#ffc107');
           // Clawed legs
-          r(9, 15, 2, 3, '#2e7d32'); p(10, 18, '#ffd54f');
-          r(14, 15, 2, 3, '#2e7d32'); p(15, 18, '#ffd54f');
+          r(8, 15, 2, 3, '#2e7d32'); p(9, 18, '#ffc107');
+          r(14, 15, 2, 3, '#2e7d32'); p(15, 18, '#ffc107');
           break;
-        case 'UND_BAT': // Menacing grim dread bat: dark brow, sharp red eyes & downward-angled scalloped wings
-          // Dark brooding wings with downward-angled outer tips
-          line(2, 6, 9, 7, '#4a148c'); line(3, 5, 9, 6, '#6a1b9a'); line(2, 6, 2, 10, '#311b92');
-          r(3, 6, 6, 3, '#4a148c'); p(4, 9, '#311b92'); p(7, 10, '#311b92');
-          line(21, 6, 14, 7, '#4a148c'); line(20, 5, 14, 6, '#6a1b9a'); line(21, 6, 21, 10, '#311b92');
-          r(15, 6, 6, 3, '#4a148c'); p(19, 9, '#311b92'); p(16, 10, '#311b92');
-          // Compact grim central body & head (no upturned mouth highlights)
-          r(9, 6, 6, 6, '#311b92'); r(10, 7, 4, 4, '#4a148c');
-          p(9, 4, '#6a1b9a'); p(10, 5, '#6a1b9a'); p(14, 4, '#6a1b9a'); p(13, 5, '#6a1b9a'); // pointed ears
-          p(10, 7, '#1a0e36'); p(13, 7, '#1a0e36'); // furrowed grim brow
-          p(10, 8, '#ff1744'); p(13, 8, '#ff1744'); // sharp narrowed red eyes
+        case 'UND_BAT': // Dread Bat: wide grim purple silhouette, light-purple/bone wing edge highlights & red eyes
+          line(2, 6, 9, 7, '#6a1b9a'); line(3, 5, 9, 6, '#ab47bc'); p(2, 6, '#e8e0cc'); line(2, 6, 2, 10, '#38006b');
+          r(3, 6, 6, 3, '#6a1b9a'); p(4, 9, '#38006b'); p(7, 10, '#38006b');
+          line(21, 6, 14, 7, '#6a1b9a'); line(20, 5, 14, 6, '#ab47bc'); p(21, 6, '#e8e0cc'); line(21, 6, 21, 10, '#38006b');
+          r(15, 6, 6, 3, '#6a1b9a'); p(19, 9, '#38006b'); p(16, 10, '#38006b');
+          r(9, 6, 6, 6, '#38006b'); r(10, 7, 4, 4, '#6a1b9a');
+          p(9, 4, '#ab47bc'); p(10, 5, '#6a1b9a'); p(14, 4, '#ab47bc'); p(13, 5, '#6a1b9a');
+          p(10, 7, '#1c1b26'); p(13, 7, '#1c1b26');
+          p(10, 8, '#ff4081'); p(13, 8, '#ff4081');
           break;
-        case 'UND_SKEL': // Scary reaper-skeleton: rounded skull, high-contrast ribs & clean crescent-blade scythe
-          r(15, 4, 1, 16, '#5d4037'); // clean vertical scythe shaft
-          // Bold sweeping crescent scythe blade with metallic cutting edge
-          r(15, 3, 5, 2, '#90a4ae'); r(18, 5, 3, 2, '#90a4ae'); p(20, 7, '#90a4ae');
-          r(16, 4, 4, 1, '#eceff1'); r(19, 5, 2, 2, '#ffffff'); p(20, 8, '#eceff1');
-          r(9, 4, 4, 1, '#ffffff'); r(8, 5, 6, 4, '#eceff1'); r(9, 5, 4, 1, '#ffffff'); // rounded cranium
-          r(10, 6, 1, 2, '#080a0f'); r(13, 6, 1, 2, '#080a0f'); p(10, 6, '#ff1744'); p(13, 6, '#ff1744'); // hollow eyes
-          r(10, 8, 4, 1, '#080a0f'); p(11, 8, '#eceff1'); p(13, 8, '#eceff1'); // grinning skull teeth
-          r(6, 9, 9, 8, '#311b92'); r(6, 15, 2, 3, '#311b92'); r(12, 15, 2, 3, '#311b92'); // ragged reaper shroud
-          // High-contrast ribcage & pelvis with dark 1px gaps so it pops on snow
-          r(9, 9, 4, 1, '#eceff1'); r(9, 10, 4, 1, '#080a0f');
-          r(9, 11, 4, 1, '#eceff1'); r(9, 12, 4, 1, '#080a0f');
-          r(9, 13, 4, 1, '#cfd8dc'); r(9, 14, 4, 1, '#080a0f');
-          r(9, 16, 1, 4, '#eceff1'); r(12, 16, 1, 4, '#eceff1'); // bony legs
+        case 'UND_SKEL': // Skeleton Warrior: warm bone (#e8e0cc), purple cloak, sword & small round shield
+          r(6, 9, 9, 8, '#6a1b9a'); r(6, 15, 2, 3, '#38006b'); r(12, 15, 2, 3, '#38006b'); // purple cloak
+          // Rounded bone skull with warm bone + gray shading for snow contrast
+          r(9, 4, 4, 1, '#e8e0cc'); r(8, 5, 6, 4, '#e8e0cc'); r(12, 6, 2, 3, '#9e9585');
+          r(10, 6, 1, 2, '#14121c'); r(13, 6, 1, 2, '#14121c'); p(10, 6, '#ff4081'); p(13, 6, '#ff4081');
+          r(10, 8, 4, 1, '#14121c'); p(11, 8, '#e8e0cc'); p(13, 8, '#e8e0cc');
+          // Exposed ribcage with dark gaps
+          r(9, 9, 4, 1, '#e8e0cc'); r(9, 10, 4, 1, '#14121c');
+          r(9, 11, 4, 1, '#e8e0cc'); r(9, 12, 4, 1, '#14121c');
+          r(9, 13, 4, 1, '#9e9585'); r(9, 14, 4, 1, '#14121c');
+          // Small round shield on left & sword raised right
+          r(4, 10, 4, 5, '#546e7a'); r(5, 11, 2, 3, '#9e9585'); p(6, 12, '#6a1b9a');
+          line(16, 11, 20, 4, '#eceff1'); p(20, 4, '#ffffff'); r(15, 11, 3, 1, '#9e9585');
+          r(9, 16, 1, 4, '#e8e0cc'); r(12, 16, 1, 4, '#9e9585'); // bony legs
           break;
-        case 'UND_GHOUL': // Creepy ghoul: sunken dark sockets, smooth torso & downward-clawed arm
-          r(11, 5, 5, 4, '#9ea793'); r(11, 5, 5, 1, '#7d8a74'); // gaunt skull-like head
-          r(12, 6, 1, 2, '#1b1e23'); r(14, 6, 1, 2, '#1b1e23'); // hollow sunken sockets
-          r(12, 8, 3, 1, '#1b1e23'); p(13, 8, '#d7ccc8'); // jagged grimacing mouth
-          r(8, 9, 6, 6, '#4a148c'); r(9, 10, 5, 4, '#6a1b9a'); // clean hunched tunic (no upper-left hump)
-          line(13, 10, 17, 13, '#9ea793'); line(17, 13, 18, 15, '#7d8a74'); p(18, 16, '#ef5350'); p(19, 15, '#ef5350'); // front clawed arm angled down
-          line(10, 11, 13, 14, '#7d8a74'); // tucked rear arm (no stray red hip pixel)
-          r(8, 15, 2, 5, '#546e7a'); r(12, 15, 2, 5, '#546e7a'); // creeping legs
+        case 'UND_GHOUL': // Rotting Ghoul: darker/greener than Skeleton, exposed gaunt head, tattered hair, purple rags & sickly green decay
+          r(11, 4, 4, 1, '#1c1b26'); p(10, 5, '#1c1b26'); // tattered dark hair
+          r(11, 5, 5, 4, '#6b7a5e'); r(11, 5, 5, 1, '#4f5d44'); // gray-green rotting head
+          p(12, 6, '#b2ff59'); p(14, 6, '#b2ff59'); // sunken glowing eyes
+          r(12, 8, 3, 1, '#14121c'); // open grimacing mouth
+          r(7, 9, 7, 6, '#38006b'); r(8, 10, 5, 4, '#6a1b9a'); p(9, 11, '#b2ff59'); p(12, 13, '#b2ff59'); // purple rags + green decay
+          line(13, 10, 18, 13, '#6b7a5e'); line(18, 13, 19, 16, '#4f5d44'); p(19, 16, '#b2ff59'); // long forward clawed arm
+          line(10, 11, 13, 15, '#4f5d44'); // hunched rear arm
+          r(8, 15, 2, 5, '#455a64'); r(12, 15, 2, 5, '#455a64');
           break;
-        case 'UND_WOLF': // Dire wolf in agile predator stride: fuller chest & thigh, slim waist, clean tail & purple eye
-          p(15, 4, '#cfd8dc'); p(17, 4, '#cfd8dc'); // pointed ears
-          r(15, 5, 5, 4, '#90a4ae'); r(19, 7, 3, 2, '#cfd8dc'); p(18, 6, '#e040fb'); // clean snout & glowing purple eye
-          r(12, 8, 5, 6, '#455a64'); r(12, 8, 4, 1, '#607d8b'); // fuller muscular chest & shoulders
-          r(7, 10, 5, 3, '#455a64'); r(8, 10, 4, 1, '#607d8b'); // slim tapered waist
-          line(5, 10, 2, 12, '#78909c'); line(4, 11, 2, 13, '#546e7a'); // separated bushy tail
-          r(6, 11, 3, 4, '#37474f'); line(7, 15, 5, 19, '#37474f'); p(6, 19, '#cfd8dc'); // fuller hind thigh & haunched leg
-          line(8, 14, 8, 19, '#263238'); // back far leg
-          line(15, 14, 17, 19, '#37474f'); p(18, 19, '#cfd8dc'); // front striding leg
-          line(14, 14, 14, 19, '#263238'); // front planted leg
+        case 'UND_WOLF': // Dire Wolf: lower head, shorter legs/neck, pointed snout, jagged purple-tinted back mane & magenta eye
+          p(15, 6, '#e8e0cc'); p(17, 6, '#e8e0cc'); // upright pointed ears
+          r(15, 7, 5, 3, '#78909c'); r(19, 8, 3, 2, '#90a4ae'); p(18, 8, '#ff4081'); // lowered head, sharp snout & magenta eye
+          r(11, 10, 6, 4, '#455a64'); r(6, 11, 6, 3, '#455a64'); // agile torso
+          // Jagged purple-tinted dire fur spikes along back (pops on mountains)
+          p(7, 10, '#ab47bc'); p(9, 9, '#ab47bc'); p(11, 9, '#6a1b9a'); p(13, 9, '#ab47bc'); r(8, 10, 6, 1, '#6a1b9a');
+          line(5, 11, 2, 13, '#78909c'); line(4, 12, 2, 14, '#546e7a'); // bushy tail
+          r(6, 13, 3, 3, '#37474f'); line(7, 16, 5, 19, '#37474f'); p(6, 19, '#90a4ae'); // shorter back haunched leg
+          line(8, 15, 8, 19, '#1c1b26');
+          line(15, 14, 17, 19, '#37474f'); p(18, 19, '#90a4ae'); // shorter front striding leg
+          line(14, 14, 14, 19, '#1c1b26');
           break;
-        case 'UND_DEMON': // Abyssal Oni gripping a heavy iron-studded kanabo war-club
-          // Heavy spiked kanabo war-club
-          line(18, 11, 18, 17, '#4e342e'); // wooden grip shaft
-          r(17, 3, 4, 8, '#37474f'); r(18, 4, 2, 6, '#546e7a'); // thick iron club head
-          p(16, 4, '#ffd54f'); p(21, 5, '#ffd54f'); p(16, 7, '#ffd54f'); p(21, 8, '#ffd54f'); p(18, 2, '#eceff1'); // spikes
-          // Horned crimson Oni body
-          line(8, 2, 9, 4, '#ffd54f'); line(15, 2, 14, 4, '#ffd54f');
-          r(9, 4, 6, 4, '#d32f2f'); p(11, 5, '#ffee58'); p(14, 5, '#ffee58');
-          r(7, 8, 9, 7, '#b71c1c'); r(9, 9, 5, 5, '#6a1b9a');
-          r(15, 11, 3, 2, '#d32f2f'); r(17, 11, 2, 2, '#ef5350'); // visible arm & clenched hand gripping club
-          r(8, 15, 3, 5, '#8e0000'); r(13, 15, 3, 5, '#8e0000');
+        case 'UND_DEMON': // Apex Abyssal Oni: largest/bulkiest Undead, crimson+dark-purple shading, big purple armor & glowing spiked kanabo
+          // Heavy spiked kanabo war-club with purple glow around spikes
+          line(19, 11, 19, 18, '#4e342e');
+          r(18, 2, 4, 9, '#37474f'); r(19, 3, 2, 7, '#546e7a');
+          p(17, 3, '#ab47bc'); p(22, 4, '#ab47bc'); p(17, 6, '#ab47bc'); p(22, 7, '#ab47bc'); p(19, 1, '#e8e0cc');
+          // Bulky crimson Oni with dark-purple shading & large purple armor/loincloth
+          line(7, 1, 9, 4, '#ffc107'); line(15, 1, 13, 4, '#ffc107'); // large horns
+          r(8, 3, 7, 5, '#d32f2f'); r(13, 4, 2, 4, '#4a148c'); p(10, 5, '#ffee58'); p(13, 5, '#ffee58');
+          r(5, 8, 11, 8, '#b71c1c'); r(13, 8, 3, 7, '#4a148c'); // bulky torso + purple shadow
+          r(7, 10, 7, 6, '#6a1b9a'); r(8, 11, 5, 4, '#ab47bc'); // big purple armor/loincloth
+          r(15, 11, 3, 2, '#d32f2f'); r(18, 11, 2, 2, '#ef5350'); // visible arm & hand gripping club
+          r(6, 16, 4, 5, '#8e0000'); r(12, 16, 4, 5, '#4a148c'); // heavy legs
           break;
-        default:
-          r(7, 5, 10, 9, '#78909c'); r(8, 6, 8, 7, '#cfd8dc');
-          r(8, 14, 8, 3, '#78909c'); r(10, 17, 4, 2, '#546e7a');
-          r(11, 6, 2, 10, '#ffd54f'); r(8, 9, 8, 2, '#ffd54f');
+        default: // Neutral Militia: gray base, dull brown/tan clothing, simple spear, visibly weaker than Core Infantry
+          line(16, 6, 16, 20, '#6d4c41'); p(16, 5, '#9e9e9e'); // simple spear
+          r(10, 6, 4, 3, '#d7ccc8'); r(10, 5, 4, 2, '#795548'); // simple cap & face
+          r(9, 9, 6, 6, '#9e9e9e'); r(10, 10, 4, 4, '#bcaaa4'); r(9, 14, 6, 1, '#6d4c41'); // dull gray/tan tunic
+          r(10, 15, 2, 4, '#795548'); r(13, 15, 2, 4, '#795548');
           break;
       }
 
-      const outlined = addOutline(c, '#080a0f');
+      const outlined = addOutline(c, '#14121c');
       const finalC = mkCanvas(24, 24), fg = finalC.getContext('2d');
+      fg.fillStyle = 'rgba(0, 0, 0, 0.40)';
+      fg.beginPath();
       if (FLYERS.has(type)) {
-        fg.fillStyle = 'rgba(0,0,0,0.45)';
-        fg.fillRect(7, 21, 10, 2);
+        // Unified flyer shadow: smaller soft ellipse offset lower so unit appears to hover
+        fg.ellipse(12, 22, 5, 1.5, 0, 0, Math.PI * 2);
       } else {
-        fg.fillStyle = 'rgba(0,0,0,0.42)';
-        fg.fillRect(6, 20, 12, 2);
+        // Ground unit shadow: soft ellipse touching the feet
+        fg.ellipse(12, 20.5, 6.5, 1.8, 0, 0, Math.PI * 2);
       }
+      fg.fill();
       fg.drawImage(outlined, 0, 0);
       return finalC;
     };
@@ -1749,10 +1766,14 @@
         }
 
         const town = getTownAt(gameState, x, y);
+        const units = getUnitsAt(gameState, x, y).filter(u => u.type !== 'NEU_MILITIA' || u.revealed);
         if (town) {
           if (pixelArtMode) {
             const pad = Math.round(ts * 0.06);
+            ctx.save();
+            if (units.length > 0) ctx.globalAlpha = 0.8; // Dim town by 20% when a unit stands on it
             ctx.drawImage(PixelArt.getTownSprite(town.owner), px + pad, py + pad, ts - pad * 2, ts - pad * 2);
+            ctx.restore();
           } else {
             ctx.fillStyle = town.owner ? CONFIG.FACTIONS[town.owner].color : '#757575';
             ctx.beginPath();
@@ -1764,7 +1785,6 @@
           }
         }
 
-        const units = getUnitsAt(gameState, x, y).filter(u => u.type !== 'NEU_MILITIA' || u.revealed);
         if (units.length > 0) {
           const top = units[0], def = CONFIG.UNITS[top.type];
           let drawX = px, drawY = py;
@@ -1778,14 +1798,15 @@
             if (t >= 1) animatingUnits.delete(top.id);
           }
           if (pixelArtMode) {
-            // Subtle dark backing so unit silhouettes pop over castles, snow, mountains, or trees
-            ctx.fillStyle = 'rgba(12, 16, 24, 0.38)';
-            ctx.beginPath();
-            ctx.arc(drawX + ts * 0.5, drawY + ts * 0.52, ts * 0.34, 0, Math.PI * 2);
-            ctx.fill();
-            const uOffY = Math.round(ts * 0.04);
-            const uSize = Math.min(Math.round(ts * 0.78), Math.max(8, ts - 8 - uOffY));
-            const uOffX = Math.round((ts - uSize) / 2);
+            const baseOffY = Math.round(ts * 0.04);
+            const baseSize = Math.min(Math.round(ts * 0.80), Math.max(8, ts - 8 - baseOffY));
+            let uSize = baseSize, uOffX = Math.round((ts - uSize) / 2), uOffY = baseOffY;
+            if (town && !anim) {
+              // Stacked on town: draw unit at 80% scale, offset to lower-right
+              uSize = Math.max(8, Math.round(baseSize * 0.8));
+              uOffX = Math.round(ts - uSize - 2);
+              uOffY = Math.round(ts - uSize - 7);
+            }
             ctx.drawImage(PixelArt.getUnitSprite(top.type), drawX + uOffX, drawY + uOffY, uSize, uSize);
           } else {
             ctx.font = `${Math.floor(ts * 0.55)}px sans-serif`;
@@ -1793,17 +1814,35 @@
             ctx.fillText(def.emoji, drawX + ts * 0.5, drawY + ts * 0.5);
           }
 
-          // Faction indicator dot tucked into top-left corner so it doesn't clip unit heads/crests/horns
-          const dotX = pixelArtMode ? (drawX + ts * 0.13) : (drawX + ts * 0.2);
-          const dotY = pixelArtMode ? (drawY + ts * 0.14) : (drawY + ts * 0.2);
-          const dotR = Math.max(3, ts * (pixelArtMode ? 0.105 : 0.12));
-          ctx.fillStyle = top.owner === 'NEUTRAL' ? '#9e9e9e' : CONFIG.FACTIONS[top.owner].color;
-          ctx.beginPath();
-          ctx.arc(dotX, dotY, dotR, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#12161f';
+          // Owner marker: in Pixel Art mode, use shape-coded foot marker (circle/diamond/triangle/square)
+          const ownerColor = top.owner === 'NEUTRAL' ? '#9e9e9e' : CONFIG.FACTIONS[top.owner].color;
+          ctx.fillStyle = ownerColor;
+          ctx.strokeStyle = '#14121c';
           ctx.lineWidth = 1.5;
-          ctx.stroke();
+          if (pixelArtMode) {
+            const mx = Math.round(drawX + ts * 0.16), my = Math.round(drawY + ts - 12);
+            const mr = Math.max(3, Math.round(ts * 0.095));
+            ctx.beginPath();
+            if (top.owner === 'EMPIRE') {
+              ctx.arc(mx, my, mr, 0, Math.PI * 2);
+            } else if (top.owner === 'SYLVAN') {
+              ctx.moveTo(mx, my - mr - 1); ctx.lineTo(mx + mr + 1, my);
+              ctx.lineTo(mx, my + mr + 1); ctx.lineTo(mx - mr - 1, my); ctx.closePath();
+            } else if (top.owner === 'UNDEAD') {
+              ctx.moveTo(mx - mr - 1, my - mr + 1); ctx.lineTo(mx + mr + 1, my - mr + 1);
+              ctx.lineTo(mx, my + mr + 1); ctx.closePath();
+            } else {
+              ctx.rect(mx - mr, my - mr, mr * 2, mr * 2);
+            }
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            const dotX = drawX + ts * 0.2, dotY = drawY + ts * 0.2, dotR = Math.max(3, ts * 0.12);
+            ctx.beginPath();
+            ctx.arc(dotX, dotY, dotR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
 
           if (units.length > 1) {
             const bw = Math.round(ts * 0.36), bh = Math.round(ts * 0.27);
