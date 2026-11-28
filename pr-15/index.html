@@ -1627,10 +1627,10 @@
           // Bold sweeping curved scythe blade extending outward and curving down cleanly
           r(15, 3, 5, 2, '#90a4ae'); r(18, 5, 3, 2, '#90a4ae'); p(20, 7, '#90a4ae');
           r(16, 4, 4, 1, '#eceff1'); r(19, 5, 2, 2, '#ffffff'); p(20, 8, '#eceff1');
-          // Rounded bone skull with highlight + shade for snow legibility
-          r(9, 4, 4, 1, '#ffffff'); r(8, 5, 6, 4, '#e8e0cc'); r(12, 6, 2, 3, '#9e9585');
-          r(10, 6, 1, 2, '#14121c'); r(13, 6, 1, 2, '#14121c'); p(10, 6, '#ff4081'); p(13, 6, '#ff4081');
-          r(10, 8, 4, 1, '#14121c'); p(11, 8, '#e8e0cc'); p(13, 8, '#e8e0cc');
+          // Rounded stern skull with deep sunken sockets & tapered cheek/jaw definition
+          r(9, 4, 4, 1, '#ffffff'); r(8, 5, 6, 3, '#e8e0cc'); r(13, 5, 1, 2, '#9e9585');
+          r(9, 6, 2, 2, '#14121c'); r(12, 6, 2, 2, '#14121c'); p(10, 6, '#ff1744'); p(13, 6, '#ff1744'); // deep hollow sockets
+          r(9, 8, 4, 1, '#9e9585'); p(8, 8, '#14121c'); p(10, 8, '#14121c'); p(12, 8, '#14121c'); p(13, 8, '#14121c'); // stern tapered jaw
           r(6, 9, 9, 8, '#6a1b9a'); r(6, 15, 2, 3, '#38006b'); r(12, 15, 2, 3, '#38006b'); // purple cloak
           // High-contrast ribcage & pelvis with dark 1px gaps
           r(9, 9, 4, 1, '#e8e0cc'); r(9, 10, 4, 1, '#14121c');
@@ -1815,34 +1815,21 @@
             ctx.fillText(def.emoji, drawX + ts * 0.5, drawY + ts * 0.5);
           }
 
-          // Owner marker: in Pixel Art mode, use shape-coded foot marker (circle/diamond/triangle/square)
+          // Owner marker: uniform circular button token with crisp dark outline
           const ownerColor = top.owner === 'NEUTRAL' ? '#9e9e9e' : CONFIG.FACTIONS[top.owner].color;
           ctx.fillStyle = ownerColor;
           ctx.strokeStyle = '#14121c';
           ctx.lineWidth = 1.5;
-          if (pixelArtMode) {
-            const mx = Math.round(drawX + ts * 0.18), my = Math.round(drawY + ts - 13);
-            const mr = Math.max(3, Math.round(ts * 0.095));
-            ctx.beginPath();
-            if (top.owner === 'EMPIRE') {
-              ctx.arc(mx, my, mr, 0, Math.PI * 2);
-            } else if (top.owner === 'SYLVAN') {
-              ctx.moveTo(mx, my - mr - 1); ctx.lineTo(mx + mr + 1, my);
-              ctx.lineTo(mx, my + mr + 1); ctx.lineTo(mx - mr - 1, my); ctx.closePath();
-            } else if (top.owner === 'UNDEAD') {
-              ctx.moveTo(mx - mr - 1, my - mr + 1); ctx.lineTo(mx + mr + 1, my - mr + 1);
-              ctx.lineTo(mx, my + mr + 1); ctx.closePath();
-            } else {
-              ctx.rect(mx - mr, my - mr, mr * 2, mr * 2);
-            }
-            ctx.fill();
-            ctx.stroke();
-          } else {
-            const dotX = drawX + ts * 0.2, dotY = drawY + ts * 0.2, dotR = Math.max(3, ts * 0.12);
-            ctx.beginPath();
-            ctx.arc(dotX, dotY, dotR, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+          const mx = pixelArtMode ? Math.round(drawX + ts * 0.18) : (drawX + ts * 0.2);
+          const my = pixelArtMode ? Math.round(drawY + ts - 13) : (drawY + ts * 0.2);
+          const mr = pixelArtMode ? Math.max(3, Math.round(ts * 0.095)) : Math.max(3, ts * 0.12);
+          ctx.beginPath();
+          ctx.arc(mx, my, mr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (pixelArtMode && mr >= 4) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.fillRect(mx - Math.floor(mr * 0.45), my - Math.floor(mr * 0.45), 1, 1);
           }
 
           if (units.length > 1) {
