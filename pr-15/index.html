@@ -1558,17 +1558,18 @@
           r(16, 4, 3, 2, '#ff8f00'); p(18, 6, '#e65100'); // hooked orange beak
           r(9, 14, 2, 3, '#ffc107'); r(13, 14, 2, 3, '#ffc107'); // gold anklets & talons
           break;
-        case 'SYL_PIXIE': // Forest Pixie: distinct arms separated from angular translucent cyan wings, clear face & green leaf dress
-          // Translucent angular wings swept back (clear of top-left button)
-          line(5, 6, 9, 9, '#b2ebf2'); r(6, 7, 3, 3, '#80deea'); p(5, 6, '#e0f7fa');
-          line(18, 7, 14, 9, '#b2ebf2'); r(15, 7, 3, 2, '#80deea'); p(18, 7, '#e0f7fa');
+        case 'SYL_PIXIE': // Forest Pixie: high compact wings clearly separated from two distinct arms & green leaf dress
+          // Compact translucent wings high behind shoulders (clear of top-left button and both arms)
+          r(6, 6, 3, 2, '#80deea'); p(6, 6, '#e0f7fa'); p(8, 8, '#b2ebf2');
+          r(15, 6, 3, 2, '#80deea'); p(17, 6, '#e0f7fa'); p(15, 8, '#b2ebf2');
           // Clear face & pink hair
           r(9, 4, 5, 2, '#f06292'); p(9, 6, '#f06292'); r(10, 6, 4, 2, '#ffe0b2');
           // Stronger green leaf dress
           r(10, 8, 4, 4, '#2e7d32'); r(9, 12, 6, 3, '#81c784'); r(10, 12, 4, 2, '#2e7d32');
-          // Distinct arms separated from wings: left hand at hip, right arm holding glowing wand
-          p(9, 10, '#ffe0b2'); r(14, 10, 2, 1, '#ffe0b2');
-          line(16, 10, 19, 7, '#ffc107'); p(19, 7, '#fff9c4');
+          // Two clearly readable arms separated from wings
+          line(9, 9, 7, 11, '#ffe0b2'); // left arm angled down-left
+          line(14, 9, 16, 10, '#ffe0b2'); // right arm reaching forward
+          line(17, 10, 20, 7, '#ffc107'); p(20, 7, '#fff9c4'); // glowing wand
           r(10, 15, 1, 2, '#ffe0b2'); r(13, 15, 1, 2, '#ffe0b2');
           break;
         case 'SYL_ELF': // Sylvan Archer (reference): Sylvan palette greens, leather chestguard, belt & boots
@@ -1589,33 +1590,33 @@
           r(4, 10, 2, 5, '#556b2f'); r(16, 11, 3, 2, '#556b2f'); // left brute arm & right gripping hand
           r(6, 16, 3, 4, '#3e4a27'); r(12, 16, 3, 4, '#3e4a27'); // wide separated leg stance
           break;
-        case 'SYL_UNICORN': // Unicorn: sleek equine proportions, readable eye, cream body + snow-contrast shade & teal mane/tail
+        case 'SYL_UNICORN': // Unicorn: chunky cohesive equine silhouette, readable eye, cream body & bold teal mane/tail
           line(18, 2, 15, 5, '#c79100'); p(18, 2, '#ffc107'); p(17, 3, '#fff59d'); // golden horn
-          r(13, 5, 5, 3, '#f5efe0'); r(17, 6, 3, 2, '#f5efe0'); p(16, 6, '#14121c'); // sleek equine head & clear eye
+          r(13, 5, 5, 3, '#f5efe0'); r(17, 6, 3, 2, '#f5efe0'); p(16, 6, '#14121c'); // equine head & clear eye
           r(11, 7, 4, 4, '#f5efe0'); r(9, 6, 3, 5, '#00897b'); r(10, 6, 2, 4, '#26a69a'); // arched neck & teal mane
           r(6, 10, 10, 4, '#f5efe0'); r(7, 10, 8, 2, '#fffdf5'); r(7, 13, 8, 1, '#90a4ae'); // sleek barrel & belly shade
-          line(5, 11, 2, 15, '#00897b'); line(4, 12, 2, 16, '#26a69a'); // flowing teal tail
-          r(6, 14, 2, 5, '#90a4ae'); r(9, 14, 1, 5, '#78909c'); // back legs
-          r(14, 14, 2, 5, '#90a4ae'); r(12, 14, 1, 5, '#78909c'); // front legs
+          r(4, 11, 2, 3, '#00897b'); r(3, 13, 2, 3, '#26a69a'); // chunky flowing teal tail
+          r(6, 14, 2, 5, '#90a4ae'); r(9, 15, 2, 4, '#78909c'); r(14, 14, 2, 5, '#90a4ae'); // chunky cohesive legs
           r(6, 19, 2, 1, '#80cbc4'); r(14, 19, 2, 1, '#80cbc4'); // teal hoof glow
           break;
-        case 'SYL_DRAGON': // Fierce Emerald Dragon: sharp brow/jaw, stern eye, cohesive wing & tail (clear of top-left button)
-          // Cohesive raised emerald wing (clear of top-left faction button)
-          line(5, 3, 12, 9, '#1b5e20'); line(6, 3, 12, 8, '#81c784');
-          r(6, 5, 5, 4, '#2e7d32'); r(5, 6, 3, 3, '#1b5e20'); p(5, 3, '#ffc107');
+        case 'SYL_DRAGON': // Fierce Emerald Dragon: tapered reptilian torso, fierce head/eye & wing clear of top-left button
+          // Raised emerald wing trimmed/shifted right for clean top-left marker clearance
+          line(7, 4, 12, 9, '#1b5e20'); line(8, 4, 12, 8, '#81c784');
+          r(7, 5, 5, 4, '#2e7d32'); r(7, 7, 3, 2, '#1b5e20'); p(7, 4, '#ffc107');
           // Arched neck & fierce horned dragon head facing right
           r(13, 6, 3, 4, '#2e7d32'); r(14, 7, 2, 3, '#ff7043');
           line(14, 2, 16, 4, '#ffc107'); p(15, 3, '#ffc107'); // swept-back horn
           r(15, 4, 6, 2, '#1b5e20'); r(16, 4, 4, 1, '#81c784'); p(18, 5, '#ffee58'); // sharp brow & stern eye
           r(17, 6, 5, 1, '#2e7d32'); p(20, 7, '#ffffff'); r(16, 7, 4, 1, '#1b5e20'); // fierce snarling jaw & fang
-          // Muscular torso & fiery belly scales
-          r(8, 9, 9, 6, '#1b5e20'); r(9, 10, 7, 3, '#2e7d32');
-          r(10, 13, 6, 2, '#ff7043'); r(11, 13, 4, 1, '#ffc107');
+          // Tapered organic reptilian chest & curved fiery underbelly (no boxy rectangle)
+          r(12, 9, 5, 5, '#1b5e20'); r(13, 10, 3, 3, '#2e7d32');
+          r(8, 10, 4, 4, '#1b5e20'); r(9, 10, 3, 2, '#2e7d32');
+          r(11, 13, 5, 2, '#ff7043'); r(12, 13, 3, 1, '#ffc107'); r(9, 13, 2, 1, '#ff7043');
           // Cohesive sweeping tail to the left with barbed tip
-          line(8, 13, 4, 15, '#1b5e20'); line(4, 15, 2, 12, '#81c784'); p(2, 11, '#ffc107');
+          line(8, 12, 4, 15, '#1b5e20'); line(4, 15, 2, 13, '#81c784'); p(2, 12, '#ffc107');
           // Clawed legs
-          r(9, 15, 2, 3, '#2e7d32'); p(10, 18, '#ffc107');
-          r(14, 15, 2, 3, '#2e7d32'); p(15, 18, '#ffc107');
+          r(9, 14, 2, 4, '#2e7d32'); p(10, 18, '#ffc107');
+          r(14, 14, 2, 4, '#2e7d32'); p(15, 18, '#ffc107');
           break;
         case 'UND_BAT': // Dread Bat: shifted 2px down for top-left faction button clearance, grim eyes & drooped wings
           line(2, 8, 9, 9, '#6a1b9a'); line(3, 7, 9, 8, '#ab47bc'); p(2, 8, '#e8e0cc'); line(2, 8, 2, 12, '#38006b');
