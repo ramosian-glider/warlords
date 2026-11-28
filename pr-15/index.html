@@ -1627,10 +1627,10 @@
           // Bold sweeping curved scythe blade extending outward and curving down cleanly
           r(15, 3, 5, 2, '#90a4ae'); r(18, 5, 3, 2, '#90a4ae'); p(20, 7, '#90a4ae');
           r(16, 4, 4, 1, '#eceff1'); r(19, 5, 2, 2, '#ffffff'); p(20, 8, '#eceff1');
-          // Rounded stern skull with deep sunken sockets & tapered cheek/jaw definition
-          r(9, 4, 4, 1, '#ffffff'); r(8, 5, 6, 3, '#e8e0cc'); r(13, 5, 1, 2, '#9e9585');
-          r(9, 6, 2, 2, '#14121c'); r(12, 6, 2, 2, '#14121c'); p(10, 6, '#ff1744'); p(13, 6, '#ff1744'); // deep hollow sockets
-          r(9, 8, 4, 1, '#9e9585'); p(8, 8, '#14121c'); p(10, 8, '#14121c'); p(12, 8, '#14121c'); p(13, 8, '#14121c'); // stern tapered jaw
+          // Broad, solid bone skull with flat grim brow, lower inward hollow-eyed glare & center jaw notch
+          r(8, 4, 6, 5, '#e8e0cc'); r(9, 4, 4, 1, '#ffffff');
+          p(10, 6, '#14121c'); p(12, 6, '#14121c'); p(10, 7, '#ff1744'); p(12, 7, '#ff1744'); // hollow-eyed glare
+          p(11, 8, '#37474f'); // single center jaw/mouth notch
           r(6, 9, 9, 8, '#6a1b9a'); r(6, 15, 2, 3, '#38006b'); r(12, 15, 2, 3, '#38006b'); // purple cloak
           // High-contrast ribcage & pelvis with dark 1px gaps
           r(9, 9, 4, 1, '#e8e0cc'); r(9, 10, 4, 1, '#14121c');
@@ -1815,43 +1815,46 @@
             ctx.fillText(def.emoji, drawX + ts * 0.5, drawY + ts * 0.5);
           }
 
-          // Owner marker: uniform circular button token with crisp dark outline
+          // Owner marker: small circular button in top-left corner with crisp dark outline
           const ownerColor = top.owner === 'NEUTRAL' ? '#9e9e9e' : CONFIG.FACTIONS[top.owner].color;
           ctx.fillStyle = ownerColor;
           ctx.strokeStyle = '#14121c';
           ctx.lineWidth = 1.5;
-          const mx = pixelArtMode ? Math.round(drawX + ts * 0.18) : (drawX + ts * 0.2);
-          const my = pixelArtMode ? Math.round(drawY + ts - 13) : (drawY + ts * 0.2);
-          const mr = pixelArtMode ? Math.max(3, Math.round(ts * 0.095)) : Math.max(3, ts * 0.12);
+          const mx = pixelArtMode ? Math.round(drawX + ts * 0.14) : (drawX + ts * 0.2);
+          const my = pixelArtMode ? Math.round(drawY + ts * 0.14) : (drawY + ts * 0.2);
+          const mr = pixelArtMode ? Math.max(2.5, Math.round(ts * 0.085)) : Math.max(3, ts * 0.12);
           ctx.beginPath();
           ctx.arc(mx, my, mr, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          if (pixelArtMode && mr >= 4) {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-            ctx.fillRect(mx - Math.floor(mr * 0.45), my - Math.floor(mr * 0.45), 1, 1);
-          }
 
+          let stackRightX = null;
           if (units.length > 1) {
-            const bw = Math.round(ts * 0.36), bh = Math.round(ts * 0.27);
-            const bx = Math.round(drawX + ts - bw - 2), by = Math.round(drawY + ts - bh - 7);
+            // Reserve bottom-left for stack count badge with 1px+ edge padding
+            const bw = Math.round(ts * 0.34), bh = Math.round(ts * 0.26);
+            const bx = Math.round(drawX + 2), by = Math.round(drawY + ts - bh - 2);
+            stackRightX = bx + bw;
             ctx.fillStyle = 'rgba(12, 16, 24, 0.88)';
             ctx.fillRect(bx, by, bw, bh);
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
             ctx.lineWidth = 1;
             ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
             ctx.fillStyle = '#fff';
-            ctx.font = `bold ${Math.max(8, Math.floor(ts * 0.22))}px sans-serif`;
+            ctx.font = `bold ${Math.max(8, Math.floor(ts * 0.21))}px sans-serif`;
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(`×${units.length}`, bx + bw / 2, by + bh / 2 + 0.5);
           }
 
           const hpPct = Math.max(0, top.hp / getUnitMaxHp(top));
-          const hpX = Math.round(drawX + 4), hpY = Math.round(drawY + ts - 6), hpW = Math.round(ts - 8);
+          const hpX = stackRightX !== null ? (stackRightX + 2) : Math.round(drawX + 4);
+          const hpW = stackRightX !== null
+            ? Math.max(6, Math.round(drawX + ts - 2 - hpX))
+            : Math.round(ts - 8);
+          const hpY = Math.round(drawY + ts - 5);
           ctx.fillStyle = '#111';
-          ctx.fillRect(hpX, hpY, hpW, 4);
+          ctx.fillRect(hpX, hpY, hpW, 3);
           ctx.fillStyle = hpPct > 0.5 ? '#4caf50' : hpPct > 0.25 ? '#ff9800' : '#f44336';
-          ctx.fillRect(hpX, hpY, Math.round(hpW * hpPct), 4);
+          ctx.fillRect(hpX, hpY, Math.round(hpW * hpPct), 3);
         }
       }
     }
