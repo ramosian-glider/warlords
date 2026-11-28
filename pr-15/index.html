@@ -1558,16 +1558,18 @@
           r(16, 4, 3, 2, '#ff8f00'); p(18, 6, '#e65100'); // hooked orange beak
           r(9, 14, 2, 3, '#ffc107'); r(13, 14, 2, 3, '#ffc107'); // gold anklets & talons
           break;
-        case 'SYL_PIXIE': // Tier 1 Forest Pixie: smaller angular translucent cyan wings, clear face/pink hair & green leaf dress
-          // Smaller, angular translucent cyan wings
-          line(5, 5, 9, 8, '#b2ebf2'); r(6, 6, 4, 3, '#80deea'); p(5, 5, '#e0f7fa');
-          line(18, 6, 14, 8, '#b2ebf2'); r(14, 6, 4, 2, '#80deea'); p(18, 6, '#e0f7fa');
-          // Clear 2-3px face & pink hair silhouette
-          r(9, 3, 5, 2, '#f06292'); p(9, 5, '#f06292'); r(10, 5, 4, 3, '#ffe0b2');
+        case 'SYL_PIXIE': // Forest Pixie: distinct arms separated from angular translucent cyan wings, clear face & green leaf dress
+          // Translucent angular wings swept back (clear of top-left button)
+          line(5, 6, 9, 9, '#b2ebf2'); r(6, 7, 3, 3, '#80deea'); p(5, 6, '#e0f7fa');
+          line(18, 7, 14, 9, '#b2ebf2'); r(15, 7, 3, 2, '#80deea'); p(18, 7, '#e0f7fa');
+          // Clear face & pink hair
+          r(9, 4, 5, 2, '#f06292'); p(9, 6, '#f06292'); r(10, 6, 4, 2, '#ffe0b2');
           // Stronger green leaf dress
           r(10, 8, 4, 4, '#2e7d32'); r(9, 12, 6, 3, '#81c784'); r(10, 12, 4, 2, '#2e7d32');
+          // Distinct arms separated from wings: left hand at hip, right arm holding glowing wand
+          p(9, 10, '#ffe0b2'); r(14, 10, 2, 1, '#ffe0b2');
+          line(16, 10, 19, 7, '#ffc107'); p(19, 7, '#fff9c4');
           r(10, 15, 1, 2, '#ffe0b2'); r(13, 15, 1, 2, '#ffe0b2');
-          line(14, 10, 18, 7, '#ffc107'); p(18, 7, '#fff9c4'); // wand
           break;
         case 'SYL_ELF': // Sylvan Archer (reference): Sylvan palette greens, leather chestguard, belt & boots
           p(11, 2, '#1b5e20'); r(10, 3, 4, 2, '#2e7d32'); r(9, 5, 6, 2, '#81c784');
@@ -1578,38 +1580,41 @@
           line(16, 5, 18, 10, '#6d4c41'); line(18, 10, 16, 16, '#6d4c41');
           line(13, 10, 19, 10, '#eceff1');
           break;
-        case 'SYL_TROLL': // Moss Troll: greener-brown body, bright moss patches, vine-wrapped club, heavy brow & tusks
-          line(18, 3, 19, 17, '#4e342e'); r(17, 3, 4, 5, '#6d4c41'); r(17, 4, 3, 2, '#9ccc65'); p(20, 6, '#2e7d32'); // vine-wrapped club
-          r(7, 5, 8, 4, '#556b2f'); r(8, 4, 6, 2, '#9ccc65'); // mossy head & heavy brow
-          p(11, 7, '#b2ff59'); p(14, 7, '#b2ff59'); p(10, 8, '#eceff1'); p(14, 8, '#eceff1'); // yellow-green eyes & tusks
-          r(4, 9, 13, 7, '#4e5d32'); r(5, 9, 11, 3, '#9ccc65'); r(7, 12, 7, 4, '#6d4c41'); // bulky mossy shoulders & torso
-          r(5, 16, 4, 4, '#3e4a27'); r(12, 16, 4, 4, '#3e4a27');
+        case 'SYL_TROLL': // Moss Troll: sculpted brute shoulders, brow/jaw shading, vine club & separated leg stance
+          line(19, 3, 19, 18, '#4e342e'); r(18, 3, 4, 5, '#6d4c41'); r(18, 4, 3, 2, '#9ccc65'); p(21, 6, '#2e7d32'); // vine-wrapped club
+          r(8, 4, 6, 2, '#9ccc65'); r(8, 6, 6, 3, '#556b2f'); // heavy mossy brow & sculpted jaw
+          p(10, 6, '#14121c'); p(13, 6, '#14121c'); p(10, 7, '#b2ff59'); p(13, 7, '#b2ff59'); // sunken fierce eyes
+          p(9, 8, '#eceff1'); p(13, 8, '#eceff1'); // tusks
+          r(5, 9, 11, 3, '#9ccc65'); r(6, 11, 9, 4, '#4e5d32'); r(8, 12, 5, 4, '#6d4c41'); // shaded brute torso
+          r(4, 10, 2, 5, '#556b2f'); r(16, 11, 3, 2, '#556b2f'); // left brute arm & right gripping hand
+          r(6, 16, 3, 4, '#3e4a27'); r(12, 16, 3, 4, '#3e4a27'); // wide separated leg stance
           break;
-        case 'SYL_UNICORN': // Unicorn: warm cream body with gray-blue underside for snow, larger teal mane/tail & hoof glow
-          line(18, 2, 14, 5, '#c79100'); p(18, 2, '#ffc107'); p(17, 3, '#fff59d'); // golden horn
-          r(12, 5, 5, 3, '#f5efe0'); // warm cream head
-          r(8, 5, 5, 6, '#00897b'); r(9, 6, 4, 4, '#26a69a'); // enlarged teal mane
-          r(6, 10, 10, 5, '#f5efe0'); r(7, 10, 8, 3, '#fffdf5'); r(6, 14, 10, 1, '#90a4ae'); // cream body + gray-blue belly shade
-          line(5, 10, 2, 15, '#00897b'); line(4, 11, 2, 16, '#26a69a'); // enlarged teal tail
-          r(6, 15, 2, 4, '#90a4ae'); r(9, 15, 2, 4, '#90a4ae'); r(14, 15, 2, 4, '#90a4ae');
-          r(6, 19, 2, 1, '#80cbc4'); r(9, 19, 2, 1, '#80cbc4'); r(14, 19, 2, 1, '#80cbc4'); // teal hoof glow
+        case 'SYL_UNICORN': // Unicorn: sleek equine proportions, readable eye, cream body + snow-contrast shade & teal mane/tail
+          line(18, 2, 15, 5, '#c79100'); p(18, 2, '#ffc107'); p(17, 3, '#fff59d'); // golden horn
+          r(13, 5, 5, 3, '#f5efe0'); r(17, 6, 3, 2, '#f5efe0'); p(16, 6, '#14121c'); // sleek equine head & clear eye
+          r(11, 7, 4, 4, '#f5efe0'); r(9, 6, 3, 5, '#00897b'); r(10, 6, 2, 4, '#26a69a'); // arched neck & teal mane
+          r(6, 10, 10, 4, '#f5efe0'); r(7, 10, 8, 2, '#fffdf5'); r(7, 13, 8, 1, '#90a4ae'); // sleek barrel & belly shade
+          line(5, 11, 2, 15, '#00897b'); line(4, 12, 2, 16, '#26a69a'); // flowing teal tail
+          r(6, 14, 2, 5, '#90a4ae'); r(9, 14, 1, 5, '#78909c'); // back legs
+          r(14, 14, 2, 5, '#90a4ae'); r(12, 14, 1, 5, '#78909c'); // front legs
+          r(6, 19, 2, 1, '#80cbc4'); r(14, 19, 2, 1, '#80cbc4'); // teal hoof glow
           break;
-        case 'SYL_DRAGON': // Apex Emerald Dragon (side profile, scaled up to match apex tier)
-          // Raised sweeping wing behind back
-          line(3, 1, 11, 9, '#1b5e20'); line(4, 1, 11, 8, '#81c784');
-          r(4, 3, 6, 6, '#2e7d32'); r(3, 5, 3, 3, '#1b5e20'); p(3, 1, '#ffc107');
-          // Arched neck & horned dragon head facing right
-          r(13, 5, 3, 5, '#2e7d32'); r(14, 6, 2, 4, '#ff7043');
-          line(14, 1, 16, 3, '#ffc107'); p(15, 2, '#ffc107'); // swept-back horn
-          r(15, 3, 7, 3, '#2e7d32'); r(16, 3, 5, 1, '#81c784'); p(19, 4, '#ffee58'); // snout & eye
-          r(16, 7, 6, 1, '#1b5e20'); p(21, 6, '#ffffff'); // lower jaw & fang
-          // Bulky apex torso & fiery belly scales
-          r(7, 9, 10, 6, '#1b5e20'); r(8, 10, 8, 3, '#2e7d32');
-          r(9, 13, 7, 2, '#ff7043'); r(11, 13, 4, 1, '#ffc107');
-          // Sweeping S-curved tail to the left with barbed tip
-          line(7, 13, 3, 15, '#1b5e20'); line(3, 15, 1, 12, '#81c784'); p(1, 11, '#ffc107');
+        case 'SYL_DRAGON': // Fierce Emerald Dragon: sharp brow/jaw, stern eye, cohesive wing & tail (clear of top-left button)
+          // Cohesive raised emerald wing (clear of top-left faction button)
+          line(5, 3, 12, 9, '#1b5e20'); line(6, 3, 12, 8, '#81c784');
+          r(6, 5, 5, 4, '#2e7d32'); r(5, 6, 3, 3, '#1b5e20'); p(5, 3, '#ffc107');
+          // Arched neck & fierce horned dragon head facing right
+          r(13, 6, 3, 4, '#2e7d32'); r(14, 7, 2, 3, '#ff7043');
+          line(14, 2, 16, 4, '#ffc107'); p(15, 3, '#ffc107'); // swept-back horn
+          r(15, 4, 6, 2, '#1b5e20'); r(16, 4, 4, 1, '#81c784'); p(18, 5, '#ffee58'); // sharp brow & stern eye
+          r(17, 6, 5, 1, '#2e7d32'); p(20, 7, '#ffffff'); r(16, 7, 4, 1, '#1b5e20'); // fierce snarling jaw & fang
+          // Muscular torso & fiery belly scales
+          r(8, 9, 9, 6, '#1b5e20'); r(9, 10, 7, 3, '#2e7d32');
+          r(10, 13, 6, 2, '#ff7043'); r(11, 13, 4, 1, '#ffc107');
+          // Cohesive sweeping tail to the left with barbed tip
+          line(8, 13, 4, 15, '#1b5e20'); line(4, 15, 2, 12, '#81c784'); p(2, 11, '#ffc107');
           // Clawed legs
-          r(8, 15, 2, 3, '#2e7d32'); p(9, 18, '#ffc107');
+          r(9, 15, 2, 3, '#2e7d32'); p(10, 18, '#ffc107');
           r(14, 15, 2, 3, '#2e7d32'); p(15, 18, '#ffc107');
           break;
         case 'UND_BAT': // Dread Bat: shifted 2px down for top-left faction button clearance, grim eyes & drooped wings
