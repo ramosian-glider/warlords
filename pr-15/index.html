@@ -1600,17 +1600,17 @@
           r(9, 15, 2, 3, '#2e7d32'); p(10, 18, '#ffd54f');
           r(14, 15, 2, 3, '#2e7d32'); p(15, 18, '#ffd54f');
           break;
-        case 'UND_BAT': // Dread bat facing the viewer: compact body, pointed ears, red eyes & wide scalloped wings
-          // Wide V-shaped scalloped purple wings angled outward and up
-          line(2, 3, 9, 8, '#4a148c'); line(3, 3, 9, 7, '#8e24aa');
-          r(3, 5, 6, 4, '#6a1b9a'); p(2, 8, '#311b92'); p(5, 9, '#311b92'); p(8, 10, '#311b92');
-          line(21, 3, 14, 8, '#4a148c'); line(20, 3, 14, 7, '#8e24aa');
-          r(15, 5, 6, 4, '#6a1b9a'); p(21, 8, '#311b92'); p(18, 9, '#311b92'); p(15, 10, '#311b92');
-          // Central body & head facing viewer
-          r(9, 6, 6, 7, '#311b92'); r(10, 7, 4, 5, '#4a148c');
+        case 'UND_BAT': // Menacing grim dread bat: dark brow, sharp red eyes & downward-angled scalloped wings
+          // Dark brooding wings with downward-angled outer tips
+          line(2, 6, 9, 7, '#4a148c'); line(3, 5, 9, 6, '#6a1b9a'); line(2, 6, 2, 10, '#311b92');
+          r(3, 6, 6, 3, '#4a148c'); p(4, 9, '#311b92'); p(7, 10, '#311b92');
+          line(21, 6, 14, 7, '#4a148c'); line(20, 5, 14, 6, '#6a1b9a'); line(21, 6, 21, 10, '#311b92');
+          r(15, 6, 6, 3, '#4a148c'); p(19, 9, '#311b92'); p(16, 10, '#311b92');
+          // Compact grim central body & head (no upturned mouth highlights)
+          r(9, 6, 6, 6, '#311b92'); r(10, 7, 4, 4, '#4a148c');
           p(9, 4, '#6a1b9a'); p(10, 5, '#6a1b9a'); p(14, 4, '#6a1b9a'); p(13, 5, '#6a1b9a'); // pointed ears
-          p(10, 8, '#ff1744'); p(13, 8, '#ff1744'); // glowing red eyes
-          p(11, 10, '#eceff1'); p(12, 10, '#eceff1'); // tiny fangs
+          p(10, 7, '#1a0e36'); p(13, 7, '#1a0e36'); // furrowed grim brow
+          p(10, 8, '#ff1744'); p(13, 8, '#ff1744'); // sharp narrowed red eyes
           break;
         case 'UND_SKEL': // Scary reaper-skeleton: rounded skull, high-contrast ribs & clean crescent-blade scythe
           r(15, 4, 1, 16, '#5d4037'); // clean vertical scythe shaft
@@ -1636,13 +1636,13 @@
           line(10, 11, 13, 14, '#7d8a74'); // tucked rear arm (no stray red hip pixel)
           r(8, 15, 2, 5, '#546e7a'); r(12, 15, 2, 5, '#546e7a'); // creeping legs
           break;
-        case 'UND_WOLF': // Dire wolf in agile predator stride: leaner spine, clean tail separation & glowing purple eye
+        case 'UND_WOLF': // Dire wolf in agile predator stride: fuller chest & thigh, slim waist, clean tail & purple eye
           p(15, 4, '#cfd8dc'); p(17, 4, '#cfd8dc'); // pointed ears
           r(15, 5, 5, 4, '#90a4ae'); r(19, 7, 3, 2, '#cfd8dc'); p(18, 6, '#e040fb'); // clean snout & glowing purple eye
-          r(12, 9, 5, 5, '#455a64'); r(12, 9, 4, 1, '#607d8b'); // shoulders & chest
-          r(6, 10, 6, 3, '#455a64'); r(7, 10, 5, 1, '#607d8b'); // leaner lowered spine/waist
+          r(12, 8, 5, 6, '#455a64'); r(12, 8, 4, 1, '#607d8b'); // fuller muscular chest & shoulders
+          r(7, 10, 5, 3, '#455a64'); r(8, 10, 4, 1, '#607d8b'); // slim tapered waist
           line(5, 10, 2, 12, '#78909c'); line(4, 11, 2, 13, '#546e7a'); // separated bushy tail
-          r(6, 13, 3, 2, '#37474f'); line(7, 15, 5, 19, '#37474f'); p(6, 19, '#cfd8dc'); // back haunched leg
+          r(6, 11, 3, 4, '#37474f'); line(7, 15, 5, 19, '#37474f'); p(6, 19, '#cfd8dc'); // fuller hind thigh & haunched leg
           line(8, 14, 8, 19, '#263238'); // back far leg
           line(15, 14, 17, 19, '#37474f'); p(18, 19, '#cfd8dc'); // front striding leg
           line(14, 14, 14, 19, '#263238'); // front planted leg
