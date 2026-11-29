@@ -2643,6 +2643,13 @@
       })
     );
     const grid = initialGrid.map(row => [...row]);
+    const undoStack = [];
+    const pushUndo = () => {
+      undoStack.push(grid.map(row => [...row]));
+      if (undoStack.length > 50) undoStack.shift();
+      const ub = document.getElementById('ed-undo');
+      if (ub) ub.disabled = undoStack.length === 0;
+    };
     const palette = [...paletteSet];
     let selectedColor = palette[0] || '#14121c';
 
@@ -2658,7 +2665,7 @@
           ${swatchesHtml}
         </div>
       </div>
-    `, `<button class="btn-sm sec" id="ed-reset">Reset</button><button class="btn-sm sec" id="ed-back">Back</button>`);
+    `, `<button class="btn-sm sec" id="ed-undo" disabled>Undo</button><button class="btn-sm sec" id="ed-reset">Reset</button><button class="btn-sm sec" id="ed-back">Back</button>`);
 
     const edCanvas = document.getElementById('ed-canvas');
     const ectx = edCanvas.getContext('2d');
@@ -2698,6 +2705,7 @@
     }
     edCanvas.addEventListener('pointerdown', (e) => {
       edCanvas.setPointerCapture(e.pointerId);
+      pushUndo();
       painting = true;
       paintAt(e);
     });
@@ -2713,7 +2721,15 @@
         });
       };
     });
+    document.getElementById('ed-undo').onclick = () => {
+      if (undoStack.length === 0) return;
+      const prev = undoStack.pop();
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = prev[y][x];
+      document.getElementById('ed-undo').disabled = undoStack.length === 0;
+      drawEditor();
+    };
     document.getElementById('ed-reset').onclick = () => {
+      pushUndo();
       for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = initialGrid[y][x];
       drawEditor();
     };
