@@ -1510,53 +1510,59 @@
       };
 
       switch (type) {
-        case 'EMP_SCOUT': // Slim hooded ranger (Tier 1): top-left light-blue rim light, gold belt trim & angled dagger
-          r(10, 4, 4, 1, '#64b5f6'); r(9, 5, 6, 3, '#1976d2'); r(9, 5, 2, 1, '#64b5f6'); r(10, 7, 4, 2, '#1c1b26'); // rim-lit hood
-          r(8, 9, 8, 2, '#0d47a1'); r(8, 9, 2, 1, '#64b5f6'); // shoulder rim light
-          r(9, 11, 6, 3, '#6d4c41'); r(9, 13, 6, 1, '#ffc107'); // leather jerkin & gold belt trim
-          r(7, 10, 2, 6, '#1976d2'); // flowing side cloak
+        case 'EMP_SCOUT': // Hooded blue scout: bright blue hood top, shadowed face, gold belt & angled white dagger
+          r(10, 4, 4, 1, '#64b5f6'); r(9, 5, 6, 3, '#1976d2'); r(10, 5, 4, 1, '#64b5f6'); r(10, 7, 4, 2, '#14121c');
+          r(8, 9, 7, 2, '#0d47a1'); r(7, 10, 2, 6, '#1976d2'); // dark shoulder & side cloak
+          r(9, 11, 6, 3, '#6d4c41'); r(9, 13, 6, 1, '#ffc107'); // leather jerkin & gold belt
           r(9, 14, 2, 3, '#455a64'); r(13, 14, 2, 3, '#455a64'); // trousers
-          r(9, 17, 2, 3, '#3e2723'); r(13, 17, 2, 3, '#3e2723'); // leather boots
-          line(15, 11, 19, 8, '#eceff1'); p(19, 8, '#ffffff');
+          r(9, 17, 2, 3, '#3e2723'); r(13, 17, 2, 3, '#3e2723'); // boots
+          line(15, 11, 19, 8, '#eceff1'); p(19, 8, '#ffffff'); // angled dagger
           break;
-        case 'EMP_GUARD': // Bulkier Royal Guard: blue-tinted steel armor, gold shield emblem & halberd
-          line(18, 2, 18, 20, '#6d4c41'); r(17, 2, 3, 4, '#eceff1'); p(20, 3, '#ffffff');
-          r(9, 4, 6, 3, '#90a4ae'); r(10, 3, 4, 1, '#1976d2'); r(10, 7, 5, 2, '#455a64'); // visored steel helm
-          r(7, 9, 10, 2, '#64b5f6'); r(8, 9, 8, 1, '#90a4ae'); // bulkier blue-tinted steel pauldrons
-          r(8, 10, 8, 4, '#1976d2'); r(11, 10, 2, 3, '#ffc107'); r(8, 14, 8, 1, '#4e342e'); // tabard & belt
-          r(3, 8, 5, 8, '#0d47a1'); r(4, 9, 3, 6, '#1976d2'); r(5, 10, 1, 4, '#ffc107'); // shield with gold emblem
-          r(8, 15, 3, 5, '#78909c'); r(13, 15, 3, 5, '#78909c'); r(8, 18, 3, 2, '#455a64'); r(13, 18, 3, 2, '#455a64');
+        case 'EMP_GUARD': // Royal Guard: rounded steel helm, blue chest with gold emblem, tower shield & upright halberd
+          line(18, 3, 18, 20, '#5d4037'); r(17, 3, 3, 4, '#eceff1'); p(20, 4, '#ffffff'); // upright halberd
+          r(9, 4, 6, 3, '#90a4ae'); r(10, 4, 4, 1, '#cfd8dc'); r(9, 7, 6, 2, '#455a64'); // rounded steel helm
+          r(8, 9, 8, 5, '#1976d2'); r(11, 10, 2, 3, '#ffc107'); // blue cuirass & gold emblem
+          r(4, 9, 4, 7, '#0d47a1'); r(5, 10, 2, 5, '#1976d2'); r(6, 11, 1, 3, '#ffc107'); // tower shield
+          r(8, 14, 3, 5, '#90a4ae'); r(13, 14, 3, 5, '#90a4ae'); r(8, 18, 3, 2, '#455a64'); r(13, 18, 3, 2, '#455a64');
           break;
-        case 'EMP_PALADIN': // Paladin: gold helm, blue cape, HOLY_AURA sword glow & shaded tabard for snow contrast
-          r(4, 9, 12, 9, '#1976d2'); r(3, 13, 3, 6, '#0d47a1');
-          // Raised greatsword + subtle HOLY_AURA golden glow pixels
-          p(18, 2, '#fff59d'); p(21, 4, '#fff59d'); p(16, 5, '#ffc107');
-          line(15, 9, 19, 4, '#ffc107'); line(16, 9, 19, 5, '#fff9c4'); r(14, 9, 4, 1, '#c79100');
-          p(8, 3, '#ffffff'); p(9, 4, '#ffffff'); p(14, 4, '#ffffff'); p(15, 3, '#ffffff');
-          r(10, 3, 4, 3, '#ffc107'); r(10, 6, 4, 2, '#263238'); // gold winged helm
-          r(7, 8, 9, 2, '#ffc107'); // golden pauldrons
-          r(9, 9, 6, 5, '#eceff1'); r(11, 10, 2, 3, '#1976d2'); r(14, 10, 1, 4, '#0d47a1'); r(9, 14, 6, 1, '#c79100'); // shaded tabard & gold belt
-          r(9, 15, 2, 5, '#90a4ae'); r(13, 15, 2, 5, '#90a4ae'); r(9, 18, 2, 2, '#ffc107'); r(13, 18, 2, 2, '#ffc107');
+        case 'EMP_PALADIN': // Paladin: golden T-visor great-helm, blue kite shield with gold cross & vertical silver broadsword
+          // Upright silver broadsword on the right with golden crossguard
+          r(18, 2, 2, 11, '#eceff1'); r(18, 2, 1, 10, '#ffffff'); r(16, 13, 6, 1, '#ffc107'); r(18, 14, 2, 3, '#c79100');
+          // Golden T-visor great-helm
+          r(10, 4, 5, 5, '#ffc107'); r(11, 4, 3, 1, '#fff59d');
+          r(11, 6, 3, 1, '#14121c'); r(12, 7, 1, 2, '#14121c'); // crisp T-visor
+          // Silver breastplate, blue tabard & golden boots
+          r(10, 9, 5, 5, '#cfd8dc'); r(11, 10, 3, 3, '#eceff1');
+          r(10, 14, 5, 3, '#1976d2'); r(12, 14, 1, 3, '#ffc107');
+          r(10, 17, 2, 3, '#ffc107'); r(13, 17, 2, 3, '#ffc107');
+          // Kite shield on the left with silver rim, blue field & bold golden cross
+          r(4, 9, 6, 6, '#cfd8dc'); r(5, 15, 4, 2, '#cfd8dc'); r(6, 17, 2, 1, '#cfd8dc');
+          r(5, 10, 4, 5, '#1976d2'); r(6, 15, 2, 1, '#1976d2');
+          r(6, 11, 2, 4, '#ffc107'); r(5, 12, 4, 1, '#ffc107'); // golden cross
           break;
-        case 'EMP_KNIGHT': // Heavy Knight: larger rider torso & taller blue plume, rear blue banner, blue/gold barding & dark-bellied horse
-          line(7, 2, 7, 12, '#eceff1'); r(2, 2, 5, 3, '#1976d2'); r(2, 3, 4, 1, '#ffc107'); // rear blue banner
-          r(10, 1, 3, 2, '#64b5f6'); p(9, 2, '#1976d2'); // taller blue helmet plume
-          r(10, 3, 4, 3, '#90a4ae'); r(11, 3, 2, 1, '#64b5f6'); // larger helmet
-          r(8, 6, 7, 5, '#1976d2'); r(10, 7, 3, 3, '#ffc107'); // larger rider torso
-          line(5, 12, 2, 15, '#3e2723'); // horse tail
-          r(5, 11, 12, 5, '#6d4c41'); r(6, 11, 10, 3, '#1976d2'); r(6, 14, 10, 1, '#ffc107'); r(6, 15, 10, 1, '#3e2723'); // barding + dark underside
-          r(16, 9, 4, 3, '#6d4c41'); r(18, 10, 3, 2, '#8d6e63'); // horse head facing right
-          r(6, 16, 2, 4, '#3e2723'); r(11, 16, 2, 4, '#3e2723'); r(15, 16, 2, 4, '#3e2723');
+        case 'EMP_KNIGHT': // Heavy Knight: steel T-visor helm, flowing blue cape & brown warhorse facing right
+          // Knight rider with steel T-visor helm & flowing blue cape
+          r(10, 2, 4, 5, '#90a4ae'); r(11, 2, 2, 1, '#cfd8dc');
+          r(11, 4, 3, 1, '#14121c'); r(12, 5, 1, 2, '#14121c'); // T-visor
+          line(10, 7, 6, 11, '#1976d2'); r(7, 8, 3, 3, '#0d47a1'); // flowing blue cape
+          r(10, 7, 4, 4, '#90a4ae'); r(9, 10, 5, 3, '#1976d2'); // armor & blue saddle
+          // Natural brown warhorse facing right with white fetlocks
+          line(5, 11, 3, 14, '#3e2723'); // dark tail
+          r(5, 11, 11, 5, '#6d4c41'); r(6, 15, 9, 1, '#4e342e'); // horse barrel
+          r(14, 7, 4, 5, '#6d4c41'); r(17, 8, 3, 3, '#6d4c41'); p(17, 8, '#ffffff'); // upright horse head & eye
+          r(6, 16, 2, 4, '#4e342e'); r(13, 16, 2, 4, '#4e342e'); p(6, 19, '#eceff1'); p(13, 19, '#eceff1'); // legs & white fetlocks
           break;
-        case 'EMP_EAGLE': // Apex Giant Eagle: wide wings with blue feather tips, gold talon anklets & bold body
-          line(1, 3, 10, 8, '#5d4037'); line(1, 4, 9, 9, '#8d6e63'); r(2, 5, 7, 4, '#6d4c41');
-          r(1, 3, 3, 2, '#1976d2'); p(2, 3, '#64b5f6'); // blue left wingtip
-          line(22, 4, 14, 8, '#5d4037'); line(22, 5, 14, 9, '#8d6e63'); r(15, 6, 7, 3, '#6d4c41');
-          r(20, 4, 3, 2, '#1976d2'); p(21, 4, '#64b5f6'); // blue right wingtip
-          r(8, 7, 7, 7, '#5d4037'); r(9, 8, 5, 3, '#1976d2'); // larger body + blue saddle cloth
-          r(11, 2, 5, 5, '#ffffff'); p(14, 4, '#14121c'); // bold white head facing right
-          r(16, 4, 3, 2, '#ff8f00'); p(18, 6, '#e65100'); // hooked orange beak
-          r(9, 14, 2, 3, '#ffc107'); r(13, 14, 2, 3, '#ffc107'); // gold anklets & talons
+        case 'EMP_EAGLE': // Classic Bald Eagle in mid-flight: brown wings with white tips, white head, orange beak & golden talons
+          // Wide dark-brown wings with white outer feather tips
+          line(2, 5, 9, 9, '#4e342e'); r(3, 6, 6, 4, '#5d4037'); p(2, 6, '#eceff1'); p(3, 8, '#eceff1'); p(5, 9, '#eceff1');
+          line(21, 5, 15, 9, '#4e342e'); r(16, 6, 5, 4, '#5d4037'); p(21, 6, '#eceff1'); p(20, 8, '#eceff1');
+          // Dark-brown body & white tail feathers
+          r(9, 8, 6, 6, '#5d4037'); r(7, 12, 3, 2, '#eceff1');
+          // Bold white head, dark eye & curved orange beak
+          r(11, 4, 5, 5, '#ffffff'); p(14, 6, '#14121c');
+          r(16, 6, 3, 2, '#ff8f00'); p(18, 8, '#e65100');
+          // Golden talons tucked underneath
+          r(10, 14, 2, 2, '#ffc107'); r(13, 14, 2, 2, '#ffc107');
           break;
         case 'SYL_PIXIE': // Forest Pixie: high compact wings clearly separated from two distinct arms & green leaf dress
           // Compact translucent wings high behind shoulders (clear of top-left button and both arms)
