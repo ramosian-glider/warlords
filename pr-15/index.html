@@ -1548,26 +1548,22 @@
           r(6, 11, 2, 4, '#ffc107'); r(5, 12, 4, 1, '#ffc107'); // golden cross
           r(10, 9, 1, 6, '#14121c'); p(9, 15, '#14121c'); p(9, 16, '#14121c'); // dark right border separating shield from body
           break;
-        case 'EMP_KNIGHT': // Heavy Knight: top lance+4x2 pennant, lightest silver/white rider, dark blue barding & brown legs
-          // Lance & 4x2 blue-and-gold pennant (rows 1-2, leaving row 0 for outline)
-          r(8, 1, 1, 10, '#eceff1'); r(4, 1, 4, 1, '#1976d2'); r(4, 2, 4, 1, '#ffc107');
-          // Horse tail & brown head/neck (mid-value brown)
-          line(4, 12, 2, 15, '#3e2723');
-          r(16, 9, 3, 4, '#6d4c41'); p(17, 8, '#6d4c41'); r(19, 10, 2, 2, '#8d6e63'); p(18, 10, '#ffffff');
-          // Far pair of legs (one shade darker, offset by 1px, rows 17-20)
-          r(7, 17, 2, 4, '#3e2723'); r(13, 17, 2, 4, '#3e2723');
-          // Near pair of legs (full brown, 2px wide, rows 17-21)
-          r(5, 17, 2, 5, '#6d4c41'); r(14, 17, 2, 5, '#6d4c41');
-          // Horse body (13px long, rows 12-16) covered in dark blue barding (darkest) + single gold trim row
-          r(4, 12, 13, 4, '#0d47a1'); r(5, 12, 11, 2, '#1565c0');
-          r(4, 16, 13, 1, '#ffc107');
-          // 1px dark outline separating rider from barding
-          r(9, 11, 6, 1, '#14121c');
-          // Rider (rows 4-10, 6px wide, lightest silver/white, gold plume & shoulder trim, no blue, no shield)
-          r(10, 4, 2, 1, '#ffc107'); // gold plume
-          r(10, 5, 4, 2, '#eceff1'); r(11, 5, 2, 1, '#ffffff'); p(12, 6, '#14121c'); p(13, 6, '#14121c'); // silver helm
-          r(9, 7, 6, 1, '#ffc107'); // gold shoulder trim
-          r(9, 8, 6, 3, '#eceff1'); r(10, 8, 4, 2, '#ffffff'); // lightest silver/white torso
+        case 'EMP_KNIGHT': // Heavy Knight (Cavalier): T-visor helm with neckline, blue cape, gloved hand, longer boot & sleek brown warhorse
+          // Brown warhorse facing right with pointed ear, white eye, lighter muzzle & white fetlocks
+          r(4, 11, 1, 3, '#3e2723'); p(3, 13, '#3e2723'); // dark tail
+          r(5, 11, 11, 4, '#6d4c41'); // slimmer 4px-tall horse barrel
+          r(15, 8, 2, 4, '#6d4c41'); p(16, 6, '#6d4c41'); r(16, 7, 3, 3, '#6d4c41'); r(19, 8, 2, 2, '#8d6e63'); p(17, 8, '#ffffff');
+          r(6, 15, 2, 5, '#4e342e'); r(13, 15, 2, 5, '#4e342e'); p(6, 19, '#eceff1'); p(13, 19, '#eceff1');
+          // Blue saddlecloth & flowing blue cape
+          r(9, 11, 5, 2, '#1976d2');
+          r(7, 8, 3, 2, '#1976d2'); p(7, 10, '#1976d2'); r(9, 9, 1, 2, '#14121c');
+          // Dark-steel armored rider torso, gloved hand on reins & 1px longer dark boot
+          r(10, 9, 3, 3, '#546e7a'); r(10, 10, 4, 1, '#14121c'); p(13, 9, '#ffcc80'); // gloved hand
+          r(11, 12, 2, 3, '#3e2723'); p(11, 14, '#14121c'); p(12, 14, '#14121c'); // dark boot (1px longer)
+          // Steel T-visor helmet with crisp dark neckline & neck separation
+          r(10, 3, 4, 5, '#90a4ae'); r(11, 3, 2, 1, '#cfd8dc');
+          r(11, 5, 3, 1, '#14121c'); r(12, 6, 1, 1, '#14121c'); // T-visor
+          r(10, 8, 4, 1, '#14121c'); r(14, 6, 1, 5, '#14121c'); // dark neckline & separation from horse neck
           break;
         case 'EMP_EAGLE': // Classic Bald Eagle: upward-swept wings with white tips, white head, orange beak & tucked talons
           // Upward-swept dark-brown wings with white outer feather tips
