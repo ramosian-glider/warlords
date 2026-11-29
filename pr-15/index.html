@@ -1548,17 +1548,22 @@
           r(6, 11, 2, 4, '#ffc107'); r(5, 12, 4, 1, '#ffc107'); // golden cross
           r(10, 9, 1, 6, '#14121c'); p(9, 15, '#14121c'); p(9, 16, '#14121c'); // dark right border separating shield from body
           break;
-        case 'EMP_KNIGHT': // Heavy Knight: compact rider with steel T-visor & blue cape on defined brown warhorse
-          // Compact rider spaced cleanly below top-left marker
-          r(10, 3, 4, 4, '#90a4ae'); r(11, 3, 2, 1, '#cfd8dc');
-          r(11, 5, 3, 1, '#14121c'); r(12, 6, 1, 1, '#14121c'); // T-visor
-          line(10, 7, 6, 11, '#1976d2'); r(7, 8, 3, 3, '#0d47a1'); // flowing blue cape
-          r(10, 7, 4, 4, '#90a4ae'); r(9, 10, 5, 3, '#1976d2'); // armor & blue saddle
-          // Defined brown warhorse neck, pointed ear, snout & white fetlocks
-          line(5, 11, 3, 14, '#3e2723'); // dark tail
-          r(5, 11, 11, 5, '#6d4c41'); r(6, 15, 9, 1, '#4e342e'); // horse barrel
-          r(14, 8, 3, 4, '#6d4c41'); p(16, 6, '#6d4c41'); r(16, 7, 4, 3, '#6d4c41'); r(19, 8, 2, 2, '#8d6e63'); p(17, 8, '#ffffff');
+        case 'EMP_KNIGHT': // Heavy Knight (Cavalier): T-visor helm with neckline, blue cape, gloved hand on reins & brown warhorse
+          // Brown warhorse facing right with pointed ear, white eye, lighter muzzle & white fetlocks
+          r(4, 11, 1, 3, '#3e2723'); p(3, 13, '#3e2723'); // dark tail
+          r(5, 11, 11, 5, '#6d4c41'); // horse barrel
+          r(15, 8, 2, 4, '#6d4c41'); p(16, 6, '#6d4c41'); r(16, 7, 3, 3, '#6d4c41'); r(19, 8, 2, 2, '#8d6e63'); p(17, 8, '#ffffff');
           r(6, 16, 2, 4, '#4e342e'); r(13, 16, 2, 4, '#4e342e'); p(6, 19, '#eceff1'); p(13, 19, '#eceff1');
+          // Blue saddlecloth & flowing blue cape
+          r(9, 11, 5, 2, '#1976d2');
+          r(7, 8, 3, 2, '#1976d2'); p(7, 10, '#1976d2'); r(9, 9, 1, 2, '#14121c');
+          // Dark-steel armored rider torso, gloved hand on reins & dark boot
+          r(10, 9, 3, 3, '#546e7a'); r(10, 10, 4, 1, '#14121c'); p(13, 9, '#ffcc80'); // gloved hand
+          r(11, 12, 2, 2, '#3e2723'); p(11, 13, '#14121c'); p(12, 13, '#14121c'); // dark boot
+          // Steel T-visor helmet with crisp dark neckline & neck separation
+          r(10, 3, 4, 5, '#90a4ae'); r(11, 3, 2, 1, '#cfd8dc');
+          r(11, 5, 3, 1, '#14121c'); r(12, 6, 1, 1, '#14121c'); // T-visor
+          r(10, 8, 4, 1, '#14121c'); r(14, 6, 1, 5, '#14121c'); // dark neckline & separation from horse neck
           break;
         case 'EMP_EAGLE': // Classic Bald Eagle: upward-swept wings with white tips, white head, orange beak & tucked talons
           // Upward-swept dark-brown wings with white outer feather tips
