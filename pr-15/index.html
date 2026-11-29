@@ -1509,6 +1509,18 @@
         }
       };
 
+      let preOutlined = false;
+      const drawGrid = (pal, rows) => {
+        preOutlined = true;
+        for (let y = 0; y < rows.length; y++) {
+          const row = rows[y];
+          for (let x = 0; x < row.length; x++) {
+            const col = pal[row[x]];
+            if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+          }
+        }
+      };
+
       switch (type) {
         case 'EMP_SCOUT': // Trimmer hooded blue scout: narrower hood/torso, gold belt & angled white dagger
           r(11, 4, 3, 1, '#64b5f6'); r(10, 5, 5, 3, '#1976d2'); r(11, 5, 3, 1, '#64b5f6'); r(10, 7, 4, 2, '#14121c');
@@ -1518,18 +1530,36 @@
           r(10, 17, 2, 3, '#3e2723'); r(13, 17, 2, 3, '#3e2723'); // boots
           line(15, 11, 19, 8, '#eceff1'); p(19, 8, '#ffffff'); // angled dagger
           break;
-        case 'EMP_GUARD': // Royal Guard: symmetrical legs, foreground spear + gold fist & rectangular shield drawn last
-          r(10, 4, 4, 3, '#90a4ae'); r(11, 4, 2, 1, '#cfd8dc'); r(10, 7, 4, 2, '#455a64'); // steel helm
-          r(9, 9, 6, 5, '#1976d2'); r(11, 10, 2, 3, '#ffc107'); // blue cuirass & gold emblem
-          // Symmetrical legs (x=10..11 & x=13..14) with centered 1px dark split at x=12, level on y=19
-          r(10, 14, 2, 6, '#90a4ae'); r(13, 14, 2, 6, '#90a4ae'); r(12, 14, 1, 6, '#14121c');
-          r(10, 18, 2, 2, '#455a64'); r(13, 18, 2, 2, '#455a64');
-          // Foreground spear drawn after body + gold gripping fist on top
-          r(15, 6, 1, 14, '#5d4037'); p(15, 2, '#ffffff'); r(15, 3, 1, 2, '#eceff1'); p(15, 5, '#cfd8dc');
-          p(15, 10, '#14121c'); p(15, 13, '#14121c'); r(14, 11, 1, 2, '#14121c'); r(15, 11, 1, 2, '#ffc107');
-          // Foreground rectangular 5x6 tower shield drawn last (in front of head/body)
-          r(5, 8, 6, 1, '#14121c'); r(10, 9, 1, 6, '#14121c'); // crisp dark top & right borders
-          r(5, 9, 5, 6, '#1565c0'); r(6, 10, 3, 4, '#42a5f5'); r(7, 11, 1, 2, '#ffc107');
+        case 'EMP_GUARD': // Royal Guard (exact 24x24 Sprite Editor export)
+          drawGrid({
+            A: '#14121c', B: '#ffffff', C: '#eceff1', D: '#90a4ae', E: '#cfd8dc',
+            F: '#5d4037', G: '#455a64', H: '#1565c0', I: '#1976d2', J: '#42a5f5', K: '#ffc107'
+          }, [
+            '........................',
+            '..............AAA.......',
+            '..............ABA.......',
+            '.........AAAAAACA.......',
+            '.........ADEEDACA.......',
+            '.........ADDDDAEA.......',
+            '.........ADDDDAFA.......',
+            '.........AGGGGAFA.......',
+            '.....AAAAAGGGGAFA.......',
+            '....AHHHHHAIIIIFA.......',
+            '....AHJJJHAKKIIAA.......',
+            '....AHJKJHAKKIAKA.......',
+            '....AHJKJHAKKIAKA.......',
+            '....AHJJJHAIIIIAA.......',
+            '....AHHHHHADADDFA.......',
+            '.....AAAAADDADDFA.......',
+            '.........ADDADDFA.......',
+            '.........ADDADDFA.......',
+            '.........AGGAGGFA.......',
+            '.........AGGAGGFA.......',
+            '.........AAAAAAAA.......',
+            '........................',
+            '........................',
+            '........................'
+          ]);
           break;
         case 'EMP_PALADIN': // Paladin: golden T-visor great-helm, dark neckline separation, cross kite shield & pointy broadsword
           // Upright pointy silver broadsword cleanly separated from torso/head
@@ -1713,7 +1743,7 @@
           break;
       }
 
-      const outlined = addOutline(c, '#14121c');
+      const outlined = preOutlined ? c : addOutline(c, '#14121c');
       const finalC = mkCanvas(24, 24), fg = finalC.getContext('2d');
       fg.fillStyle = 'rgba(0, 0, 0, 0.40)';
       fg.beginPath();
