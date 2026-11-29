@@ -1518,16 +1518,17 @@
           r(9, 17, 2, 3, '#3e2723'); r(13, 17, 2, 3, '#3e2723'); // boots
           line(15, 11, 19, 8, '#eceff1'); p(19, 8, '#ffffff'); // angled dagger
           break;
-        case 'EMP_GUARD': // Royal Guard: rounded steel helm, blue chest with gold emblem, tower shield & upright halberd
-          line(18, 3, 18, 20, '#5d4037'); r(17, 3, 3, 4, '#eceff1'); p(20, 4, '#ffffff'); // upright halberd
+        case 'EMP_GUARD': // Royal Guard: rounded steel helm, blue cuirass, tower shield & chunky pixel halberd
+          r(18, 3, 1, 17, '#5d4037'); p(18, 2, '#ffffff'); // halberd shaft & top spear point
+          r(18, 4, 1, 2, '#cfd8dc'); r(19, 4, 2, 3, '#eceff1'); p(21, 5, '#ffffff'); // compact side-facing axe blade
           r(9, 4, 6, 3, '#90a4ae'); r(10, 4, 4, 1, '#cfd8dc'); r(9, 7, 6, 2, '#455a64'); // rounded steel helm
           r(8, 9, 8, 5, '#1976d2'); r(11, 10, 2, 3, '#ffc107'); // blue cuirass & gold emblem
           r(4, 9, 4, 7, '#0d47a1'); r(5, 10, 2, 5, '#1976d2'); r(6, 11, 1, 3, '#ffc107'); // tower shield
           r(8, 14, 3, 5, '#90a4ae'); r(13, 14, 3, 5, '#90a4ae'); r(8, 18, 3, 2, '#455a64'); r(13, 18, 3, 2, '#455a64');
           break;
-        case 'EMP_PALADIN': // Paladin: golden T-visor great-helm, blue kite shield with gold cross & vertical silver broadsword
-          // Upright silver broadsword on the right with golden crossguard
-          r(18, 2, 2, 11, '#eceff1'); r(18, 2, 1, 10, '#ffffff'); r(16, 13, 6, 1, '#ffc107'); r(18, 14, 2, 3, '#c79100');
+        case 'EMP_PALADIN': // Paladin: golden T-visor great-helm, cross kite shield & cleanly separated upright broadsword
+          // Upright silver broadsword cleanly separated from torso/head
+          r(18, 2, 2, 11, '#eceff1'); r(18, 2, 1, 10, '#ffffff'); r(17, 13, 4, 1, '#ffc107'); r(18, 14, 2, 3, '#c79100');
           // Golden T-visor great-helm
           r(10, 4, 5, 5, '#ffc107'); r(11, 4, 3, 1, '#fff59d');
           r(11, 6, 3, 1, '#14121c'); r(12, 7, 1, 2, '#14121c'); // crisp T-visor
@@ -1540,29 +1541,29 @@
           r(5, 10, 4, 5, '#1976d2'); r(6, 15, 2, 1, '#1976d2');
           r(6, 11, 2, 4, '#ffc107'); r(5, 12, 4, 1, '#ffc107'); // golden cross
           break;
-        case 'EMP_KNIGHT': // Heavy Knight: steel T-visor helm, flowing blue cape & brown warhorse facing right
-          // Knight rider with steel T-visor helm & flowing blue cape
-          r(10, 2, 4, 5, '#90a4ae'); r(11, 2, 2, 1, '#cfd8dc');
-          r(11, 4, 3, 1, '#14121c'); r(12, 5, 1, 2, '#14121c'); // T-visor
+        case 'EMP_KNIGHT': // Heavy Knight: compact rider with steel T-visor & blue cape on defined brown warhorse
+          // Compact rider spaced cleanly below top-left marker
+          r(10, 3, 4, 4, '#90a4ae'); r(11, 3, 2, 1, '#cfd8dc');
+          r(11, 5, 3, 1, '#14121c'); r(12, 6, 1, 1, '#14121c'); // T-visor
           line(10, 7, 6, 11, '#1976d2'); r(7, 8, 3, 3, '#0d47a1'); // flowing blue cape
           r(10, 7, 4, 4, '#90a4ae'); r(9, 10, 5, 3, '#1976d2'); // armor & blue saddle
-          // Natural brown warhorse facing right with white fetlocks
+          // Defined brown warhorse neck, pointed ear, snout & white fetlocks
           line(5, 11, 3, 14, '#3e2723'); // dark tail
           r(5, 11, 11, 5, '#6d4c41'); r(6, 15, 9, 1, '#4e342e'); // horse barrel
-          r(14, 7, 4, 5, '#6d4c41'); r(17, 8, 3, 3, '#6d4c41'); p(17, 8, '#ffffff'); // upright horse head & eye
-          r(6, 16, 2, 4, '#4e342e'); r(13, 16, 2, 4, '#4e342e'); p(6, 19, '#eceff1'); p(13, 19, '#eceff1'); // legs & white fetlocks
+          r(14, 8, 3, 4, '#6d4c41'); p(16, 6, '#6d4c41'); r(16, 7, 4, 3, '#6d4c41'); r(19, 8, 2, 2, '#8d6e63'); p(17, 8, '#ffffff');
+          r(6, 16, 2, 4, '#4e342e'); r(13, 16, 2, 4, '#4e342e'); p(6, 19, '#eceff1'); p(13, 19, '#eceff1');
           break;
-        case 'EMP_EAGLE': // Classic Bald Eagle in mid-flight: brown wings with white tips, white head, orange beak & golden talons
-          // Wide dark-brown wings with white outer feather tips
-          line(2, 5, 9, 9, '#4e342e'); r(3, 6, 6, 4, '#5d4037'); p(2, 6, '#eceff1'); p(3, 8, '#eceff1'); p(5, 9, '#eceff1');
-          line(21, 5, 15, 9, '#4e342e'); r(16, 6, 5, 4, '#5d4037'); p(21, 6, '#eceff1'); p(20, 8, '#eceff1');
+        case 'EMP_EAGLE': // Classic Bald Eagle: upward-swept wings with white tips, white head, orange beak & tucked talons
+          // Upward-swept dark-brown wings with white outer feather tips
+          line(2, 3, 9, 9, '#4e342e'); line(3, 3, 9, 8, '#5d4037'); r(4, 5, 5, 4, '#5d4037'); p(2, 4, '#eceff1'); p(3, 6, '#eceff1');
+          line(21, 3, 15, 9, '#4e342e'); line(20, 3, 15, 8, '#5d4037'); r(16, 5, 4, 4, '#5d4037'); p(21, 4, '#eceff1'); p(20, 6, '#eceff1');
           // Dark-brown body & white tail feathers
           r(9, 8, 6, 6, '#5d4037'); r(7, 12, 3, 2, '#eceff1');
           // Bold white head, dark eye & curved orange beak
           r(11, 4, 5, 5, '#ffffff'); p(14, 6, '#14121c');
           r(16, 6, 3, 2, '#ff8f00'); p(18, 8, '#e65100');
-          // Golden talons tucked underneath
-          r(10, 14, 2, 2, '#ffc107'); r(13, 14, 2, 2, '#ffc107');
+          // Compact tucked golden talons
+          r(10, 14, 1, 2, '#ffc107'); r(13, 14, 1, 2, '#ffc107');
           break;
         case 'SYL_PIXIE': // Forest Pixie: high compact wings clearly separated from two distinct arms & green leaf dress
           // Compact translucent wings high behind shoulders (clear of top-left button and both arms)
