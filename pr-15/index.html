@@ -1548,28 +1548,22 @@
           r(6, 11, 2, 4, '#ffc107'); r(5, 12, 4, 1, '#ffc107'); // golden cross
           r(10, 9, 1, 6, '#14121c'); p(9, 15, '#14121c'); p(9, 16, '#14121c'); // dark right border separating shield from body
           break;
-        case 'EMP_KNIGHT': // Heavy Knight: adapted from 24x24 jousting sketch (striped diagonal lance, silver armor, blue cape & bridled warhorse)
-          // Diagonal blue-and-white striped jousting lance pointing up-right
-          p(12, 8, '#f5efe0'); p(13, 7, '#f5efe0'); p(14, 7, '#f5efe0'); p(15, 7, '#1976d2');
-          p(15, 6, '#f5efe0'); p(16, 6, '#1976d2'); p(17, 5, '#f5efe0'); p(18, 5, '#1976d2');
-          p(19, 4, '#1976d2'); r(20, 3, 2, 2, '#1c1b26'); r(21, 2, 2, 1, '#1c1b26');
-          // Horse tail, legs (with cream fetlocks & dark hooves) & brown bridled head/neck
-          r(4, 14, 1, 2, '#262430'); // dark tail
-          r(6, 15, 1, 4, '#8d5534'); r(5, 19, 2, 1, '#f5efe0'); r(5, 20, 2, 1, '#14121c'); // back leg
-          r(12, 16, 2, 3, '#5d3a24'); r(11, 19, 2, 1, '#f5efe0'); r(11, 20, 2, 1, '#14121c'); // mid leg
-          r(15, 15, 2, 4, '#8d5534'); r(15, 19, 2, 1, '#f5efe0'); p(17, 19, '#8d5534'); r(15, 20, 2, 1, '#14121c'); // front leg
-          r(13, 11, 1, 1, '#8d5534'); r(15, 10, 2, 5, '#8d5534'); r(17, 9, 2, 3, '#a66a44'); // horse neck & head
-          r(19, 10, 2, 1, '#a66a44'); p(19, 10, '#f5efe0'); r(19, 11, 2, 2, '#5d3a24'); // eye & muzzle
-          r(17, 11, 1, 3, '#262430'); r(18, 13, 2, 1, '#262430'); p(20, 13, '#d4a24c'); // bridle & gold bit
-          r(18, 14, 2, 1, '#8d5534');
-          // Flowing blue cape & saddlecloth
-          r(6, 9, 2, 3, '#42a5f5'); r(5, 11, 2, 2, '#42a5f5'); r(6, 12, 2, 2, '#1976d2');
-          r(8, 13, 2, 2, '#1976d2'); p(8, 13, '#42a5f5'); p(8, 15, '#1976d2'); p(8, 16, '#0d47a1');
-          r(13, 13, 2, 2, '#1976d2'); p(13, 14, '#42a5f5');
-          // Silver/white knight armor, helm & armored leg
-          r(8, 4, 4, 2, '#90a4ae'); r(8, 4, 3, 1, '#eceff1'); r(8, 6, 4, 1, '#14121c'); r(10, 7, 2, 1, '#90a4ae'); // helmet & visor
-          r(8, 8, 3, 4, '#eceff1'); r(9, 12, 2, 1, '#cfd8dc'); r(11, 10, 2, 1, '#607d8b'); p(11, 10, '#90a4ae'); r(11, 11, 1, 2, '#607d8b');
-          r(11, 14, 1, 1, '#607d8b'); r(10, 15, 1, 1, '#607d8b'); r(11, 15, 3, 2, '#eceff1'); // silver greave/skirt
+        case 'EMP_KNIGHT': // Heavy Knight (Cavalier): T-visor helm with neckline, blue cape, gloved hand, longer boot & sleek brown warhorse
+          // Brown warhorse facing right with pointed ear, white eye, lighter muzzle & white fetlocks
+          r(4, 11, 1, 3, '#3e2723'); p(3, 13, '#3e2723'); // dark tail
+          r(5, 11, 11, 4, '#6d4c41'); // slimmer 4px-tall horse barrel
+          r(15, 8, 2, 4, '#6d4c41'); p(16, 6, '#6d4c41'); r(16, 7, 3, 3, '#6d4c41'); r(19, 8, 2, 2, '#8d6e63'); p(17, 8, '#ffffff');
+          r(6, 15, 2, 5, '#4e342e'); r(13, 15, 2, 5, '#4e342e'); p(6, 19, '#eceff1'); p(13, 19, '#eceff1');
+          // Blue saddlecloth & flowing blue cape
+          r(9, 11, 5, 2, '#1976d2');
+          r(7, 8, 3, 2, '#1976d2'); p(7, 10, '#1976d2'); r(9, 9, 1, 2, '#14121c');
+          // Dark-steel armored rider torso, gloved hand on reins & 1px longer dark boot
+          r(10, 9, 3, 3, '#546e7a'); r(10, 10, 4, 1, '#14121c'); p(13, 9, '#ffcc80'); // gloved hand
+          r(11, 12, 2, 3, '#3e2723'); p(11, 14, '#14121c'); p(12, 14, '#14121c'); // dark boot (1px longer)
+          // Steel T-visor helmet with crisp dark neckline & neck separation
+          r(10, 3, 4, 5, '#90a4ae'); r(11, 3, 2, 1, '#cfd8dc');
+          r(11, 5, 3, 1, '#14121c'); r(12, 6, 1, 1, '#14121c'); // T-visor
+          r(10, 8, 4, 1, '#14121c'); r(14, 6, 1, 5, '#14121c'); // dark neckline & separation from horse neck
           break;
         case 'EMP_EAGLE': // Classic Bald Eagle: upward-swept wings with white tips, white head, orange beak & tucked talons
           // Upward-swept dark-brown wings with white outer feather tips
@@ -2625,6 +2619,102 @@
     };
   }
 
+  function showSpriteEditorModal() {
+    const plainsCanvas = PixelArt.getTerrainTile('PLAINS', 0);
+    const baseSprite = PixelArt.getUnitSprite('EMP_KNIGHT');
+    const srcCtx = baseSprite.getContext('2d');
+    const srcData = srcCtx.getImageData(0, 0, 24, 24).data;
+
+    // Build editable 24x24 grid of hex colors (null = transparent) and extract unique opaque colors
+    const hex2 = (n) => n.toString(16).padStart(2, '0');
+    const paletteSet = new Set();
+    const initialGrid = Array.from({ length: 24 }, (_, y) =>
+      Array.from({ length: 24 }, (_, x) => {
+        const i = (y * 24 + x) * 4;
+        if (srcData[i + 3] < 200) return null; // ignore semi-transparent shadow pixels
+        const col = `#${hex2(srcData[i])}${hex2(srcData[i + 1])}${hex2(srcData[i + 2])}`;
+        paletteSet.add(col);
+        return col;
+      })
+    );
+    const grid = initialGrid.map(row => [...row]);
+    const palette = [...paletteSet];
+    let selectedColor = palette[0] || '#14121c';
+
+    const swatchesHtml = palette.map((col, idx) =>
+      `<button class="ed-swatch${idx === 0 ? ' active' : ''}" data-col="${col}" title="${col}" style="width:28px;height:28px;border-radius:6px;border:2px solid ${idx === 0 ? '#fbbf24' : 'rgba(255,255,255,0.28)'};background:${col};cursor:pointer;padding:0;"></button>`
+    ).join('') +
+      `<button class="ed-swatch" data-col="" title="Erase (transparent)" style="width:28px;height:28px;border-radius:6px;border:2px solid rgba(255,255,255,0.28);background:repeating-conic-gradient(#666 0% 25%, #999 0% 50%) 50% / 10px 10px;cursor:pointer;padding:0;"></button>`;
+
+    openModal('Sprite Editor (24×24)', `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <canvas id="ed-canvas" width="288" height="288" style="width:288px;height:288px;max-width:100%;aspect-ratio:1/1;image-rendering:pixelated;border:1px solid var(--border);border-radius:6px;touch-action:none;cursor:crosshair;"></canvas>
+        <div id="ed-palette" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:288px;">
+          ${swatchesHtml}
+        </div>
+      </div>
+    `, `<button class="btn-sm sec" id="ed-reset">Reset</button><button class="btn-sm sec" id="ed-back">Back</button>`);
+
+    const edCanvas = document.getElementById('ed-canvas');
+    const ectx = edCanvas.getContext('2d');
+    const cell = 12;
+
+    function drawEditor() {
+      ectx.imageSmoothingEnabled = false;
+      ectx.clearRect(0, 0, 288, 288);
+      ectx.drawImage(plainsCanvas, 0, 0, 288, 288);
+      for (let y = 0; y < 24; y++) {
+        for (let x = 0; x < 24; x++) {
+          if (grid[y][x]) {
+            ectx.fillStyle = grid[y][x];
+            ectx.fillRect(x * cell, y * cell, cell, cell);
+          }
+        }
+      }
+      ectx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+      ectx.lineWidth = 1;
+      for (let i = 1; i < 24; i++) {
+        const p = i * cell + 0.5;
+        ectx.beginPath(); ectx.moveTo(p, 0); ectx.lineTo(p, 288); ectx.stroke();
+        ectx.beginPath(); ectx.moveTo(0, p); ectx.lineTo(288, p); ectx.stroke();
+      }
+    }
+    drawEditor();
+
+    let painting = false;
+    function paintAt(e) {
+      const rect = edCanvas.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * 24);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * 24);
+      if (x >= 0 && x < 24 && y >= 0 && y < 24) {
+        grid[y][x] = selectedColor || null;
+        drawEditor();
+      }
+    }
+    edCanvas.addEventListener('pointerdown', (e) => {
+      edCanvas.setPointerCapture(e.pointerId);
+      painting = true;
+      paintAt(e);
+    });
+    edCanvas.addEventListener('pointermove', (e) => { if (painting) paintAt(e); });
+    edCanvas.addEventListener('pointerup', () => { painting = false; });
+    edCanvas.addEventListener('pointercancel', () => { painting = false; });
+
+    document.querySelectorAll('#ed-palette .ed-swatch').forEach(btn => {
+      btn.onclick = () => {
+        selectedColor = btn.dataset.col || null;
+        document.querySelectorAll('#ed-palette .ed-swatch').forEach(b => {
+          b.style.borderColor = b === btn ? '#fbbf24' : 'rgba(255,255,255,0.28)';
+        });
+      };
+    });
+    document.getElementById('ed-reset').onclick = () => {
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = initialGrid[y][x];
+      drawEditor();
+    };
+    document.getElementById('ed-back').onclick = showMenuModal;
+  }
+
   function showMenuModal() {
     const hasAutosave = !gameState && !!StorageSystem.load('autosave');
     const continueBtn = gameState
@@ -2639,6 +2729,7 @@
       <button class="act-btn primary" id="m-new-game">New Game</button>
       ${continueBtn}
       <button class="act-btn" id="m-visual">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
+      <button class="act-btn" id="m-editor">Sprite Editor</button>
       <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>Save Slot 1</button>
       <button class="act-btn" id="m-load">Load Slot 1</button>
       <button class="act-btn" id="m-tests" style="${devTestsUnlocked ? '' : 'display:none'}">Run Unit Tests</button>
@@ -2647,6 +2738,7 @@
     `, '', true);
 
     document.getElementById('m-new-game').onclick = showNewGameModal;
+    document.getElementById('m-editor').onclick = showSpriteEditorModal;
     document.getElementById('m-visual').onclick = () => {
       pixelArtMode = !pixelArtMode;
       try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
