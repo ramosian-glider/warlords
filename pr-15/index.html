@@ -1510,21 +1510,21 @@
       };
 
       switch (type) {
-        case 'EMP_SCOUT': // Hooded blue scout: bright blue hood top, shadowed face, gold belt & angled white dagger
-          r(10, 4, 4, 1, '#64b5f6'); r(9, 5, 6, 3, '#1976d2'); r(10, 5, 4, 1, '#64b5f6'); r(10, 7, 4, 2, '#14121c');
-          r(8, 9, 7, 2, '#0d47a1'); r(7, 10, 2, 6, '#1976d2'); // dark shoulder & side cloak
-          r(9, 11, 6, 3, '#6d4c41'); r(9, 13, 6, 1, '#ffc107'); // leather jerkin & gold belt
-          r(9, 14, 2, 3, '#455a64'); r(13, 14, 2, 3, '#455a64'); // trousers
-          r(9, 17, 2, 3, '#3e2723'); r(13, 17, 2, 3, '#3e2723'); // boots
+        case 'EMP_SCOUT': // Trimmer hooded blue scout: narrower hood/torso, gold belt & angled white dagger
+          r(11, 4, 3, 1, '#64b5f6'); r(10, 5, 5, 3, '#1976d2'); r(11, 5, 3, 1, '#64b5f6'); r(10, 7, 4, 2, '#14121c');
+          r(9, 9, 6, 2, '#0d47a1'); r(8, 10, 2, 6, '#1976d2'); // trim shoulder & side cloak
+          r(10, 11, 5, 3, '#6d4c41'); r(10, 13, 5, 1, '#ffc107'); // narrower leather jerkin & gold belt
+          r(10, 14, 2, 3, '#455a64'); r(13, 14, 2, 3, '#455a64'); // trousers
+          r(10, 17, 2, 3, '#3e2723'); r(13, 17, 2, 3, '#3e2723'); // boots
           line(15, 11, 19, 8, '#eceff1'); p(19, 8, '#ffffff'); // angled dagger
           break;
-        case 'EMP_GUARD': // Royal Guard: rounded steel helm, blue cuirass, tower shield & chunky pixel halberd
+        case 'EMP_GUARD': // Royal Guard: narrower steel helm & blue cuirass cleanly separated from tower shield & halberd
           r(18, 3, 1, 17, '#5d4037'); p(18, 2, '#ffffff'); // halberd shaft & top spear point
           r(18, 4, 1, 2, '#cfd8dc'); r(19, 4, 2, 3, '#eceff1'); p(21, 5, '#ffffff'); // compact side-facing axe blade
-          r(9, 4, 6, 3, '#90a4ae'); r(10, 4, 4, 1, '#cfd8dc'); r(9, 7, 6, 2, '#455a64'); // rounded steel helm
-          r(8, 9, 8, 5, '#1976d2'); r(11, 10, 2, 3, '#ffc107'); // blue cuirass & gold emblem
-          r(4, 9, 4, 7, '#0d47a1'); r(5, 10, 2, 5, '#1976d2'); r(6, 11, 1, 3, '#ffc107'); // tower shield
-          r(8, 14, 3, 5, '#90a4ae'); r(13, 14, 3, 5, '#90a4ae'); r(8, 18, 3, 2, '#455a64'); r(13, 18, 3, 2, '#455a64');
+          r(10, 4, 5, 3, '#90a4ae'); r(11, 4, 3, 1, '#cfd8dc'); r(10, 7, 5, 2, '#455a64'); // narrower steel helm
+          r(9, 9, 6, 5, '#1976d2'); r(11, 10, 2, 3, '#ffc107'); // narrower blue cuirass & gold emblem
+          r(4, 9, 4, 7, '#0d47a1'); r(5, 10, 2, 5, '#1976d2'); r(6, 11, 1, 3, '#ffc107'); // tower shield (1px gap at x=8)
+          r(9, 14, 2, 5, '#90a4ae'); r(13, 14, 2, 5, '#90a4ae'); r(9, 18, 2, 2, '#455a64'); r(13, 18, 2, 2, '#455a64');
           break;
         case 'EMP_PALADIN': // Paladin: golden T-visor great-helm, dark neckline separation, cross kite shield & pointy broadsword
           // Upright pointy silver broadsword cleanly separated from torso/head
