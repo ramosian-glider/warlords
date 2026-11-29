@@ -2487,6 +2487,8 @@
         if (sBtn) sBtn.style.display = '';
         const scBtn = document.getElementById('m-showcase');
         if (scBtn) scBtn.style.display = '';
+        const edBtn = document.getElementById('m-editor');
+        if (edBtn) edBtn.style.display = '';
         showToast('Developer tools unlocked');
       }
     } else {
@@ -2834,12 +2836,12 @@
       <button class="act-btn primary" id="m-new-game">New Game</button>
       ${continueBtn}
       <button class="act-btn" id="m-visual">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
-      <button class="act-btn" id="m-editor">Sprite Editor</button>
       <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>Save Slot 1</button>
       <button class="act-btn" id="m-load">Load Slot 1</button>
       <button class="act-btn" id="m-tests" style="${devTestsUnlocked ? '' : 'display:none'}">Run Unit Tests</button>
       <button class="act-btn" id="m-sim" style="${devTestsUnlocked ? '' : 'display:none'}">Run Balance Simulation</button>
       <button class="act-btn" id="m-showcase" style="${devTestsUnlocked ? '' : 'display:none'}">Load Sprite Showcase</button>
+      <button class="act-btn" id="m-editor" style="${devTestsUnlocked ? '' : 'display:none'}">Sprite Editor</button>
     `, '', true);
 
     document.getElementById('m-new-game').onclick = showNewGameModal;
