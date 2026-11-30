@@ -1749,7 +1749,7 @@
         og.clearRect(4, 8, 1, 1); og.clearRect(4, 15, 1, 1);
       } else if (type === 'EMP_KNIGHT') {
         const og = outlined.getContext('2d');
-        [[9,2],[14,2],[22,4],[21,5],[20,6],[21,6],[4,15],[11,15]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
+        [[9,2],[14,2],[22,4],[21,5],[20,6],[21,6],[11,15]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
       } else if (type === 'UND_GHOUL') {
         outlined.getContext('2d').clearRect(7, 8, 1, 1);
       }
