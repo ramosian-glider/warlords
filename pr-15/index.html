@@ -1570,22 +1570,45 @@
           r(11, 5, 3, 1, '#14121c'); r(12, 6, 1, 1, '#14121c');
           r(10, 8, 4, 1, '#14121c'); r(14, 6, 1, 4, '#14121c');
           break;
-        case 'EMP_EAGLE': // Side-profile soaring Eagle: raised sweeping brown wings, full muscular body, fierce cream head & chunky talons
-          // Layered raised brown wings sweeping up-left
-          r(7, 2, 2, 2, '#4e342e'); r(7, 3, 5, 3, '#6d4c41'); line(8, 3, 12, 6, '#4e342e'); // far upper wing
-          r(3, 5, 7, 3, '#6d4c41'); r(4, 4, 4, 1, '#8d6e63'); r(5, 8, 6, 2, '#4e342e'); r(6, 6, 5, 3, '#6d4c41'); // near sweeping wing
-          p(3, 5, '#4e342e'); p(4, 7, '#4e342e');
-          // Full muscular brown body/chest (8x6) & fanned white-tipped tail on bottom-left
-          r(6, 13, 3, 2, '#4e342e'); r(4, 14, 2, 2, '#ffffff'); p(5, 13, '#8d6e63'); p(6, 15, '#eceff1');
-          r(8, 9, 8, 6, '#6d4c41'); r(10, 10, 6, 4, '#8d6e63'); r(8, 11, 3, 4, '#4e342e'); r(9, 14, 6, 1, '#4e342e');
-          // Warm cream-tan raptor head, fierce dark brow, eye & big curved yellow hooked beak
-          r(13, 5, 5, 5, '#bcaaa4'); r(14, 5, 4, 2, '#d7ccc8'); p(14, 9, '#d7ccc8');
-          r(16, 6, 4, 1, '#14121c'); p(16, 7, '#ffffff'); p(17, 7, '#14121c'); // fierce brow & eye
-          r(18, 7, 3, 2, '#ffc107'); p(20, 8, '#ff8f00'); p(20, 9, '#ff8f00'); // big hooked yellow beak
-          // Two chunky gripping golden talons tucked underneath
-          r(10, 15, 3, 2, '#ffc107'); p(10, 17, '#ffc107'); p(12, 17, '#ffc107'); p(11, 16, '#ff8f00');
-          r(14, 15, 3, 2, '#ffc107'); p(14, 17, '#ffc107'); p(16, 17, '#ffc107'); p(15, 16, '#ff8f00');
+        case 'EMP_EAGLE': { // User's hand-crafted 24x24 soaring Bald Eagle
+          const pal = {
+            A: '#14121c', B: '#4e342e', C: '#6d4c41', D: '#bcaaa4', E: '#d7ccc8',
+            F: '#ffffff', G: '#ffc107', H: '#8d6e63', I: '#ff8f00'
+          };
+          const rows = [
+            '..AAAAAAA...............',
+            '..AABBBBAAAA............',
+            '...AABCCBBBBA...........',
+            'AAAAAAAACCCBA...........',
+            'ABBBBBBBABCCA...........',
+            'ABBCCCCCBABBAAAAAA......',
+            '.ABBCCCCCCABBDEEEEA.....',
+            '..ABBCCCCCCABDEEAAAAAA..',
+            '..AAABBCCCCABDDDFAGGGA..',
+            '....ABBBBCHABDDDDDGGIA..',
+            '....AAAAABBBHDEDDDAAIA..',
+            '.......ABBCHHHCAAA.AAA..',
+            '.....AAABCCBHHBB........',
+            '....ABBCCCBHHHBA........',
+            '....BBCBBBBCCBC.........',
+            '...BBBBBBBBBGG..........',
+            'FFBBFBBBBBBBGGGG........',
+            '.FFFBBBBBGAGGG.GG.......',
+            'FF.FF...GGG..G..........',
+            '..FF....G.G.............',
+            '.FF.....................',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          for (let y = 0; y < 24; y++) {
+            for (let x = 0; x < 24; x++) {
+              const col = pal[rows[y][x]];
+              if (col) p(x, y, col);
+            }
+          }
           break;
+        }
         case 'SYL_PIXIE': // Forest Pixie: high compact wings clearly separated from two distinct arms & green leaf dress
           // Compact translucent wings high behind shoulders (clear of top-left button and both arms)
           r(6, 6, 3, 2, '#80deea'); p(6, 6, '#e0f7fa'); p(8, 8, '#b2ebf2');
@@ -1717,7 +1740,7 @@
           break;
       }
 
-      const outlined = addOutline(c, '#14121c');
+      const outlined = type === 'EMP_EAGLE' ? c : addOutline(c, '#14121c');
       if (type === 'EMP_GUARD') {
         const og = outlined.getContext('2d');
         og.clearRect(4, 8, 1, 1); og.clearRect(4, 15, 1, 1);
