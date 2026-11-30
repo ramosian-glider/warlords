@@ -1674,15 +1674,18 @@
           r(9, 14, 2, 4, '#2e7d32'); p(10, 18, '#ffc107');
           r(14, 14, 2, 4, '#2e7d32'); p(15, 18, '#ffc107');
           break;
-        case 'UND_BAT': // Dread Bat: shifted 2px down for top-left faction button clearance, grim eyes & drooped wings
-          line(2, 8, 9, 9, '#6a1b9a'); line(3, 7, 9, 8, '#ab47bc'); p(2, 8, '#e8e0cc'); line(2, 8, 2, 12, '#38006b');
-          r(3, 8, 6, 3, '#6a1b9a'); p(4, 11, '#38006b'); p(7, 12, '#38006b');
-          line(21, 8, 14, 9, '#6a1b9a'); line(20, 7, 14, 8, '#ab47bc'); p(21, 8, '#e8e0cc'); line(21, 8, 21, 12, '#38006b');
-          r(15, 8, 6, 3, '#6a1b9a'); p(19, 11, '#38006b'); p(16, 12, '#38006b');
-          r(9, 8, 6, 6, '#38006b'); r(10, 9, 4, 4, '#6a1b9a');
-          p(9, 6, '#ab47bc'); p(10, 7, '#6a1b9a'); p(14, 6, '#ab47bc'); p(13, 7, '#6a1b9a');
-          p(10, 9, '#1c1b26'); p(13, 9, '#1c1b26');
-          p(10, 10, '#ff4081'); p(13, 10, '#ff4081');
+        case 'UND_BAT': // Dread Bat turned 3/4 right: wider swept-back left wing, foreshortened right wing & grim 3/4 right gaze
+          // Near/rear left wing (larger, swept back-left, clear of top-left faction button)
+          line(3, 7, 10, 9, '#6a1b9a'); line(4, 6, 10, 8, '#ab47bc'); p(3, 7, '#e8e0cc'); line(3, 7, 3, 12, '#38006b');
+          r(4, 8, 6, 3, '#6a1b9a'); p(5, 11, '#38006b'); p(8, 12, '#38006b');
+          // Far/front right wing (foreshortened for 3/4 perspective)
+          line(20, 7, 15, 9, '#6a1b9a'); line(19, 6, 15, 8, '#ab47bc'); p(20, 7, '#e8e0cc'); line(20, 7, 20, 11, '#38006b');
+          r(15, 8, 5, 3, '#6a1b9a'); p(18, 11, '#38006b');
+          // Compact body & head turned 3/4 right
+          r(10, 8, 5, 6, '#38006b'); r(11, 9, 4, 4, '#6a1b9a');
+          p(10, 6, '#ab47bc'); p(11, 7, '#6a1b9a'); p(14, 6, '#ab47bc'); p(14, 7, '#6a1b9a');
+          p(12, 9, '#1c1b26'); p(14, 9, '#1c1b26');
+          p(12, 10, '#ff4081'); p(14, 10, '#ff4081');
           break;
         case 'UND_SKEL': // Reaper-skeleton: sweeping crescent scythe, rounded bone skull, purple cloak & high-contrast ribs
           r(15, 4, 1, 16, '#5d4037'); // clean vertical scythe shaft
