@@ -1570,25 +1570,21 @@
           r(11, 5, 3, 1, '#14121c'); r(12, 6, 1, 1, '#14121c');
           r(10, 8, 4, 1, '#14121c'); r(14, 6, 1, 4, '#14121c');
           break;
-        case 'EMP_EAGLE': // Imposing Thunderbird / War-Eagle: wide jagged angled wings, chest blue collar, swept crest & striking talons
-          // Wide upward-angled left wing with stepped jagged feather contour (clear of top-left blue badge)
-          line(3, 3, 11, 8, '#4e342e'); r(4, 4, 7, 4, '#6d4c41'); r(5, 7, 6, 1, '#8d6e63');
-          p(2, 4, '#6d4c41'); p(3, 6, '#8d6e63'); p(4, 7, '#6d4c41'); p(5, 8, '#8d6e63'); // jagged stepped outer feathers
-          // Wide lowered right wing with stepped jagged feather contour (no stray bottom-right blue pixel)
-          line(14, 8, 22, 11, '#4e342e'); r(14, 9, 7, 3, '#6d4c41'); r(15, 11, 6, 1, '#8d6e63');
-          p(22, 10, '#6d4c41'); p(21, 12, '#8d6e63'); p(19, 13, '#6d4c41'); // jagged stepped right feathers
-          // Compact brown body, clean white tail & intentional royal-blue Empire chest/collar accent
-          r(5, 11, 4, 3, '#ffffff'); r(5, 13, 3, 1, '#eceff1'); // white tail
-          r(9, 8, 6, 6, '#6d4c41'); r(9, 8, 6, 1, '#4e342e'); r(10, 13, 4, 1, '#4e342e');
-          r(10, 9, 4, 2, '#1976d2'); p(11, 9, '#64b5f6'); p(12, 10, '#ffc107'); // Empire chest/collar barding
-          // Sleek white head with swept-back crest, narrowed dark brow/eye & hooked yellow/orange beak
-          p(10, 4, '#eceff1'); p(11, 4, '#ffffff'); p(11, 5, '#eceff1'); // swept-back crest flowing into neck
-          r(12, 4, 5, 4, '#ffffff'); r(13, 4, 3, 1, '#eceff1');
-          r(14, 5, 2, 1, '#14121c'); p(15, 6, '#14121c'); // fierce brow & 1px dark eye
-          r(17, 5, 3, 1, '#ffc107'); r(17, 6, 2, 1, '#ff8f00'); p(19, 6, '#ffc107'); p(19, 7, '#ff8f00'); // hooked beak
-          // Striking golden talons shifted 1px forward & downward with clean 1px dark outline
-          p(11, 14, '#ffc107'); p(11, 15, '#ff8f00'); p(10, 16, '#ffc107'); p(12, 17, '#ffc107');
-          p(14, 14, '#ffc107'); p(14, 15, '#ff8f00'); p(13, 16, '#ffc107'); p(15, 17, '#ffc107');
+        case 'EMP_EAGLE': // Side-profile soaring Eagle matching reference: raised sweeping brown wings, fierce cream head, big hooked beak & chunky talons
+          // Layered raised brown wings sweeping up-left
+          r(7, 2, 2, 2, '#4e342e'); r(7, 3, 5, 3, '#6d4c41'); line(8, 3, 12, 6, '#4e342e'); // far upper wing
+          r(3, 5, 7, 3, '#6d4c41'); r(4, 4, 4, 1, '#8d6e63'); r(5, 8, 6, 2, '#4e342e'); r(6, 6, 5, 3, '#6d4c41'); // near sweeping wing
+          p(3, 5, '#4e342e'); p(4, 7, '#4e342e');
+          // Muscular brown body & fanned white-tipped tail on bottom-left
+          r(7, 13, 3, 2, '#4e342e'); r(5, 14, 2, 2, '#ffffff'); p(6, 13, '#8d6e63'); p(7, 15, '#eceff1');
+          r(9, 9, 6, 6, '#6d4c41'); r(10, 9, 4, 5, '#8d6e63'); r(9, 10, 2, 5, '#4e342e');
+          // Warm cream-tan raptor head (pops on snow), fierce dark brow, eye & big curved yellow hooked beak
+          r(13, 6, 5, 5, '#bcaaa4'); r(14, 6, 4, 2, '#d7ccc8'); p(14, 10, '#d7ccc8');
+          r(16, 7, 4, 1, '#14121c'); p(16, 8, '#ffffff'); p(17, 8, '#14121c'); // fierce brow & eye
+          r(18, 8, 3, 2, '#ffc107'); p(20, 9, '#ff8f00'); p(20, 10, '#ff8f00'); // big hooked yellow beak
+          // Two chunky gripping golden talons tucked underneath
+          r(11, 15, 3, 2, '#ffc107'); p(11, 17, '#ffc107'); p(13, 17, '#ffc107'); p(12, 16, '#ff8f00');
+          r(15, 14, 1, 2, '#ff8f00'); r(15, 15, 2, 2, '#ffc107'); p(17, 16, '#ffc107');
           break;
         case 'SYL_PIXIE': // Forest Pixie: high compact wings clearly separated from two distinct arms & green leaf dress
           // Compact translucent wings high behind shoulders (clear of top-left button and both arms)
