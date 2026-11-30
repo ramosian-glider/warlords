@@ -1601,10 +1601,10 @@
             '........................',
             '........................'
           ];
-          for (let y = 0; y < 24; y++) {
-            for (let x = 0; x < 24; x++) {
+          for (let y = 0; y < 23; y++) {
+            for (let x = 0; x < 23; x++) {
               const col = pal[rows[y][x]];
-              if (col) p(x, y, col);
+              if (col) p(x + 1, y + 1, col);
             }
           }
           break;
