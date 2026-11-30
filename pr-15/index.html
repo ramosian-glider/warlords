@@ -1570,17 +1570,23 @@
           r(11, 5, 3, 1, '#14121c'); r(12, 6, 1, 1, '#14121c');
           r(10, 8, 4, 1, '#14121c'); r(14, 6, 1, 4, '#14121c');
           break;
-        case 'EMP_EAGLE': // Classic Bald Eagle: upward-swept wings with white tips, white head, orange beak & tucked talons
-          // Upward-swept dark-brown wings with white outer feather tips
-          line(2, 3, 9, 9, '#4e342e'); line(3, 3, 9, 8, '#5d4037'); r(4, 5, 5, 4, '#5d4037'); p(2, 4, '#eceff1'); p(3, 6, '#eceff1');
-          line(21, 3, 15, 9, '#4e342e'); line(20, 3, 15, 8, '#5d4037'); r(16, 5, 4, 4, '#5d4037'); p(21, 4, '#eceff1'); p(20, 6, '#eceff1');
-          // Dark-brown body & white tail feathers
-          r(9, 8, 6, 6, '#5d4037'); r(7, 12, 3, 2, '#eceff1');
-          // Bold white head, dark eye & curved orange beak
-          r(11, 4, 5, 5, '#ffffff'); p(14, 6, '#14121c');
-          r(16, 6, 3, 2, '#ff8f00'); p(18, 8, '#e65100');
-          // Compact tucked golden talons
-          r(10, 14, 1, 2, '#ffc107'); r(13, 14, 1, 2, '#ffc107');
+        case 'EMP_EAGLE': // War-Eagle / Thunderbird (HoMM3-inspired): crested scowling head, hooked beak, jagged swept wings, blue collar & striking talons
+          // Swept-upward jagged angular wings with gold/white lightning feather tips (clear of top-left button)
+          line(5, 5, 11, 9, '#4e342e'); line(6, 5, 11, 8, '#8d6e63'); r(5, 6, 6, 4, '#5d4037'); r(7, 8, 4, 3, '#4e342e');
+          p(4, 7, '#ffc107'); p(3, 9, '#ffffff'); p(5, 10, '#ffc107'); p(6, 11, '#eceff1'); // jagged left wingtips
+          line(21, 3, 15, 8, '#4e342e'); line(20, 3, 15, 7, '#8d6e63'); r(16, 5, 5, 4, '#5d4037');
+          p(22, 4, '#ffc107'); p(22, 6, '#ffffff'); p(21, 8, '#ffc107'); // jagged right wingtips
+          // Muscular body, fanned tail & royal-blue Empire breast collar with gold trim
+          line(9, 12, 5, 15, '#4e342e'); line(9, 13, 6, 16, '#eceff1'); // fanned tail
+          r(9, 8, 6, 6, '#5d4037'); r(10, 9, 4, 3, '#1976d2'); r(11, 9, 2, 1, '#ffc107'); // Empire breast collar
+          // Fierce sleek white head, backward-swept crest, scowling brow & hooked raptor beak
+          line(10, 4, 13, 3, '#eceff1'); p(11, 5, '#ffffff'); // swept feather crest
+          r(12, 4, 5, 4, '#ffffff'); r(13, 4, 3, 1, '#eceff1');
+          r(14, 5, 2, 1, '#14121c'); p(15, 6, '#ff8f00'); // narrowed scowling brow & fierce eye
+          r(17, 5, 3, 2, '#ff8f00'); p(18, 5, '#ffc107'); p(20, 6, '#ff8f00'); p(19, 7, '#e65100'); p(20, 7, '#e65100'); // hooked beak
+          // Forward-angled striking golden talons
+          line(11, 14, 13, 17, '#ffc107'); p(14, 17, '#fff59d'); p(12, 17, '#ff8f00');
+          line(14, 14, 16, 17, '#ffc107'); p(17, 17, '#fff59d'); p(15, 17, '#ff8f00');
           break;
         case 'SYL_PIXIE': // Forest Pixie: high compact wings clearly separated from two distinct arms & green leaf dress
           // Compact translucent wings high behind shoulders (clear of top-left button and both arms)
