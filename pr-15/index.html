@@ -1674,22 +1674,45 @@
           r(9, 14, 2, 4, '#2e7d32'); p(10, 18, '#ffc107');
           r(14, 14, 2, 4, '#2e7d32'); p(15, 18, '#ffc107');
           break;
-        case 'UND_BAT': // Dread Bat 3/4 right: large purple near wing, dark far wing with 1px separation, furry head, red eyes & white fangs
-          // Far/right wing tucked high behind head in dark indigo
-          r(14, 4, 3, 4, '#311b92'); r(15, 5, 3, 3, '#38006b'); p(14, 3, '#311b92');
-          // Large near/left scalloped leathery purple wing (nudged 1px inward for top-left badge clearance)
-          r(6, 5, 6, 4, '#4a148c'); r(8, 8, 4, 4, '#4a148c'); r(5, 7, 3, 2, '#6a1b9a');
-          r(7, 5, 5, 1, '#8e24aa'); r(11, 4, 2, 5, '#8e24aa'); line(11, 5, 7, 10, '#6a1b9a'); // bright wing bones/ribs
-          r(11, 9, 2, 3, '#6a1b9a'); p(10, 12, '#38006b'); p(8, 10, '#38006b');
-          r(13, 4, 1, 4, '#14121c'); // 1px dark separation between near and far wings
-          // Dark charcoal-violet furry body, tiny feet & 3/4 right-facing bat head
-          r(10, 11, 5, 4, '#3b3248'); r(11, 10, 3, 2, '#2a2236');
-          p(9, 15, '#2a2236'); p(11, 15, '#2a2236'); p(11, 16, '#2a2236'); // tiny bat feet
-          r(14, 9, 5, 5, '#3b3248'); r(15, 8, 3, 2, '#2a2236'); // head
-          r(14, 7, 1, 3, '#3b3248'); p(14, 9, '#8e3b52'); r(18, 7, 1, 2, '#3b3248'); // pointed ears + inner ear accent
-          p(16, 11, '#d32f2f'); p(18, 11, '#ff1744'); // glowing red eyes
-          p(16, 13, '#ffffff'); p(18, 13, '#ffffff'); // crisp white fangs
+        case 'UND_BAT': { // User's hand-crafted 24x24 Dread Bat with glowing red eyes & charcoal-violet face shading
+          const pal = {
+            A: '#14121c', B: '#8e24aa', C: '#311b92', D: '#38006b', E: '#4a148c',
+            F: '#6a1b9a', G: '#3b3248', H: '#8e3b52', I: '#2a2236', J: '#ffffff', R: '#ff1744'
+          };
+          const rows = [
+            '........................',
+            '........................',
+            '..............AA........',
+            '..........AAA.AAAA......',
+            '.....AAAAAABA.ACCAA.....',
+            '...AAAABBBBA...ADDA.....',
+            '..AAAAEEEEFA..AADDAA.A..',
+            '.AAAAFFFEFEA..AAADGAAA..',
+            '....AFFFEFEBA.AHAGGGAA..',
+            '....AAAAFEEFAAAHAGGGGAA.',
+            '........DEEIIIGAARAARA..',
+            '.........EGIIIGAGGGGGAA.',
+            '.........AGGGGGGAGGGGAA.',
+            '.........AGGGGGGAAJAJA..',
+            '........AAGGGGGAAAAAA...',
+            '.......AAIAIAAAA........',
+            '.......AAAAIAA..........',
+            '.......AA.AAA...........',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          for (let y = 0; y < 24; y++) {
+            for (let x = 0; x < 24; x++) {
+              const col = pal[rows[y][x]];
+              if (col) p(x, y, col);
+            }
+          }
           break;
+        }
         case 'UND_SKEL': // Reaper-skeleton: sweeping crescent scythe, rounded bone skull, purple cloak & high-contrast ribs
           r(15, 4, 1, 16, '#5d4037'); // clean vertical scythe shaft
           // Bold sweeping curved scythe blade extending outward and curving down cleanly
@@ -1749,7 +1772,7 @@
           break;
       }
 
-      const outlined = type === 'EMP_EAGLE' ? c : addOutline(c, '#14121c');
+      const outlined = (type === 'EMP_EAGLE' || type === 'UND_BAT') ? c : addOutline(c, '#14121c');
       if (type === 'EMP_GUARD') {
         const og = outlined.getContext('2d');
         og.clearRect(4, 8, 1, 1); og.clearRect(4, 15, 1, 1);
