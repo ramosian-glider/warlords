@@ -1674,17 +1674,20 @@
           r(9, 14, 2, 4, '#2e7d32'); p(10, 18, '#ffc107');
           r(14, 14, 2, 4, '#2e7d32'); p(15, 18, '#ffc107');
           break;
-        case 'UND_BAT': // Dread Bat 3/4 right: darker foreshortened far/left wing, steeper near/right wing & defined forward snout
-          // Far/left wing: shorter, higher & darker purple to recede in perspective
-          line(5, 6, 10, 8, '#38006b'); line(6, 5, 10, 7, '#6a1b9a'); r(6, 7, 4, 2, '#38006b'); p(6, 9, '#1c1b26');
-          // Near/right wing: angled steeper downward & pulled forward in brighter purple
-          line(14, 9, 21, 12, '#6a1b9a'); line(14, 8, 20, 10, '#ab47bc'); p(21, 11, '#e8e0cc');
-          r(15, 10, 5, 3, '#6a1b9a'); line(21, 11, 21, 15, '#38006b'); p(18, 13, '#38006b'); p(16, 14, '#38006b');
-          // Compact body & defined right-facing head/snout + pointed ears
-          r(9, 8, 6, 6, '#38006b'); r(10, 9, 5, 4, '#6a1b9a');
-          p(10, 6, '#ab47bc'); p(11, 7, '#6a1b9a'); p(14, 6, '#ab47bc'); p(14, 7, '#6a1b9a'); // ears
-          r(15, 10, 2, 2, '#6a1b9a'); p(16, 10, '#ab47bc'); // forward snout/nose definition
-          p(13, 9, '#1c1b26'); p(14, 9, '#1c1b26'); p(14, 10, '#ff4081'); // fierce brow & glowing eye
+        case 'UND_BAT': // Dread Bat 3/4 right matching reference: large purple near wing, dark far wing, furry head, red eyes & white fangs
+          // Far/right wing tucked high behind head in dark indigo
+          r(14, 4, 3, 4, '#311b92'); r(15, 5, 3, 3, '#38006b'); p(14, 3, '#311b92');
+          // Large near/left scalloped leathery purple wing (clear of top-left purple badge)
+          r(6, 5, 6, 4, '#4a148c'); r(8, 8, 4, 4, '#4a148c'); r(4, 7, 3, 2, '#6a1b9a');
+          r(7, 5, 5, 1, '#8e24aa'); r(11, 4, 2, 5, '#8e24aa'); line(11, 5, 7, 10, '#6a1b9a'); // bright wing bones/ribs
+          r(11, 9, 2, 3, '#6a1b9a'); p(10, 12, '#38006b'); p(8, 10, '#38006b');
+          // Dark charcoal-violet furry body, tiny feet & 3/4 right-facing bat head
+          r(10, 11, 5, 4, '#3b3248'); r(11, 10, 3, 2, '#2a2236');
+          p(9, 15, '#2a2236'); p(11, 15, '#2a2236'); p(11, 16, '#2a2236'); // tiny bat feet
+          r(14, 9, 5, 5, '#3b3248'); r(15, 8, 3, 2, '#2a2236'); // head
+          r(14, 7, 1, 3, '#3b3248'); p(14, 9, '#8e3b52'); r(18, 7, 1, 2, '#3b3248'); // pointed ears + inner ear accent
+          p(16, 11, '#d32f2f'); p(18, 11, '#ff1744'); // glowing red eyes
+          p(16, 13, '#ffffff'); p(18, 13, '#ffffff'); // crisp white fangs
           break;
         case 'UND_SKEL': // Reaper-skeleton: sweeping crescent scythe, rounded bone skull, purple cloak & high-contrast ribs
           r(15, 4, 1, 16, '#5d4037'); // clean vertical scythe shaft
