@@ -57,7 +57,7 @@
   #map-wrap {
     flex: 1 1 0%; min-height: 200px; position: relative; overflow: hidden; background: #0d1014; touch-action: none;
   }
-  #game-canvas { display: block; width: 100%; height: 100%; }
+  #game-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   #toast {
     position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
     background: rgba(18, 21, 26, 0.92); border: 1px solid var(--border);
@@ -1380,6 +1380,434 @@
     animFrameId = requestAnimationFrame(step);
   }
 
+  let pixelArtMode = (() => {
+    try { return localStorage.getItem('emoji_warlords_pixel_mode') === '1'; } catch (e) { return false; }
+  })();
+
+  const PixelArt = (() => {
+    const cache = new Map();
+    const mkCanvas = (w, h) => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      return c;
+    };
+    const addOutline = (c, color = '#080a0f') => {
+      const w = c.width, h = c.height, g = c.getContext('2d');
+      const src = g.getImageData(0, 0, w, h).data;
+      const out = mkCanvas(w, h), og = out.getContext('2d');
+      og.fillStyle = color;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (src[(y * w + x) * 4 + 3] > 0) continue;
+          let adj = false;
+          for (let dy = -1; dy <= 1 && !adj; dy++) {
+            for (let dx = -1; dx <= 1 && !adj; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nx = x + dx, ny = y + dy;
+              if (nx >= 0 && nx < w && ny >= 0 && ny < h && src[(ny * w + nx) * 4 + 3] > 0) adj = true;
+            }
+          }
+          if (adj) og.fillRect(x, y, 1, 1);
+        }
+      }
+      og.drawImage(c, 0, 0);
+      return out;
+    };
+
+    const getTerrainTile = (terrain, variant) => {
+      const key = `t24_${terrain}_${variant}`;
+      if (cache.has(key)) return cache.get(key);
+      const c = mkCanvas(24, 24), g = c.getContext('2d');
+      const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+
+      if (terrain === 'PLAINS') {
+        const base = ['#74a641', '#78ab44', '#70a13e', '#76a842'][variant % 4];
+        r(0, 0, 24, 24, base);
+        if (variant === 0) { r(5, 8, 2, 1, '#84b84f'); r(16, 15, 2, 1, '#689639'); }
+        else if (variant === 1) { r(14, 6, 2, 1, '#84b84f'); r(7, 17, 1, 1, '#e6db74'); }
+        else if (variant === 2) { r(4, 14, 2, 1, '#689639'); r(17, 9, 1, 1, '#84b84f'); }
+        else { r(10, 5, 2, 1, '#689639'); r(15, 18, 1, 1, '#dce8c8'); }
+      } else if (terrain === 'WOODS') {
+        const floor = ['#2d5e32', '#2a592f', '#306335', '#2c5b31'][variant % 4];
+        r(0, 0, 24, 24, floor);
+        r(2, 16, 8, 4, '#254e29'); r(13, 5, 7, 4, '#254e29');
+        const drawTree = (cx, cy) => {
+          r(cx - 1, cy + 6, 2, 3, '#4a352c');
+          r(cx - 4, cy + 4, 8, 2, '#1f4723');
+          r(cx - 3, cy + 2, 6, 2, '#2d6332');
+          r(cx - 2, cy, 4, 2, '#3b7a40');
+          r(cx - 1, cy - 1, 2, 1, '#4d9152');
+        };
+        if (variant === 0) { drawTree(7, 6); drawTree(16, 12); }
+        else if (variant === 1) { drawTree(14, 6); drawTree(7, 13); }
+        else if (variant === 2) { drawTree(11, 9); }
+        else { drawTree(6, 11); drawTree(16, 7); }
+      } else if (terrain === 'MOUNTAINS') {
+        r(0, 0, 24, 24, '#4b5f6a');
+        r(0, 19, 24, 5, '#35454e');
+        const drawPeak = (cx, baseY, h, snowH) => {
+          for (let i = 0; i < h; i++) {
+            const y = baseY - h + i;
+            const isSnow = i < snowH;
+            r(cx - i, y, i + 1, 1, isSnow ? '#e4edf2' : '#859aa5');
+            if (i > 0) r(cx + 1, y, i, 1, isSnow ? '#c2d1da' : '#43555f');
+          }
+          r(cx - h, baseY, h * 2 + 1, 1, '#2b3840');
+        };
+        if (variant % 2 === 0) { drawPeak(7, 19, 8, 2); drawPeak(15, 20, 11, 3); }
+        else { drawPeak(16, 19, 8, 2); drawPeak(9, 20, 11, 3); }
+      } else {
+        const base = ['#dde7ed', '#e2ebf0', '#d8e3ea', '#e6eef3'][variant % 4];
+        r(0, 0, 24, 24, base);
+        if (variant === 0) { r(0, 0, 10, 6, '#e6eff4'); r(14, 16, 10, 8, '#d2dfe7'); }
+        else if (variant === 1) { r(12, 0, 12, 8, '#eaf2f6'); r(0, 15, 9, 9, '#d3e0e8'); r(17, 5, 1, 1, '#b3e5fc'); }
+        else if (variant === 2) { r(2, 8, 10, 8, '#e3ecf1'); r(15, 2, 7, 7, '#cfdde6'); }
+        else { r(8, 12, 12, 8, '#ebf3f7'); r(1, 2, 7, 6, '#d4e1e9'); r(6, 17, 1, 1, '#b3e5fc'); }
+      }
+      cache.set(key, c);
+      return c;
+    };
+
+    const getTownSprite = (owner) => {
+      const key = `town24_${owner || 'NEU'}`;
+      if (cache.has(key)) return cache.get(key);
+      const c = mkCanvas(24, 24), g = c.getContext('2d');
+      const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+      const flag = owner ? CONFIG.FACTIONS[owner].color : '#90a4ae';
+      const flagHi = owner ? '#ffffff' : '#cfd8dc';
+
+      r(3, 20, 18, 2, 'rgba(0,0,0,0.35)');
+      r(11, 2, 1, 7, '#cfd8dc'); r(12, 2, 6, 4, flag); r(13, 3, 2, 1, flagHi);
+      r(8, 7, 8, 13, '#90a4ae'); r(9, 8, 3, 12, '#b0bec5');
+      r(8, 6, 2, 2, '#b0bec5'); r(11, 6, 2, 2, '#b0bec5'); r(14, 6, 2, 2, '#90a4ae');
+      r(3, 9, 5, 11, '#78909c'); r(4, 10, 2, 10, '#b0bec5');
+      r(3, 8, 2, 2, '#b0bec5'); r(6, 8, 2, 2, '#90a4ae');
+      r(16, 9, 5, 11, '#78909c'); r(17, 10, 2, 10, '#90a4ae');
+      r(16, 8, 2, 2, '#b0bec5'); r(19, 8, 2, 2, '#78909c');
+      r(7, 12, 10, 8, '#90a4ae'); r(8, 13, 8, 1, '#cfd8dc');
+      r(5, 12, 1, 2, '#ffd54f'); r(18, 12, 1, 2, '#ffd54f'); r(11, 9, 2, 2, '#ffca28');
+      r(9, 15, 6, 5, '#263238'); r(10, 14, 4, 1, '#263238');
+      r(11, 15, 1, 5, '#455a64'); r(13, 15, 1, 5, '#455a64'); r(9, 17, 6, 1, '#455a64');
+
+      const out = addOutline(c, '#0e1218');
+      cache.set(key, out);
+      return out;
+    };
+
+    const FLYERS = new Set(['EMP_EAGLE', 'SYL_PIXIE', 'SYL_DRAGON', 'UND_BAT']);
+
+    const drawUnit24 = (type) => {
+      const c = mkCanvas(24, 24), g = c.getContext('2d');
+      const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+      const p = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+      const line = (x0, y0, x1, y1, col) => {
+        g.fillStyle = col;
+        const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (let i = 0; i <= steps; i++) {
+          const t = steps ? i / steps : 0;
+          g.fillRect(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), 1, 1);
+        }
+      };
+
+      switch (type) {
+        case 'EMP_SCOUT': // Trimmer hooded blue scout: narrower hood/torso, gold belt & angled white dagger
+          r(11, 4, 3, 1, '#64b5f6'); r(10, 5, 5, 3, '#1976d2'); r(11, 5, 3, 1, '#64b5f6'); r(10, 7, 4, 2, '#14121c');
+          r(9, 9, 6, 2, '#0d47a1'); r(8, 10, 2, 6, '#1976d2'); // trim shoulder & side cloak
+          r(10, 11, 5, 3, '#6d4c41'); r(10, 13, 5, 1, '#ffc107'); // narrower leather jerkin & gold belt
+          r(10, 14, 2, 3, '#455a64'); r(13, 14, 2, 3, '#455a64'); // trousers
+          r(10, 17, 2, 3, '#3e2723'); r(13, 17, 2, 3, '#3e2723'); // boots
+          line(15, 11, 19, 8, '#eceff1'); p(19, 8, '#ffffff'); // angled dagger
+          break;
+        case 'EMP_GUARD': // Royal Guard: symmetrical legs, foreground spear + gold fist & rectangular shield
+          r(10, 4, 4, 3, '#90a4ae'); r(11, 4, 2, 1, '#cfd8dc'); r(10, 7, 4, 2, '#455a64'); // steel helm
+          r(9, 9, 6, 5, '#1976d2'); r(11, 10, 2, 3, '#ffc107'); // blue cuirass & gold emblem
+          r(10, 14, 2, 6, '#90a4ae'); r(13, 14, 2, 6, '#90a4ae'); r(12, 14, 1, 6, '#14121c'); // symmetrical legs
+          r(10, 18, 2, 2, '#455a64'); r(13, 18, 2, 2, '#455a64');
+          r(15, 6, 1, 14, '#5d4037'); p(15, 2, '#ffffff'); r(15, 3, 1, 2, '#eceff1'); p(15, 5, '#cfd8dc'); // spear
+          p(15, 10, '#14121c'); p(15, 13, '#14121c'); r(14, 11, 1, 2, '#14121c'); r(15, 11, 1, 2, '#ffc107'); // gold fist
+          r(5, 9, 5, 6, '#1565c0'); r(6, 10, 3, 4, '#42a5f5'); r(7, 11, 1, 2, '#ffc107'); r(10, 9, 1, 6, '#14121c'); // shield
+          break;
+        case 'EMP_PALADIN': // Paladin: golden T-visor great-helm, dark neckline separation, cross kite shield & pointy broadsword
+          // Upright pointy silver broadsword cleanly separated from torso/head
+          p(18, 2, '#ffffff'); r(18, 3, 2, 10, '#eceff1'); r(18, 3, 1, 9, '#ffffff'); r(17, 13, 4, 1, '#ffc107'); r(18, 14, 2, 3, '#c79100');
+          // Golden T-visor great-helm with crisp dark neckline beneath
+          r(10, 4, 5, 5, '#ffc107'); r(11, 4, 3, 1, '#fff59d');
+          r(11, 6, 3, 1, '#14121c'); r(12, 7, 1, 2, '#14121c'); // crisp T-visor
+          r(10, 9, 5, 1, '#14121c'); // dark neck/jawline separating helm from torso
+          // Silver breastplate, blue tabard & golden boots
+          r(10, 10, 5, 4, '#cfd8dc'); r(11, 11, 3, 2, '#eceff1');
+          r(10, 14, 5, 3, '#1976d2'); r(12, 14, 1, 3, '#ffc107');
+          r(10, 17, 2, 3, '#ffc107'); r(13, 17, 2, 3, '#ffc107');
+          // Kite shield on the left overlapping body with crisp dark right border
+          r(4, 9, 6, 6, '#cfd8dc'); r(5, 15, 4, 2, '#cfd8dc'); r(6, 17, 2, 1, '#cfd8dc');
+          r(5, 10, 4, 5, '#1976d2'); r(6, 15, 2, 1, '#1976d2');
+          r(6, 11, 2, 4, '#ffc107'); r(5, 12, 4, 1, '#ffc107'); // golden cross
+          r(10, 9, 1, 6, '#14121c'); p(9, 15, '#14121c'); p(9, 16, '#14121c'); // dark right border separating shield from body
+          break;
+        case 'EMP_KNIGHT': // Heavy Knight: user's refined 24x24 jousting knight (silver-trimmed blue barding, sweeping cape & silver-tipped lance)
+          // Brown warhorse facing right with pointed ear, lighter muzzle & white fetlocks
+          r(4, 11, 1, 3, '#3e2723'); p(3, 13, '#3e2723'); // dark tail
+          r(5, 11, 11, 4, '#6d4c41'); // horse barrel
+          r(15, 8, 2, 4, '#6d4c41'); p(16, 6, '#6d4c41'); r(16, 7, 3, 3, '#6d4c41'); r(19, 8, 2, 2, '#8d6e63');
+          r(6, 16, 2, 4, '#4e342e'); r(13, 16, 2, 4, '#4e342e'); p(6, 19, '#eceff1'); p(13, 19, '#eceff1');
+          // Blue horse barding with crisp silver (#cfd8dc) edge & bottom trim + sweeping blue cape
+          r(5, 11, 11, 4, '#1976d2');
+          r(5, 11, 1, 4, '#cfd8dc'); r(5, 15, 4, 1, '#cfd8dc'); r(11, 15, 5, 1, '#cfd8dc'); // silver barding trim
+          p(15, 11, '#cfd8dc'); p(15, 12, '#cfd8dc'); p(15, 13, '#cfd8dc'); p(15, 14, '#cfd8dc');
+          r(7, 7, 3, 1, '#1976d2'); r(6, 8, 4, 1, '#1976d2'); r(6, 9, 3, 1, '#1976d2'); p(7, 10, '#1976d2'); r(9, 9, 1, 2, '#14121c');
+          // Dark-steel armored rider torso, gloved hand & steel leg/stirrup
+          r(10, 9, 3, 3, '#546e7a'); r(10, 10, 4, 1, '#14121c'); p(13, 9, '#ffcc80');
+          p(10, 11, '#546e7a'); p(10, 12, '#546e7a'); p(9, 13, '#546e7a');
+          // Clean diagonal blue-and-white lance with bright silver (#cfd8dc) tip
+          p(7, 11, '#14121c'); p(9, 11, '#14121c'); p(9, 14, '#14121c'); p(11, 11, '#14121c'); p(11, 12, '#14121c');
+          p(10, 13, '#14121c'); p(12, 10, '#14121c'); p(12, 11, '#14121c'); p(11, 14, '#14121c'); p(13, 12, '#14121c'); p(14, 11, '#14121c');
+          p(11, 13, '#ffffff'); p(12, 12, '#1976d2'); p(14, 10, '#ffffff'); p(15, 9, '#1976d2');
+          p(16, 8, '#1976d2'); p(17, 7, '#ffffff'); p(18, 6, '#1976d2'); p(19, 5, '#1976d2');
+          p(20, 4, '#cfd8dc'); p(21, 3, '#cfd8dc'); // bright silver lance tip
+          p(15, 8, '#14121c'); p(15, 10, '#14121c'); p(16, 7, '#14121c'); p(16, 9, '#14121c'); p(17, 8, '#14121c'); p(18, 7, '#14121c');
+          // Steel T-visor helmet with crisp dark neckline & neck separation
+          r(10, 3, 4, 5, '#90a4ae'); r(11, 3, 2, 1, '#cfd8dc');
+          r(11, 5, 3, 1, '#14121c'); r(12, 6, 1, 1, '#14121c');
+          r(10, 8, 4, 1, '#14121c'); r(14, 6, 1, 4, '#14121c');
+          break;
+        case 'EMP_EAGLE': { // User's hand-crafted 24x24 soaring Bald Eagle with royal-blue Empire collar
+          const pal = {
+            A: '#14121c', B: '#4e342e', C: '#6d4c41', D: '#ffffff', E: '#bcaaa4',
+            F: '#d7ccc8', G: '#ff8f00', H: '#ffc107', I: '#8d6e63', J: '#1976d2'
+          };
+          const rows = [
+            '........................',
+            '...AAAAAAA..............',
+            '...AABBBBAAAA...........',
+            '....AABCCBBBBA..........',
+            '.AAAAAAAACCCBA..........',
+            '.ABBBBBBBABCCA..........',
+            '.ABBCCCCCBABBAAAAAA.....',
+            '..ABBCCCCCCABDEFFFFA....',
+            '...ABBCCCCCCAJEEFAAAAAA.',
+            '...AAABBCCCCADEEEDAHHHA.',
+            '.....ABBBBCIAGEEEEEHHGA.',
+            '.....AAAAABBBDEFEEEAAGA.',
+            '........ABBCIJICAAA.AAA.',
+            '......AAABCIBIDJA.......',
+            '.....ABBCIIIIIIBA.......',
+            '.....BBCICIICCBC........',
+            '....BBCCCIICBHH.........',
+            '.DDBBDCCCBBBBHHHH.......',
+            '..DDDBBBBBHAHHH.HH......',
+            '.DD.DD...HHH..H.........',
+            '...DD....H.H............',
+            '..DD....................',
+            '........................',
+            '........................'
+          ];
+          // Also replace the collar orange pixel at (13, 10) with royal blue J
+          rows[8]  = '...ABBCCCCCCAJEEFAAAAAA.'.replace('AJEEF', 'AJEFF');
+          rows[10] = '.....ABBBBCIAGEEEEEHHGA.'.replace('CIAGE', 'CIAJE');
+          for (let y = 0; y < 24; y++) {
+            for (let x = 0; x < 24; x++) {
+              const col = pal[rows[y][x]];
+              if (col) p(x, y, col);
+            }
+          }
+          break;
+        }
+        case 'SYL_PIXIE': // Forest Pixie: high compact wings clearly separated from two distinct arms & green leaf dress
+          // Compact translucent wings high behind shoulders (clear of top-left button and both arms)
+          r(6, 6, 3, 2, '#80deea'); p(6, 6, '#e0f7fa'); p(8, 8, '#b2ebf2');
+          r(15, 6, 3, 2, '#80deea'); p(17, 6, '#e0f7fa'); p(15, 8, '#b2ebf2');
+          // Clear face & pink hair
+          r(9, 4, 5, 2, '#f06292'); p(9, 6, '#f06292'); r(10, 6, 4, 2, '#ffe0b2');
+          // Stronger green leaf dress
+          r(10, 8, 4, 4, '#2e7d32'); r(9, 12, 6, 3, '#81c784'); r(10, 12, 4, 2, '#2e7d32');
+          // Two clearly readable arms separated from wings
+          line(9, 9, 7, 11, '#ffe0b2'); // left arm angled down-left
+          line(14, 9, 16, 10, '#ffe0b2'); // right arm reaching forward
+          line(17, 10, 20, 7, '#ffc107'); p(20, 7, '#fff9c4'); // glowing wand
+          r(10, 15, 1, 2, '#ffe0b2'); r(13, 15, 1, 2, '#ffe0b2');
+          break;
+        case 'SYL_ELF': // Sylvan Archer (reference): Sylvan palette greens, leather chestguard, belt & boots
+          p(11, 2, '#1b5e20'); r(10, 3, 4, 2, '#2e7d32'); r(9, 5, 6, 2, '#81c784');
+          r(10, 7, 4, 2, '#ffe0b2');
+          r(8, 9, 6, 2, '#2e7d32'); r(9, 10, 5, 3, '#6d4c41'); r(9, 13, 5, 1, '#ffc107'); // leather chest & belt
+          r(9, 14, 2, 3, '#1b5e20'); r(12, 14, 2, 3, '#1b5e20'); // leggings
+          r(9, 17, 2, 3, '#4e342e'); r(12, 17, 2, 3, '#4e342e'); // boots
+          line(16, 5, 18, 10, '#6d4c41'); line(18, 10, 16, 16, '#6d4c41');
+          line(13, 10, 19, 10, '#eceff1');
+          break;
+        case 'SYL_TROLL': // Moss Troll: sculpted brute shoulders, brow/jaw shading, vine club & separated leg stance
+          line(19, 3, 19, 18, '#4e342e'); r(18, 3, 4, 5, '#6d4c41'); r(18, 4, 3, 2, '#9ccc65'); p(21, 6, '#2e7d32'); // vine-wrapped club
+          r(8, 4, 6, 2, '#9ccc65'); r(8, 6, 6, 3, '#556b2f'); // heavy mossy brow & sculpted jaw
+          p(10, 6, '#14121c'); p(13, 6, '#14121c'); p(10, 7, '#b2ff59'); p(13, 7, '#b2ff59'); // sunken fierce eyes
+          p(9, 8, '#eceff1'); p(13, 8, '#eceff1'); // tusks
+          r(5, 9, 11, 3, '#9ccc65'); r(6, 11, 9, 4, '#4e5d32'); r(8, 12, 5, 4, '#6d4c41'); // shaded brute torso
+          r(4, 10, 2, 5, '#556b2f'); r(16, 11, 3, 2, '#556b2f'); // left brute arm & right gripping hand
+          r(6, 16, 3, 4, '#3e4a27'); r(12, 16, 3, 4, '#3e4a27'); // wide separated leg stance
+          break;
+        case 'SYL_UNICORN': // Unicorn: seamless mane-to-head connection, pointed ear, compact snout & centered horn
+          line(16, 2, 14, 5, '#c79100'); p(16, 2, '#ffc107'); p(15, 3, '#fff59d'); // golden horn centered on forehead
+          p(12, 4, '#f5efe0'); // pointed horse ear behind horn
+          r(12, 5, 4, 3, '#f5efe0'); r(16, 6, 2, 2, '#f5efe0'); p(15, 6, '#14121c'); // compact head/snout directly touching mane
+          r(11, 7, 4, 4, '#f5efe0'); r(9, 6, 3, 5, '#00897b'); r(10, 6, 2, 4, '#26a69a'); // arched neck & seamless teal mane
+          r(6, 10, 10, 4, '#f5efe0'); r(7, 10, 8, 2, '#fffdf5'); r(7, 13, 8, 1, '#90a4ae'); // sleek barrel & belly shade
+          p(11, 5, '#80cbc4'); p(11, 6, '#80cbc4'); p(9, 10, '#80cbc4'); p(10, 10, '#26a69a'); // mane crest & shoulder spill
+          r(4, 11, 2, 3, '#00897b'); r(3, 13, 2, 3, '#26a69a'); // chunky flowing teal tail
+          r(6, 14, 2, 5, '#90a4ae'); r(9, 15, 2, 4, '#78909c'); r(14, 14, 2, 5, '#90a4ae'); // chunky cohesive legs
+          r(6, 19, 2, 1, '#80cbc4'); r(14, 19, 2, 1, '#80cbc4'); // teal hoof glow
+          break;
+        case 'SYL_DRAGON': // Fierce Emerald Dragon: tapered reptilian torso, fierce head/eye & wing clear of top-left button
+          // Raised emerald wing trimmed/shifted right for clean top-left marker clearance
+          line(7, 4, 12, 9, '#1b5e20'); line(8, 4, 12, 8, '#81c784');
+          r(7, 5, 5, 4, '#2e7d32'); r(7, 7, 3, 2, '#1b5e20'); p(7, 4, '#ffc107'); p(6, 4, '#1b5e20'); // upper-left wingtip bump
+          // Arched neck & fierce horned dragon head facing right
+          r(13, 6, 3, 4, '#2e7d32'); r(14, 7, 2, 3, '#ff7043');
+          line(14, 2, 16, 4, '#ffc107'); p(15, 3, '#ffc107'); // swept-back horn
+          r(15, 4, 6, 2, '#1b5e20'); r(16, 4, 4, 1, '#81c784'); p(18, 5, '#ffee58'); // sharp brow & stern eye
+          r(17, 6, 5, 1, '#2e7d32'); p(20, 7, '#ffffff'); r(16, 7, 4, 1, '#1b5e20'); // fierce snarling jaw & fang
+          // Tapered organic reptilian chest & curved fiery underbelly (no boxy rectangle)
+          r(12, 9, 5, 5, '#1b5e20'); r(13, 10, 3, 3, '#2e7d32');
+          r(8, 10, 4, 4, '#1b5e20'); r(9, 10, 3, 2, '#2e7d32');
+          r(11, 13, 5, 2, '#ff7043'); r(12, 13, 3, 1, '#ffc107'); r(9, 13, 2, 1, '#ff7043');
+          // Cohesive sweeping tail to the left with barbed tip
+          line(8, 12, 4, 15, '#1b5e20'); line(4, 15, 2, 13, '#81c784'); p(2, 12, '#ffc107');
+          // Clawed legs
+          r(9, 14, 2, 4, '#2e7d32'); p(10, 18, '#ffc107');
+          r(14, 14, 2, 4, '#2e7d32'); p(15, 18, '#ffc107');
+          break;
+        case 'UND_BAT': { // User's hand-crafted 24x24 Dread Bat
+          const pal = {
+            A: '#14121c', B: '#8e24aa', C: '#4a148c', D: '#6a1b9a', E: '#8e3b52',
+            F: '#38006b', G: '#ff1744', H: '#ffffff', I: '#2a2236'
+          };
+          const rows = [
+            '........................',
+            '........................',
+            '........................',
+            '..........AAA...........',
+            '.....AAAAAABA...........',
+            '...AAABBBBBA............',
+            '..AAAACCCCDA............',
+            '.AAAADDDCDCA.....A......',
+            '....ADDDCDCBA...AEA..A..',
+            '....AAAADCCDAAA.AEEAACA.',
+            '........FCCDDDCABBDFDA..',
+            '.........CCCDCCFCCCGDA..',
+            '.........ACCCCCCFCDCDA..',
+            '.........ACCCCCCAAAAHA..',
+            '........AACCFFFA....A...',
+            '.......AACAIAAAA........',
+            '.......AFAAFAA..........',
+            '.......AA.AAA...........',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          for (let y = 0; y < 24; y++) {
+            for (let x = 0; x < 24; x++) {
+              const col = pal[rows[y][x]];
+              if (col) p(x, y, col);
+            }
+          }
+          break;
+        }
+        case 'UND_SKEL': // Reaper-skeleton: sweeping crescent scythe, rounded bone skull, purple cloak & high-contrast ribs
+          r(15, 4, 1, 16, '#5d4037'); // clean vertical scythe shaft
+          // Bold sweeping curved scythe blade extending outward and curving down cleanly
+          r(15, 3, 5, 2, '#90a4ae'); r(18, 5, 3, 2, '#90a4ae'); p(20, 7, '#90a4ae');
+          r(16, 4, 4, 1, '#eceff1'); r(19, 5, 2, 2, '#ffffff'); p(20, 8, '#eceff1');
+          // Broad, solid bone skull with rounded dome, flat grim brow, lower inward hollow-eyed glare & center jaw notch
+          r(9, 4, 4, 1, '#ffffff'); r(8, 5, 6, 4, '#e8e0cc');
+          p(10, 6, '#14121c'); p(12, 6, '#14121c'); p(10, 7, '#ff1744'); p(12, 7, '#ff1744'); // hollow-eyed glare
+          p(11, 8, '#37474f'); // single center jaw/mouth notch
+          r(6, 9, 9, 8, '#6a1b9a'); r(6, 15, 2, 3, '#38006b'); r(12, 15, 2, 3, '#38006b'); // purple cloak
+          // High-contrast ribcage & pelvis with dark 1px gaps
+          r(9, 9, 4, 1, '#e8e0cc'); r(9, 10, 4, 1, '#14121c');
+          r(9, 11, 4, 1, '#e8e0cc'); r(9, 12, 4, 1, '#14121c');
+          r(9, 13, 4, 1, '#9e9585'); r(9, 14, 4, 1, '#14121c');
+          r(9, 16, 1, 4, '#e8e0cc'); r(12, 16, 1, 4, '#9e9585'); // bony legs
+          break;
+        case 'UND_GHOUL': // Eerie hunched shambling ghoul: bright glowing eyes, dark mouth, lighter trousers & shoulder edge
+          r(11, 4, 4, 1, '#1c1b26'); p(10, 5, '#1c1b26'); // tattered dark hair
+          r(11, 5, 5, 4, '#6b7a5e'); r(11, 5, 5, 1, '#4f5d44'); // gaunt gray-green head
+          r(12, 6, 1, 2, '#14121c'); r(14, 6, 1, 2, '#14121c'); p(12, 6, '#ccff90'); p(14, 6, '#ccff90'); // brighter glowing green eyes
+          r(12, 8, 3, 1, '#14121c'); // darker grimacing mouth
+          r(8, 9, 6, 6, '#38006b'); r(9, 10, 5, 4, '#6a1b9a'); r(8, 9, 3, 1, '#8e24aa'); p(10, 12, '#b2ff59'); // purple rags + lighter shoulder edge
+          line(13, 10, 17, 13, '#6b7a5e'); line(17, 13, 18, 15, '#4f5d44'); p(18, 16, '#b2ff59'); p(19, 15, '#b2ff59'); // angled shambling claw
+          line(10, 11, 13, 14, '#4f5d44'); // tucked rear arm
+          r(8, 15, 2, 5, '#607d8b'); r(8, 15, 1, 4, '#90a4ae'); r(12, 15, 2, 5, '#607d8b'); r(12, 15, 1, 4, '#90a4ae'); // lightened trousers + left edge
+          break;
+        case 'UND_WOLF': // Dire Wolf: lower head, shorter legs/neck, pointed snout, jagged purple-tinted back mane & magenta eye
+          p(15, 6, '#e8e0cc'); p(17, 6, '#e8e0cc'); // upright pointed ears
+          r(15, 7, 5, 3, '#78909c'); r(19, 8, 3, 2, '#90a4ae'); p(18, 8, '#ff4081'); // lowered head, sharp snout & magenta eye
+          r(11, 10, 6, 4, '#455a64'); r(6, 11, 6, 3, '#455a64'); // agile torso
+          // Jagged purple-tinted dire fur spikes along back (pops on mountains)
+          p(7, 10, '#ab47bc'); p(9, 9, '#ab47bc'); p(11, 9, '#6a1b9a'); p(13, 9, '#ab47bc'); r(8, 10, 6, 1, '#6a1b9a');
+          line(5, 11, 2, 13, '#78909c'); line(4, 12, 2, 14, '#546e7a'); // bushy tail
+          r(6, 13, 3, 3, '#37474f'); line(7, 16, 5, 19, '#37474f'); p(6, 19, '#90a4ae'); // shorter back haunched leg
+          line(8, 15, 8, 19, '#1c1b26');
+          line(15, 14, 17, 19, '#37474f'); p(18, 19, '#90a4ae'); // shorter front striding leg
+          line(14, 14, 14, 19, '#1c1b26');
+          break;
+        case 'UND_DEMON': // Apex Abyssal Oni: largest/bulkiest Undead, crimson+dark-purple shading, big purple armor & glowing spiked kanabo
+          // Heavy spiked kanabo war-club with purple glow around spikes
+          line(19, 11, 19, 18, '#4e342e');
+          r(18, 2, 4, 9, '#37474f'); r(19, 3, 2, 7, '#546e7a');
+          p(17, 3, '#ab47bc'); p(22, 4, '#ab47bc'); p(17, 6, '#ab47bc'); p(22, 7, '#ab47bc'); p(19, 1, '#e8e0cc');
+          // Bulky crimson Oni with dark-purple shading & large purple armor/loincloth
+          line(7, 1, 9, 4, '#ffc107'); line(15, 1, 13, 4, '#ffc107'); // large horns
+          r(8, 3, 7, 5, '#d32f2f'); r(13, 4, 2, 4, '#4a148c'); p(10, 5, '#ffee58'); p(13, 5, '#ffee58');
+          r(5, 8, 11, 8, '#b71c1c'); r(13, 8, 3, 7, '#4a148c'); // bulky torso + purple shadow
+          r(7, 10, 7, 6, '#6a1b9a'); r(8, 11, 5, 4, '#ab47bc'); // big purple armor/loincloth
+          r(15, 11, 3, 2, '#d32f2f'); r(18, 11, 2, 2, '#ef5350'); // visible arm & hand gripping club
+          r(6, 16, 4, 5, '#8e0000'); r(12, 16, 4, 5, '#4a148c'); // heavy legs
+          break;
+        default: // Neutral Militia: gray base, dull brown/tan clothing, simple spear, visibly weaker than Core Infantry
+          line(16, 6, 16, 20, '#6d4c41'); p(16, 5, '#9e9e9e'); // simple spear
+          r(10, 6, 4, 3, '#d7ccc8'); r(10, 5, 4, 2, '#795548'); // simple cap & face
+          r(9, 9, 6, 6, '#9e9e9e'); r(10, 10, 4, 4, '#bcaaa4'); r(9, 14, 6, 1, '#6d4c41'); // dull gray/tan tunic
+          r(10, 15, 2, 4, '#795548'); r(13, 15, 2, 4, '#795548');
+          break;
+      }
+
+      const outlined = (type === 'EMP_EAGLE' || type === 'UND_BAT') ? c : addOutline(c, '#14121c');
+      if (type === 'EMP_GUARD') {
+        const og = outlined.getContext('2d');
+        og.clearRect(4, 8, 1, 1); og.clearRect(4, 15, 1, 1);
+      } else if (type === 'EMP_KNIGHT') {
+        const og = outlined.getContext('2d');
+        [[9,2],[14,2],[22,4],[21,5],[20,6],[21,6],[11,15]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
+      } else if (type === 'UND_GHOUL') {
+        outlined.getContext('2d').clearRect(7, 8, 1, 1);
+      }
+      const finalC = mkCanvas(24, 24), fg = finalC.getContext('2d');
+      fg.fillStyle = 'rgba(0, 0, 0, 0.40)';
+      fg.beginPath();
+      if (FLYERS.has(type)) {
+        // Unified flyer shadow: smaller soft ellipse offset lower so unit appears to hover
+        fg.ellipse(12, 22, 5, 1.5, 0, 0, Math.PI * 2);
+      } else {
+        // Ground unit shadow: soft ellipse touching the feet
+        fg.ellipse(12, 20.5, 6.5, 1.8, 0, 0, Math.PI * 2);
+      }
+      fg.fill();
+      fg.drawImage(outlined, 0, 0);
+      return finalC;
+    };
+
+    const getUnitSprite = (type) => {
+      const key = `u24_${type}`;
+      if (cache.has(key)) return cache.get(key);
+      const c = drawUnit24(type);
+      cache.set(key, c);
+      return c;
+    };
+
+    return { getTerrainTile, getTownSprite, getUnitSprite };
+  })();
+
   function render() {
     const rect = mapWrap.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -1390,21 +1818,36 @@
       canvas.height = targetH;
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = !pixelArtMode;
     ctx.clearRect(0, 0, rect.width, rect.height);
     if (!gameState) return;
-    const ts = CONFIG.TILE_SIZE * camera.zoom;
+    const ts = pixelArtMode ? Math.max(12, Math.round(CONFIG.TILE_SIZE * camera.zoom)) : (CONFIG.TILE_SIZE * camera.zoom);
+    const camX = pixelArtMode ? Math.round(camera.x) : camera.x;
+    const camY = pixelArtMode ? Math.round(camera.y) : camera.y;
+    const mapW = gameState.map.width * ts;
+    const mapH = gameState.map.height * ts;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(camX, camY, mapW, mapH);
+    ctx.clip();
 
     for (let y = 0; y < gameState.map.height; y++) {
       for (let x = 0; x < gameState.map.width; x++) {
         const tile = getTile(gameState, x, y);
-        const px = camera.x + x * ts, py = camera.y + y * ts;
+        const px = camX + x * ts, py = camY + y * ts;
         if (px + ts < 0 || py + ts < 0 || px > rect.width || py > rect.height) continue;
 
-        ctx.fillStyle = CONFIG.TERRAIN[tile.terrain].color;
-        ctx.fillRect(px, py, ts, ts);
-        ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+        if (pixelArtMode) {
+          const variant = (x * 7 + y * 13) % 4;
+          ctx.drawImage(PixelArt.getTerrainTile(tile.terrain, variant), px, py, ts, ts);
+        } else {
+          ctx.fillStyle = CONFIG.TERRAIN[tile.terrain].color;
+          ctx.fillRect(px, py, ts, ts);
+        }
+        ctx.strokeStyle = pixelArtMode ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.18)';
         ctx.lineWidth = 1;
-        ctx.strokeRect(px, py, ts, ts);
+        ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
 
         if (reachableCache) {
           if (reachableCache.has(`${x},${y}`)) {
@@ -1424,17 +1867,22 @@
         }
 
         const town = getTownAt(gameState, x, y);
+        const units = getUnitsAt(gameState, x, y).filter(u => u.type !== 'NEU_MILITIA' || u.revealed);
         if (town) {
-          ctx.fillStyle = town.owner ? CONFIG.FACTIONS[town.owner].color : '#757575';
-          ctx.beginPath();
-          ctx.arc(px + ts * 0.5, py + ts * 0.5, ts * 0.36, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.font = `${Math.floor(ts * 0.52)}px sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('🏰', px + ts * 0.5, py + ts * 0.52);
+          if (pixelArtMode) {
+            const pad = Math.round(ts * 0.06);
+            ctx.drawImage(PixelArt.getTownSprite(town.owner), px + pad, py + pad, ts - pad * 2, ts - pad * 2);
+          } else {
+            ctx.fillStyle = town.owner ? CONFIG.FACTIONS[town.owner].color : '#757575';
+            ctx.beginPath();
+            ctx.arc(px + ts * 0.5, py + ts * 0.5, ts * 0.36, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = `${Math.floor(ts * 0.52)}px sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('🏰', px + ts * 0.5, py + ts * 0.52);
+          }
         }
 
-        const units = getUnitsAt(gameState, x, y).filter(u => u.type !== 'NEU_MILITIA' || u.revealed);
         if (units.length > 0) {
           const top = units[0], def = CONFIG.UNITS[top.type];
           let drawX = px, drawY = py;
@@ -1442,35 +1890,69 @@
           if (anim) {
             const t = Math.min(1, (performance.now() - anim.start) / anim.duration);
             const ease = t * (2 - t);
-            drawX = camera.x + (anim.fromX + (anim.toX - anim.fromX) * ease) * ts;
-            drawY = camera.y + (anim.fromY + (anim.toY - anim.fromY) * ease) * ts;
+            drawX = camX + (anim.fromX + (anim.toX - anim.fromX) * ease) * ts;
+            drawY = camY + (anim.fromY + (anim.toY - anim.fromY) * ease) * ts;
+            if (pixelArtMode) { drawX = Math.round(drawX); drawY = Math.round(drawY); }
             if (t >= 1) animatingUnits.delete(top.id);
           }
-          ctx.font = `${Math.floor(ts * 0.55)}px sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(def.emoji, drawX + ts * 0.5, drawY + ts * 0.5);
+          if (pixelArtMode) {
+            const uOffY = Math.round(ts * 0.04);
+            const uSize = Math.min(Math.round(ts * 0.80), Math.max(8, ts - 8 - uOffY));
+            const uOffX = Math.round((ts - uSize) / 2);
+            ctx.drawImage(PixelArt.getUnitSprite(top.type), drawX + uOffX, drawY + uOffY, uSize, uSize);
+          } else {
+            ctx.font = `${Math.floor(ts * 0.55)}px sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(def.emoji, drawX + ts * 0.5, drawY + ts * 0.5);
+          }
 
-          ctx.fillStyle = top.owner === 'NEUTRAL' ? '#9e9e9e' : CONFIG.FACTIONS[top.owner].color;
+          // Owner marker: small circular button in top-left corner with crisp dark outline
+          const ownerColor = top.owner === 'NEUTRAL' ? '#9e9e9e' : CONFIG.FACTIONS[top.owner].color;
+          ctx.fillStyle = ownerColor;
+          ctx.strokeStyle = '#14121c';
+          ctx.lineWidth = 1.5;
+          const mx = pixelArtMode ? Math.round(drawX + ts * 0.14) : (drawX + ts * 0.2);
+          const my = pixelArtMode ? Math.round(drawY + ts * 0.14) : (drawY + ts * 0.2);
+          const mr = pixelArtMode ? Math.max(2.5, Math.round(ts * 0.085)) : Math.max(3, ts * 0.12);
           ctx.beginPath();
-          ctx.arc(drawX + ts * 0.2, drawY + ts * 0.2, ts * 0.12, 0, Math.PI * 2);
+          ctx.arc(mx, my, mr, 0, Math.PI * 2);
           ctx.fill();
+          ctx.stroke();
 
+          let stackRightX = null;
           if (units.length > 1) {
-            ctx.fillStyle = 'rgba(0,0,0,0.75)';
-            ctx.fillRect(drawX + ts * 0.58, drawY + ts * 0.62, ts * 0.38, ts * 0.32);
+            // Reserve bottom-left for stack count badge with 1px+ edge padding
+            const bw = Math.round(ts * 0.34), bh = Math.round(ts * 0.26);
+            const bx = Math.round(drawX + 2), by = Math.round(drawY + ts - bh - 2);
+            stackRightX = bx + bw;
+            ctx.fillStyle = 'rgba(12, 16, 24, 0.88)';
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
             ctx.fillStyle = '#fff';
-            ctx.font = `bold ${Math.floor(ts * 0.24)}px sans-serif`;
-            ctx.fillText(`×${units.length}`, drawX + ts * 0.77, drawY + ts * 0.78);
+            ctx.font = `bold ${Math.max(8, Math.floor(ts * 0.21))}px sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(`×${units.length}`, bx + bw / 2, by + bh / 2 + 0.5);
           }
 
           const hpPct = Math.max(0, top.hp / getUnitMaxHp(top));
+          const hpX = stackRightX !== null ? (stackRightX + 2) : Math.round(drawX + 4);
+          const hpW = stackRightX !== null
+            ? Math.max(6, Math.round(drawX + ts - 2 - hpX))
+            : Math.round(ts - 8);
+          const hpY = Math.round(drawY + ts - 5);
           ctx.fillStyle = '#111';
-          ctx.fillRect(drawX + 4, drawY + ts - 6, ts - 8, 4);
+          ctx.fillRect(hpX, hpY, hpW, 3);
           ctx.fillStyle = hpPct > 0.5 ? '#4caf50' : hpPct > 0.25 ? '#ff9800' : '#f44336';
-          ctx.fillRect(drawX + 4, drawY + ts - 6, (ts - 8) * hpPct, 4);
+          ctx.fillRect(hpX, hpY, Math.round(hpW * hpPct), 3);
         }
       }
     }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(camX + 0.5, camY + 0.5, mapW - 1, mapH - 1);
   }
 
   const infoDropdown = document.getElementById('game-info-dropdown');
@@ -2071,6 +2553,10 @@
         if (tBtn) tBtn.style.display = '';
         const sBtn = document.getElementById('m-sim');
         if (sBtn) sBtn.style.display = '';
+        const scBtn = document.getElementById('m-showcase');
+        if (scBtn) scBtn.style.display = '';
+        const edBtn = document.getElementById('m-editor');
+        if (edBtn) edBtn.style.display = '';
         showToast('Developer tools unlocked');
       }
     } else {
@@ -2160,6 +2646,250 @@
     }
   }
 
+  function buildSpriteShowcase() {
+    const unitIds = Object.keys(CONFIG.UNITS);
+    const terrains = ['PLAINS', 'WOODS', 'MOUNTAINS', 'SNOW'];
+    const w = unitIds.length, h = 8;
+    const tiles = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const terrain = y < 4 ? terrains[y] : terrains[x % 4];
+        tiles.push({ x, y, terrain, hasTown: false });
+      }
+    }
+    const units = [];
+    for (let y = 0; y < 4; y++) {
+      unitIds.forEach((uId, x) => {
+        const u = createUnit(uId, CONFIG.UNITS[uId].faction, x, y);
+        if (u.type === 'NEU_MILITIA') u.revealed = true;
+        units.push(u);
+      });
+    }
+    const towns = [];
+    const owners = [null, 'EMPIRE', 'SYLVAN', 'UNDEAD'];
+    owners.forEach((own, idx) => {
+      const tx = 1 + idx * 3, ty = 5;
+      tiles[ty * w + tx].hasTown = true;
+      towns.push({
+        id: genId('t'), name: TOWN_NAMES[idx], x: tx, y: ty,
+        owner: own, income: CONFIG.TOWN_INCOME, prodUnit: null, nextProdUnit: null, turnsLeft: 0, unlockedUnits: []
+      });
+      if (own) {
+        const sample = own === 'EMPIRE' ? 'EMP_PALADIN' : own === 'SYLVAN' ? 'SYL_DRAGON' : 'UND_DEMON';
+        // Put a ×3 stack on the town next door to inspect unit-on-town & stack badge contrast
+        const tx2 = tx + 1;
+        tiles[ty * w + tx2].hasTown = true;
+        towns.push({
+          id: genId('t'), name: TOWN_NAMES[idx + 4], x: tx2, y: ty,
+          owner: own, income: CONFIG.TOWN_INCOME, prodUnit: null, nextProdUnit: null, turnsLeft: 0, unlockedUnits: []
+        });
+        for (let k = 0; k < 3; k++) units.push(createUnit(sample, own, tx2, ty));
+      }
+    });
+    return {
+      version: 1, turn: 1, activeFaction: 'EMPIRE', humanFaction: 'EMPIRE', difficulty: 'normal', mapSize: 'S', winner: null,
+      factions: { EMPIRE: { gold: 500, alive: true }, SYLVAN: { gold: 500, alive: true }, UNDEAD: { gold: 500, alive: true } },
+      map: { width: w, height: h, tiles },
+      towns, units
+    };
+  }
+
+  function showSpriteEditorModal(initialUnitType = 'EMP_KNIGHT') {
+    const UNIT_KEYS = [
+      'EMP_SCOUT', 'EMP_GUARD', 'EMP_PALADIN', 'EMP_KNIGHT', 'EMP_EAGLE',
+      'SYL_PIXIE', 'SYL_ELF', 'SYL_TROLL', 'SYL_UNICORN', 'SYL_DRAGON',
+      'UND_BAT', 'UND_SKEL', 'UND_GHOUL', 'UND_WOLF', 'UND_DEMON'
+    ];
+    const TERRAINS = [
+      { id: 'PLAINS', label: '🌿', title: 'Plains' },
+      { id: 'WOODS', label: '🌲', title: 'Woods' },
+      { id: 'MOUNTAINS', label: '⛰️', title: 'Mountains' },
+      { id: 'SNOW', label: '❄️', title: 'Snow' }
+    ];
+
+    let currentUnit = initialUnitType;
+    let currentTerrain = 'PLAINS';
+    let initialGrid = [];
+    let grid = [];
+    let undoStack = [];
+    let selectedColor = '#14121c';
+    const hex2 = (n) => n.toString(16).padStart(2, '0');
+
+    const unitPickerHtml = UNIT_KEYS.map(k =>
+      `<button class="ed-unit" data-unit="${k}" title="${CONFIG.UNITS[k].name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${CONFIG.UNITS[k].emoji}</button>`
+    ).join('');
+
+    const terrainPickerHtml = TERRAINS.map(t =>
+      `<button class="ed-terrain" data-terrain="${t.id}" title="${t.title}" style="height:26px;padding:0 8px;font-size:13px;border-radius:6px;border:1.5px solid ${t.id === currentTerrain ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${t.id === currentTerrain ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};color:var(--text);cursor:pointer;">${t.label}</button>`
+    ).join('');
+
+    openModal('Sprite Editor (24×24)', `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+        <div id="ed-units" style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:288px;">
+          ${unitPickerHtml}
+        </div>
+        <div id="ed-terrains" style="display:flex;justify-content:center;gap:6px;">
+          ${terrainPickerHtml}
+        </div>
+        <canvas id="ed-canvas" width="288" height="288" style="width:288px;height:288px;max-width:100%;aspect-ratio:1/1;image-rendering:pixelated;border:1px solid var(--border);border-radius:6px;touch-action:none;cursor:crosshair;"></canvas>
+        <div id="ed-palette" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:288px;"></div>
+      </div>
+    `, `<button class="btn-sm sec" id="ed-undo" disabled>Undo</button><button class="btn-sm sec" id="ed-reset">Reset</button><button class="btn-sm primary" id="ed-export">Export</button><button class="btn-sm sec" id="ed-back">Back</button>`);
+
+    const edCanvas = document.getElementById('ed-canvas');
+    const ectx = edCanvas.getContext('2d');
+    const cell = 12;
+
+    const pushUndo = () => {
+      undoStack.push(grid.map(row => [...row]));
+      if (undoStack.length > 50) undoStack.shift();
+      const ub = document.getElementById('ed-undo');
+      if (ub) ub.disabled = undoStack.length === 0;
+    };
+
+    function drawEditor() {
+      const bgCanvas = PixelArt.getTerrainTile(currentTerrain, 0);
+      ectx.imageSmoothingEnabled = false;
+      ectx.clearRect(0, 0, 288, 288);
+      ectx.drawImage(bgCanvas, 0, 0, 288, 288);
+      for (let y = 0; y < 24; y++) {
+        for (let x = 0; x < 24; x++) {
+          if (grid[y][x]) {
+            ectx.fillStyle = grid[y][x];
+            ectx.fillRect(x * cell, y * cell, cell, cell);
+          }
+        }
+      }
+      ectx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+      ectx.lineWidth = 1;
+      for (let i = 1; i < 24; i++) {
+        const p = i * cell + 0.5;
+        ectx.beginPath(); ectx.moveTo(p, 0); ectx.lineTo(p, 288); ectx.stroke();
+        ectx.beginPath(); ectx.moveTo(0, p); ectx.lineTo(288, p); ectx.stroke();
+      }
+    }
+
+    function loadUnit(unitType) {
+      currentUnit = unitType;
+      const baseSprite = PixelArt.getUnitSprite(unitType);
+      const srcData = baseSprite.getContext('2d').getImageData(0, 0, 24, 24).data;
+      const paletteSet = new Set();
+      initialGrid = Array.from({ length: 24 }, (_, y) =>
+        Array.from({ length: 24 }, (_, x) => {
+          const i = (y * 24 + x) * 4;
+          if (srcData[i + 3] < 200) return null;
+          const col = `#${hex2(srcData[i])}${hex2(srcData[i + 1])}${hex2(srcData[i + 2])}`;
+          paletteSet.add(col);
+          return col;
+        })
+      );
+      grid = initialGrid.map(row => [...row]);
+      undoStack = [];
+      const ub = document.getElementById('ed-undo');
+      if (ub) ub.disabled = true;
+
+      const palette = [...paletteSet];
+      selectedColor = palette[0] || '#14121c';
+      const palEl = document.getElementById('ed-palette');
+      palEl.innerHTML = palette.map((col, idx) =>
+        `<button class="ed-swatch" data-col="${col}" title="${col}" style="width:26px;height:26px;border-radius:6px;border:2px solid ${idx === 0 ? '#fbbf24' : 'rgba(255,255,255,0.28)'};background:${col};cursor:pointer;padding:0;"></button>`
+      ).join('') +
+        `<button class="ed-swatch" data-col="" title="Erase (transparent)" style="width:26px;height:26px;border-radius:6px;border:2px solid rgba(255,255,255,0.28);background:repeating-conic-gradient(#666 0% 25%, #999 0% 50%) 50% / 10px 10px;cursor:pointer;padding:0;"></button>`;
+
+      palEl.querySelectorAll('.ed-swatch').forEach(btn => {
+        btn.onclick = () => {
+          selectedColor = btn.dataset.col || null;
+          palEl.querySelectorAll('.ed-swatch').forEach(b => {
+            b.style.borderColor = b === btn ? '#fbbf24' : 'rgba(255,255,255,0.28)';
+          });
+        };
+      });
+
+      document.querySelectorAll('#ed-units .ed-unit').forEach(b => {
+        const active = b.dataset.unit === currentUnit;
+        b.style.borderColor = active ? '#fbbf24' : 'rgba(255,255,255,0.2)';
+        b.style.background = active ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)';
+      });
+      drawEditor();
+    }
+
+    loadUnit(currentUnit);
+
+    document.querySelectorAll('#ed-units .ed-unit').forEach(btn => {
+      btn.onclick = () => loadUnit(btn.dataset.unit);
+    });
+    document.querySelectorAll('#ed-terrains .ed-terrain').forEach(btn => {
+      btn.onclick = () => {
+        currentTerrain = btn.dataset.terrain;
+        document.querySelectorAll('#ed-terrains .ed-terrain').forEach(b => {
+          const active = b.dataset.terrain === currentTerrain;
+          b.style.borderColor = active ? '#fbbf24' : 'rgba(255,255,255,0.2)';
+          b.style.background = active ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)';
+        });
+        drawEditor();
+      };
+    });
+
+    let painting = false;
+    function paintAt(e) {
+      const rect = edCanvas.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * 24);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * 24);
+      if (x >= 0 && x < 24 && y >= 0 && y < 24) {
+        grid[y][x] = selectedColor || null;
+        drawEditor();
+      }
+    }
+    edCanvas.addEventListener('pointerdown', (e) => {
+      edCanvas.setPointerCapture(e.pointerId);
+      pushUndo();
+      painting = true;
+      paintAt(e);
+    });
+    edCanvas.addEventListener('pointermove', (e) => { if (painting) paintAt(e); });
+    edCanvas.addEventListener('pointerup', () => { painting = false; });
+    edCanvas.addEventListener('pointercancel', () => { painting = false; });
+
+    document.getElementById('ed-undo').onclick = () => {
+      if (undoStack.length === 0) return;
+      const prev = undoStack.pop();
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = prev[y][x];
+      document.getElementById('ed-undo').disabled = undoStack.length === 0;
+      drawEditor();
+    };
+    document.getElementById('ed-reset').onclick = () => {
+      pushUndo();
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = initialGrid[y][x];
+      drawEditor();
+    };
+    document.getElementById('ed-export').onclick = () => {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz';
+      const colorToChar = new Map();
+      const legend = [];
+      for (let y = 0; y < 24; y++) {
+        for (let x = 0; x < 24; x++) {
+          const col = grid[y][x];
+          if (col && !colorToChar.has(col)) {
+            const ch = chars[colorToChar.size] || '#';
+            colorToChar.set(col, ch);
+            legend.push(`${ch}=${col}`);
+          }
+        }
+      }
+      const rows = grid.map(row => row.map(col => col ? colorToChar.get(col) : '.').join(''));
+      const text = `SPRITE ${currentUnit} (24x24)\nPALETTE: ${legend.join(' ')}\n${rows.join('\n')}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(`Copied ${currentUnit} sprite text`),
+          () => prompt('Copy sprite text:', text)
+        );
+      } else {
+        prompt('Copy sprite text:', text);
+      }
+    };
+    document.getElementById('ed-back').onclick = showMenuModal;
+  }
+
   function showMenuModal() {
     const hasAutosave = !gameState && !!StorageSystem.load('autosave');
     const continueBtn = gameState
@@ -2173,13 +2903,24 @@
       </div>
       <button class="act-btn primary" id="m-new-game">New Game</button>
       ${continueBtn}
+      <button class="act-btn" id="m-visual">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
       <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>Save Slot 1</button>
       <button class="act-btn" id="m-load">Load Slot 1</button>
       <button class="act-btn" id="m-tests" style="${devTestsUnlocked ? '' : 'display:none'}">Run Unit Tests</button>
       <button class="act-btn" id="m-sim" style="${devTestsUnlocked ? '' : 'display:none'}">Run Balance Simulation</button>
+      <button class="act-btn" id="m-showcase" style="${devTestsUnlocked ? '' : 'display:none'}">Load Sprite Showcase</button>
+      <button class="act-btn" id="m-editor" style="${devTestsUnlocked ? '' : 'display:none'}">Sprite Editor</button>
     `, '', true);
 
     document.getElementById('m-new-game').onclick = showNewGameModal;
+    document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
+    document.getElementById('m-visual').onclick = () => {
+      pixelArtMode = !pixelArtMode;
+      try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
+      document.getElementById('m-visual').textContent = `Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}`;
+      render();
+      showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
+    };
     const contEl = document.getElementById('m-continue');
     if (contEl) {
       contEl.onclick = () => {
@@ -2217,6 +2958,14 @@
       document.getElementById('t-back').onclick = showMenuModal;
     };
     document.getElementById('m-sim').onclick = () => showSimModal((gameState && gameState.mapSize) || 'S');
+    document.getElementById('m-showcase').onclick = () => {
+      gameState = buildSpriteShowcase();
+      StorageSystem.save(gameState, 'autosave');
+      selectedUnitId = null; selectedTile = null; reachableCache = null;
+      centerCameraOn(7, 3);
+      closeModal(); updateHUD(); render();
+      showToast('Sprite Showcase loaded');
+    };
   }
 
   document.getElementById('menu-btn').onclick = showMenuModal;
