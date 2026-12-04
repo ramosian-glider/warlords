@@ -2555,6 +2555,8 @@
         if (sBtn) sBtn.style.display = '';
         const scBtn = document.getElementById('m-showcase');
         if (scBtn) scBtn.style.display = '';
+        const edBtn = document.getElementById('m-editor');
+        if (edBtn) edBtn.style.display = '';
         showToast('Developer tools unlocked');
       }
     } else {
@@ -2692,6 +2694,202 @@
     };
   }
 
+  function showSpriteEditorModal(initialUnitType = 'EMP_KNIGHT') {
+    const UNIT_KEYS = [
+      'EMP_SCOUT', 'EMP_GUARD', 'EMP_PALADIN', 'EMP_KNIGHT', 'EMP_EAGLE',
+      'SYL_PIXIE', 'SYL_ELF', 'SYL_TROLL', 'SYL_UNICORN', 'SYL_DRAGON',
+      'UND_BAT', 'UND_SKEL', 'UND_GHOUL', 'UND_WOLF', 'UND_DEMON'
+    ];
+    const TERRAINS = [
+      { id: 'PLAINS', label: '🌿', title: 'Plains' },
+      { id: 'WOODS', label: '🌲', title: 'Woods' },
+      { id: 'MOUNTAINS', label: '⛰️', title: 'Mountains' },
+      { id: 'SNOW', label: '❄️', title: 'Snow' }
+    ];
+
+    let currentUnit = initialUnitType;
+    let currentTerrain = 'PLAINS';
+    let initialGrid = [];
+    let grid = [];
+    let undoStack = [];
+    let selectedColor = '#14121c';
+    const hex2 = (n) => n.toString(16).padStart(2, '0');
+
+    const unitPickerHtml = UNIT_KEYS.map(k =>
+      `<button class="ed-unit" data-unit="${k}" title="${CONFIG.UNITS[k].name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${CONFIG.UNITS[k].emoji}</button>`
+    ).join('');
+
+    const terrainPickerHtml = TERRAINS.map(t =>
+      `<button class="ed-terrain" data-terrain="${t.id}" title="${t.title}" style="height:26px;padding:0 8px;font-size:13px;border-radius:6px;border:1.5px solid ${t.id === currentTerrain ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${t.id === currentTerrain ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};color:var(--text);cursor:pointer;">${t.label}</button>`
+    ).join('');
+
+    openModal('Sprite Editor (24×24)', `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+        <div id="ed-units" style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:288px;">
+          ${unitPickerHtml}
+        </div>
+        <div id="ed-terrains" style="display:flex;justify-content:center;gap:6px;">
+          ${terrainPickerHtml}
+        </div>
+        <canvas id="ed-canvas" width="288" height="288" style="width:288px;height:288px;max-width:100%;aspect-ratio:1/1;image-rendering:pixelated;border:1px solid var(--border);border-radius:6px;touch-action:none;cursor:crosshair;"></canvas>
+        <div id="ed-palette" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:288px;"></div>
+      </div>
+    `, `<button class="btn-sm sec" id="ed-undo" disabled>Undo</button><button class="btn-sm sec" id="ed-reset">Reset</button><button class="btn-sm primary" id="ed-export">Export</button><button class="btn-sm sec" id="ed-back">Back</button>`);
+
+    const edCanvas = document.getElementById('ed-canvas');
+    const ectx = edCanvas.getContext('2d');
+    const cell = 12;
+
+    const pushUndo = () => {
+      undoStack.push(grid.map(row => [...row]));
+      if (undoStack.length > 50) undoStack.shift();
+      const ub = document.getElementById('ed-undo');
+      if (ub) ub.disabled = undoStack.length === 0;
+    };
+
+    function drawEditor() {
+      const bgCanvas = PixelArt.getTerrainTile(currentTerrain, 0);
+      ectx.imageSmoothingEnabled = false;
+      ectx.clearRect(0, 0, 288, 288);
+      ectx.drawImage(bgCanvas, 0, 0, 288, 288);
+      for (let y = 0; y < 24; y++) {
+        for (let x = 0; x < 24; x++) {
+          if (grid[y][x]) {
+            ectx.fillStyle = grid[y][x];
+            ectx.fillRect(x * cell, y * cell, cell, cell);
+          }
+        }
+      }
+      ectx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+      ectx.lineWidth = 1;
+      for (let i = 1; i < 24; i++) {
+        const p = i * cell + 0.5;
+        ectx.beginPath(); ectx.moveTo(p, 0); ectx.lineTo(p, 288); ectx.stroke();
+        ectx.beginPath(); ectx.moveTo(0, p); ectx.lineTo(288, p); ectx.stroke();
+      }
+    }
+
+    function loadUnit(unitType) {
+      currentUnit = unitType;
+      const baseSprite = PixelArt.getUnitSprite(unitType);
+      const srcData = baseSprite.getContext('2d').getImageData(0, 0, 24, 24).data;
+      const paletteSet = new Set();
+      initialGrid = Array.from({ length: 24 }, (_, y) =>
+        Array.from({ length: 24 }, (_, x) => {
+          const i = (y * 24 + x) * 4;
+          if (srcData[i + 3] < 200) return null;
+          const col = `#${hex2(srcData[i])}${hex2(srcData[i + 1])}${hex2(srcData[i + 2])}`;
+          paletteSet.add(col);
+          return col;
+        })
+      );
+      grid = initialGrid.map(row => [...row]);
+      undoStack = [];
+      const ub = document.getElementById('ed-undo');
+      if (ub) ub.disabled = true;
+
+      const palette = [...paletteSet];
+      selectedColor = palette[0] || '#14121c';
+      const palEl = document.getElementById('ed-palette');
+      palEl.innerHTML = palette.map((col, idx) =>
+        `<button class="ed-swatch" data-col="${col}" title="${col}" style="width:26px;height:26px;border-radius:6px;border:2px solid ${idx === 0 ? '#fbbf24' : 'rgba(255,255,255,0.28)'};background:${col};cursor:pointer;padding:0;"></button>`
+      ).join('') +
+        `<button class="ed-swatch" data-col="" title="Erase (transparent)" style="width:26px;height:26px;border-radius:6px;border:2px solid rgba(255,255,255,0.28);background:repeating-conic-gradient(#666 0% 25%, #999 0% 50%) 50% / 10px 10px;cursor:pointer;padding:0;"></button>`;
+
+      palEl.querySelectorAll('.ed-swatch').forEach(btn => {
+        btn.onclick = () => {
+          selectedColor = btn.dataset.col || null;
+          palEl.querySelectorAll('.ed-swatch').forEach(b => {
+            b.style.borderColor = b === btn ? '#fbbf24' : 'rgba(255,255,255,0.28)';
+          });
+        };
+      });
+
+      document.querySelectorAll('#ed-units .ed-unit').forEach(b => {
+        const active = b.dataset.unit === currentUnit;
+        b.style.borderColor = active ? '#fbbf24' : 'rgba(255,255,255,0.2)';
+        b.style.background = active ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)';
+      });
+      drawEditor();
+    }
+
+    loadUnit(currentUnit);
+
+    document.querySelectorAll('#ed-units .ed-unit').forEach(btn => {
+      btn.onclick = () => loadUnit(btn.dataset.unit);
+    });
+    document.querySelectorAll('#ed-terrains .ed-terrain').forEach(btn => {
+      btn.onclick = () => {
+        currentTerrain = btn.dataset.terrain;
+        document.querySelectorAll('#ed-terrains .ed-terrain').forEach(b => {
+          const active = b.dataset.terrain === currentTerrain;
+          b.style.borderColor = active ? '#fbbf24' : 'rgba(255,255,255,0.2)';
+          b.style.background = active ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)';
+        });
+        drawEditor();
+      };
+    });
+
+    let painting = false;
+    function paintAt(e) {
+      const rect = edCanvas.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * 24);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * 24);
+      if (x >= 0 && x < 24 && y >= 0 && y < 24) {
+        grid[y][x] = selectedColor || null;
+        drawEditor();
+      }
+    }
+    edCanvas.addEventListener('pointerdown', (e) => {
+      edCanvas.setPointerCapture(e.pointerId);
+      pushUndo();
+      painting = true;
+      paintAt(e);
+    });
+    edCanvas.addEventListener('pointermove', (e) => { if (painting) paintAt(e); });
+    edCanvas.addEventListener('pointerup', () => { painting = false; });
+    edCanvas.addEventListener('pointercancel', () => { painting = false; });
+
+    document.getElementById('ed-undo').onclick = () => {
+      if (undoStack.length === 0) return;
+      const prev = undoStack.pop();
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = prev[y][x];
+      document.getElementById('ed-undo').disabled = undoStack.length === 0;
+      drawEditor();
+    };
+    document.getElementById('ed-reset').onclick = () => {
+      pushUndo();
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = initialGrid[y][x];
+      drawEditor();
+    };
+    document.getElementById('ed-export').onclick = () => {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz';
+      const colorToChar = new Map();
+      const legend = [];
+      for (let y = 0; y < 24; y++) {
+        for (let x = 0; x < 24; x++) {
+          const col = grid[y][x];
+          if (col && !colorToChar.has(col)) {
+            const ch = chars[colorToChar.size] || '#';
+            colorToChar.set(col, ch);
+            legend.push(`${ch}=${col}`);
+          }
+        }
+      }
+      const rows = grid.map(row => row.map(col => col ? colorToChar.get(col) : '.').join(''));
+      const text = `SPRITE ${currentUnit} (24x24)\nPALETTE: ${legend.join(' ')}\n${rows.join('\n')}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(`Copied ${currentUnit} sprite text`),
+          () => prompt('Copy sprite text:', text)
+        );
+      } else {
+        prompt('Copy sprite text:', text);
+      }
+    };
+    document.getElementById('ed-back').onclick = showMenuModal;
+  }
+
   function showMenuModal() {
     const hasAutosave = !gameState && !!StorageSystem.load('autosave');
     const continueBtn = gameState
@@ -2711,9 +2909,11 @@
       <button class="act-btn" id="m-tests" style="${devTestsUnlocked ? '' : 'display:none'}">Run Unit Tests</button>
       <button class="act-btn" id="m-sim" style="${devTestsUnlocked ? '' : 'display:none'}">Run Balance Simulation</button>
       <button class="act-btn" id="m-showcase" style="${devTestsUnlocked ? '' : 'display:none'}">Load Sprite Showcase</button>
+      <button class="act-btn" id="m-editor" style="${devTestsUnlocked ? '' : 'display:none'}">Sprite Editor</button>
     `, '', true);
 
     document.getElementById('m-new-game').onclick = showNewGameModal;
+    document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
     document.getElementById('m-visual').onclick = () => {
       pixelArtMode = !pixelArtMode;
       try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
