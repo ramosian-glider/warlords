@@ -3127,7 +3127,7 @@
           break;
         }
         showToast(`${CONFIG.FACTIONS[fId].emoji} ${CONFIG.FACTIONS[fId].name} turn`);
-        EconomySystem.processTurnStart(gameState, fId);
+        if (gameState.turn > 1) EconomySystem.processTurnStart(gameState, fId);
         await AIController.runTurn(gameState, fId, 240, () => { updateHUD(); render(); });
         if (gameState.winner) break;
       }
@@ -3151,7 +3151,7 @@
       }
       gameState.humanFaction = nextHuman;
       gameState.activeFaction = nextHuman;
-      const turnRes = EconomySystem.processTurnStart(gameState, nextHuman);
+      const turnRes = gameState.turn > 1 ? EconomySystem.processTurnStart(gameState, nextHuman) : null;
       StorageSystem.save(gameState, 'autosave');
       btnEnd.disabled = false;
       btnEnd.textContent = 'End Turn';
