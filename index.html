@@ -1389,6 +1389,7 @@
     const mkCanvas = (w, h) => {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
+      c.getContext('2d', { willReadFrequently: true });
       return c;
     };
     const addOutline = (c, color = '#080a0f') => {
@@ -1805,8 +1806,18 @@
       return c;
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite };
+    return { getTerrainTile, getTownSprite, getUnitSprite, clearCache: () => cache.clear() };
   })();
+
+  const refreshSpritesOnResume = () => {
+    PixelArt.clearCache();
+    if (gameState) render();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshSpritesOnResume();
+  });
+  window.addEventListener('pageshow', refreshSpritesOnResume);
+  canvas.addEventListener('contextrestored', refreshSpritesOnResume);
 
   function render() {
     const rect = mapWrap.getBoundingClientRect();
