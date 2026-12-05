@@ -3169,7 +3169,7 @@
       if (gameState !== runState) return;
       if (fId === gameState.humanFaction || !gameState.factions[fId].alive) continue;
       showToast(`${CONFIG.FACTIONS[fId].emoji} ${CONFIG.FACTIONS[fId].name} turn`);
-      EconomySystem.processTurnStart(gameState, fId);
+      if (gameState.turn > 1) EconomySystem.processTurnStart(gameState, fId);
       await AIController.runTurn(gameState, fId, 240, () => { updateHUD(); render(); });
       if (gameState.winner) break;
     }
