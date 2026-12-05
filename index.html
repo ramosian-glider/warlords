@@ -1421,48 +1421,48 @@
       const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
 
       if (terrain === 'PLAINS') {
-        const base = ['#74a641', '#78ab44', '#70a13e', '#76a842'][variant % 4];
+        const base = ['#88996b', '#8c9d6f', '#849567', '#8a9b6d'][variant % 4];
         r(0, 0, 24, 24, base);
-        if (variant === 0) { r(5, 8, 2, 1, '#84b84f'); r(16, 15, 2, 1, '#689639'); }
-        else if (variant === 1) { r(14, 6, 2, 1, '#84b84f'); r(7, 17, 1, 1, '#e6db74'); }
-        else if (variant === 2) { r(4, 14, 2, 1, '#689639'); r(17, 9, 1, 1, '#84b84f'); }
-        else { r(10, 5, 2, 1, '#689639'); r(15, 18, 1, 1, '#dce8c8'); }
+        if (variant === 0) { r(5, 8, 2, 1, '#98a97b'); r(16, 15, 2, 1, '#798a5e'); }
+        else if (variant === 1) { r(14, 6, 2, 1, '#98a97b'); r(7, 17, 1, 1, '#c9c293'); }
+        else if (variant === 2) { r(4, 14, 2, 1, '#798a5e'); r(17, 9, 1, 1, '#98a97b'); }
+        else { r(10, 5, 2, 1, '#798a5e'); r(15, 18, 1, 1, '#c8d1b8'); }
       } else if (terrain === 'WOODS') {
-        const floor = ['#2d5e32', '#2a592f', '#306335', '#2c5b31'][variant % 4];
+        const floor = ['#4a684b', '#476548', '#4d6c4e', '#49674a'][variant % 4];
         r(0, 0, 24, 24, floor);
-        r(2, 16, 8, 4, '#254e29'); r(13, 5, 7, 4, '#254e29');
+        r(2, 16, 8, 4, '#415d42'); r(13, 5, 7, 4, '#415d42');
         const drawTree = (cx, cy) => {
-          r(cx - 1, cy + 6, 2, 3, '#4a352c');
-          r(cx - 4, cy + 4, 8, 2, '#1f4723');
-          r(cx - 3, cy + 2, 6, 2, '#2d6332');
-          r(cx - 2, cy, 4, 2, '#3b7a40');
-          r(cx - 1, cy - 1, 2, 1, '#4d9152');
+          r(cx - 1, cy + 6, 2, 3, '#5d4a3f');
+          r(cx - 4, cy + 4, 8, 2, '#39573b');
+          r(cx - 3, cy + 2, 6, 2, '#486d4a');
+          r(cx - 2, cy, 4, 2, '#59805b');
+          r(cx - 1, cy - 1, 2, 1, '#6d946f');
         };
         if (variant === 0) { drawTree(7, 6); drawTree(16, 12); }
         else if (variant === 1) { drawTree(14, 6); drawTree(7, 13); }
         else if (variant === 2) { drawTree(11, 9); }
         else { drawTree(6, 11); drawTree(16, 7); }
       } else if (terrain === 'MOUNTAINS') {
-        r(0, 0, 24, 24, '#4b5f6a');
-        r(0, 19, 24, 5, '#35454e');
+        r(0, 0, 24, 24, '#64727a');
+        r(0, 19, 24, 5, '#536169');
         const drawPeak = (cx, baseY, h, snowH) => {
           for (let i = 0; i < h; i++) {
             const y = baseY - h + i;
             const isSnow = i < snowH;
-            r(cx - i, y, i + 1, 1, isSnow ? '#e4edf2' : '#859aa5');
-            if (i > 0) r(cx + 1, y, i, 1, isSnow ? '#c2d1da' : '#43555f');
+            r(cx - i, y, i + 1, 1, isSnow ? '#cfd7dc' : '#8c9aa3');
+            if (i > 0) r(cx + 1, y, i, 1, isSnow ? '#aeb9c0' : '#58666f');
           }
-          r(cx - h, baseY, h * 2 + 1, 1, '#2b3840');
+          r(cx - h, baseY, h * 2 + 1, 1, '#46535b');
         };
         if (variant % 2 === 0) { drawPeak(7, 19, 8, 2); drawPeak(15, 20, 11, 3); }
         else { drawPeak(16, 19, 8, 2); drawPeak(9, 20, 11, 3); }
       } else {
-        const base = ['#dde7ed', '#e2ebf0', '#d8e3ea', '#e6eef3'][variant % 4];
+        const base = ['#cbd3d8', '#cfd6db', '#c7cfd4', '#d2d9dd'][variant % 4];
         r(0, 0, 24, 24, base);
-        if (variant === 0) { r(0, 0, 10, 6, '#e6eff4'); r(14, 16, 10, 8, '#d2dfe7'); }
-        else if (variant === 1) { r(12, 0, 12, 8, '#eaf2f6'); r(0, 15, 9, 9, '#d3e0e8'); r(17, 5, 1, 1, '#b3e5fc'); }
-        else if (variant === 2) { r(2, 8, 10, 8, '#e3ecf1'); r(15, 2, 7, 7, '#cfdde6'); }
-        else { r(8, 12, 12, 8, '#ebf3f7'); r(1, 2, 7, 6, '#d4e1e9'); r(6, 17, 1, 1, '#b3e5fc'); }
+        if (variant === 0) { r(0, 0, 10, 6, '#d6dce0'); r(14, 16, 10, 8, '#bec7cd'); }
+        else if (variant === 1) { r(12, 0, 12, 8, '#d9dfe3'); r(0, 15, 9, 9, '#bfc8ce'); r(17, 5, 1, 1, '#b4c4ce'); }
+        else if (variant === 2) { r(2, 8, 10, 8, '#d3dadf'); r(15, 2, 7, 7, '#bbc4ca'); }
+        else { r(8, 12, 12, 8, '#dae0e4'); r(1, 2, 7, 6, '#c0c9cf'); r(6, 17, 1, 1, '#b4c4ce'); }
       }
       cache.set(key, c);
       return c;
