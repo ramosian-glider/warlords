@@ -515,7 +515,7 @@
   ];
 
   const MapGen = {
-    generate(humanFaction = 'EMPIRE', seed = Date.now(), difficulty = 'normal', mapSize = 'S') {
+    generate(humanFaction = 'EMPIRE', seed = Date.now(), difficulty = 'normal', mapSize = 'S', humanFactions = null) {
       const diff = CONFIG.DIFFICULTIES[difficulty] || CONFIG.DIFFICULTIES.normal;
       const sizeCfg = CONFIG.MAP_SIZES[mapSize] || CONFIG.MAP_SIZES.S;
       const rng = mulberry32(seed);
@@ -637,8 +637,10 @@
         }
       }
 
+      const humans = (Array.isArray(humanFactions) && humanFactions.length > 0) ? humanFactions.slice() : [humanFaction];
+      const firstHuman = humans[0];
       return {
-        version: 1, turn: 1, activeFaction: humanFaction, humanFaction, difficulty: diff.id, mapSize: sizeCfg.id, winner: null,
+        version: 1, turn: 1, activeFaction: firstHuman, humanFaction: firstHuman, humanFactions: humans, difficulty: diff.id, mapSize: sizeCfg.id, winner: null,
         factions: {
           EMPIRE: { gold: 150, alive: true },
           SYLVAN: { gold: 150, alive: true },
@@ -1980,11 +1982,13 @@
       const towns = gameState.towns.filter(t => t.owner === id).length;
       const units = gameState.units.filter(u => u.owner === id).length;
       const isYou = id === gameState.humanFaction;
+      const isOtherHuman = !isYou && isHumanFaction(gameState, id);
+      const tag = isYou ? ' (You)' : (isOtherHuman ? ' (Human)' : '');
       return `
         <div class="info-row${alive ? '' : ' dead'}">
           <div class="info-row-left">
             <span>${f.emoji}</span>
-            <span>${f.name}${isYou ? ' (You)' : ''}</span>
+            <span>${f.name}${tag}</span>
           </div>
           <div class="info-row-stats">
             <span>🏰 ${towns}</span>
@@ -2416,13 +2420,45 @@
     if (state === gameState) pendingEliminations.push(factionId);
   });
 
+  const FACTION_ORDER = ['EMPIRE', 'SYLVAN', 'UNDEAD'];
+  const getHumanFactions = (state) => (state && Array.isArray(state.humanFactions) && state.humanFactions.length > 0)
+    ? state.humanFactions
+    : (state && state.humanFaction ? [state.humanFaction] : ['EMPIRE']);
+  const isHumanFaction = (state, fId) => getHumanFactions(state).includes(fId);
+  const isHotseat = (state) => getHumanFactions(state).length > 1;
+  const centerOnFaction = (fId) => {
+    const startTown = gameState.towns.find(t => t.owner === fId);
+    if (startTown) { centerCameraOn(startTown.x, startTown.y); return; }
+    const firstUnit = gameState.units.find(u => u.owner === fId);
+    if (firstUnit) centerCameraOn(firstUnit.x, firstUnit.y);
+  };
+
+  function showHotseatTurnModal(factionId, onReady = null) {
+    const f = CONFIG.FACTIONS[factionId];
+    centerOnFaction(factionId);
+    updateHUD(); render();
+    openModal('', `
+      <div style="text-align:center;padding:12px 4px 6px;">
+        <div style="font-size:48px;line-height:1.1;">${f.emoji}</div>
+        <div style="font-size:20px;font-weight:700;margin-top:8px;color:${f.color};">${f.name}'s Turn</div>
+        <p style="margin:6px 0 0;opacity:0.8;font-size:14px;">Turn ${gameState.turn} • Pass device to ${f.name}</p>
+      </div>
+    `, `<button class="btn-sm" id="hs-turn-ok">Start Turn</button>`, true);
+    document.getElementById('hs-turn-ok').onclick = () => {
+      closeModal();
+      if (onReady) onReady();
+    };
+  }
+
   function showEliminatedModal(factionId, onClose = null) {
     const f = CONFIG.FACTIONS[factionId];
-    const isHuman = factionId === gameState.humanFaction;
-    const footer = isHuman
+    const anyHumanAlive = getHumanFactions(gameState).some(id => gameState.factions[id].alive);
+    const isHuman = isHumanFaction(gameState, factionId);
+    const watchAI = isHuman && !anyHumanAlive;
+    const footer = watchAI
       ? `<button class="btn-sm sec" id="elim-new">New Game</button><button class="btn-sm" id="elim-ok">Watch AI</button>`
       : `<button class="btn-sm" id="elim-ok">${onClose ? 'Continue' : 'Close'}</button>`;
-    openModal(isHuman ? '💀 You Were Eliminated' : '💀 Faction Eliminated',
+    openModal(watchAI ? '💀 You Were Eliminated' : '💀 Faction Eliminated',
       `<div style="text-align:center;font-size:16px;padding:12px 0;">
         <div style="font-size:44px;">${f.emoji}</div>
         <p><strong>${f.name}</strong> has lost its last town and been wiped out!</p>
@@ -2437,32 +2473,37 @@
   }
 
   function showVictoryModal() {
-    const w = CONFIG.FACTIONS[gameState.winner], won = gameState.winner === gameState.humanFaction;
+    const w = CONFIG.FACTIONS[gameState.winner], won = isHumanFaction(gameState, gameState.winner);
     openModal(won ? '🏆 Victory!' : '💀 Defeat',
       `<div style="text-align:center;font-size:18px;padding:12px 0;">
         <div style="font-size:48px;">${w.emoji}</div>
         <p><strong>${w.name}</strong> has conquered the realm in ${gameState.turn} turns!</p>
       </div>`,
       `<button class="btn-sm" id="vic-new">New Game</button>`);
-    document.getElementById('vic-new').onclick = () => showNewGameModal();
+    document.getElementById('vic-new').onclick = () => showNewGameModal(isHotseat(gameState));
   }
 
-  function showNewGameModal() {
+  function showNewGameModal(hotseat = false) {
     const diffOrder = ['easy', 'normal', 'hard'];
     const sizeOrder = ['S', 'M', 'L', 'XL'];
     const curFaction = (gameState && gameState.humanFaction) || 'EMPIRE';
+    const curHumans = (gameState && isHotseat(gameState)) ? getHumanFactions(gameState) : ['EMPIRE', 'SYLVAN'];
     const curDiff = (gameState && gameState.difficulty) || 'normal';
     const curSize = (gameState && gameState.mapSize) || 'M';
     const curDiffIdx = Math.max(0, diffOrder.indexOf(curDiff));
-    const factionCardsHtml = ['EMPIRE', 'SYLVAN', 'UNDEAD'].map(fId => {
+    const factionCardsHtml = FACTION_ORDER.map(fId => {
       const f = CONFIG.FACTIONS[fId];
       const shortName = f.name.split(' ')[0];
-      const checked = fId === curFaction;
+      const checked = hotseat ? curHumans.includes(fId) : (fId === curFaction);
+      const roleTag = hotseat
+        ? `<span class="fc-role" style="font-size:11px;opacity:0.85;margin-top:2px;">${checked ? '👤 Human' : '🤖 AI'}</span>`
+        : '';
       return `
         <label class="faction-card${checked ? ' selected' : ''}" style="--fc-color:${f.color}" data-faction="${fId}">
-          <input type="radio" name="new-faction" value="${fId}" ${checked ? 'checked' : ''}>
+          <input type="${hotseat ? 'checkbox' : 'radio'}" name="new-faction" value="${fId}" ${checked ? 'checked' : ''}>
           <span class="fc-emoji">${f.emoji}</span>
           <span class="fc-name">${shortName}</span>
+          ${roleTag}
         </label>`;
     }).join('');
     const sizePillsHtml = sizeOrder.map(sId => {
@@ -2479,10 +2520,10 @@
 
     openModal('', `
       <div class="menu-hero" style="padding:0 0 2px;">
-        <div class="menu-hero-title" style="font-size:20px;">New Game</div>
+        <div class="menu-hero-title" style="font-size:20px;">${hotseat ? 'Hotseat Game' : 'New Game'}</div>
       </div>
       <div class="new-game-box">
-        <div class="field-label">Choose Faction</div>
+        <div class="field-label">${hotseat ? 'Choose Players (Tap to toggle Human / AI)' : 'Choose Faction'}</div>
         <div class="faction-grid" id="faction-picker">${factionCardsHtml}</div>
         <div class="field-label">Map Size</div>
         <div class="size-grid" id="size-picker">${sizePillsHtml}</div>
@@ -2495,16 +2536,23 @@
           <div class="diff-ticks"><span>Easy</span><span>Normal</span><span>Hard</span></div>
           <div class="diff-desc" id="diff-desc">${initDiff.desc}</div>
         </div>
-        <button class="act-btn primary" id="m-new-start">Start Game</button>
+        <button class="act-btn primary" id="m-new-start">${hotseat ? 'Start Hotseat' : 'Start Game'}</button>
       </div>
     `, `<button class="btn-sm sec" id="ng-back">Back</button>`, true);
 
     const picker = document.getElementById('faction-picker');
-    picker.querySelectorAll('input[name="new-faction"]').forEach(radio => {
-      radio.onchange = () => {
-        picker.querySelectorAll('.faction-card').forEach(card => {
-          card.classList.toggle('selected', card.dataset.faction === radio.value);
-        });
+    picker.querySelectorAll('input[name="new-faction"]').forEach(input => {
+      input.onchange = () => {
+        if (hotseat) {
+          const card = input.closest('.faction-card');
+          card.classList.toggle('selected', input.checked);
+          const roleEl = card.querySelector('.fc-role');
+          if (roleEl) roleEl.textContent = input.checked ? '👤 Human' : '🤖 AI';
+        } else {
+          picker.querySelectorAll('.faction-card').forEach(card => {
+            card.classList.toggle('selected', card.dataset.faction === input.value);
+          });
+        }
       };
     });
 
@@ -2528,16 +2576,25 @@
 
     document.getElementById('ng-back').onclick = showMenuModal;
     document.getElementById('m-new-start').onclick = () => {
-      const f = picker.querySelector('input[name="new-faction"]:checked')?.value || 'EMPIRE';
+      const selectedHumans = Array.from(picker.querySelectorAll('input[name="new-faction"]:checked')).map(el => el.value);
+      if (hotseat && selectedHumans.length < 1) {
+        showToast('Select at least 1 human faction');
+        return;
+      }
+      const humans = hotseat ? selectedHumans : [selectedHumans[0] || 'EMPIRE'];
+      const f = humans[0];
       const sId = sizePicker.querySelector('input[name="new-size"]:checked')?.value || 'M';
       const dId = diffOrder[Number(slider.value)] || 'normal';
-      gameState = MapGen.generate(f, Date.now(), dId, sId);
+      gameState = MapGen.generate(f, Date.now(), dId, sId, humans);
       StorageSystem.save(gameState, 'autosave');
       selectedUnitId = null; selectedTile = null; reachableCache = null;
-      const startTown = gameState.towns.find(t => t.owner === f);
-      if (startTown) centerCameraOn(startTown.x, startTown.y);
+      centerOnFaction(f);
       closeModal(); updateHUD(); render();
-      showToast(`${CONFIG.FACTIONS[f].emoji} ${CONFIG.DIFFICULTIES[dId].label} • ${sId} map`);
+      if (isHotseat(gameState)) {
+        showHotseatTurnModal(f);
+      } else {
+        showToast(`${CONFIG.FACTIONS[f].emoji} ${CONFIG.DIFFICULTIES[dId].label} • ${sId} map`);
+      }
     };
   }
 
@@ -2913,6 +2970,7 @@
         <div class="menu-hero-title">Emoji Warlords</div>
       </div>
       <button class="act-btn primary" id="m-new-game">New Game</button>
+      <button class="act-btn" id="m-hotseat">Hotseat Game</button>
       ${continueBtn}
       <button class="act-btn" id="m-visual">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
       <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>Save Slot 1</button>
@@ -2923,7 +2981,8 @@
       <button class="act-btn" id="m-editor" style="${devTestsUnlocked ? '' : 'display:none'}">Sprite Editor</button>
     `, '', true);
 
-    document.getElementById('m-new-game').onclick = showNewGameModal;
+    document.getElementById('m-new-game').onclick = () => showNewGameModal(false);
+    document.getElementById('m-hotseat').onclick = () => showNewGameModal(true);
     document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
     document.getElementById('m-visual').onclick = () => {
       pixelArtMode = !pixelArtMode;
@@ -3042,7 +3101,8 @@
 
   document.getElementById('btn-end').onclick = async () => {
     if (gameState.winner) return;
-    if (!gameState.factions[gameState.humanFaction].alive) {
+    const anyHumanAlive = getHumanFactions(gameState).some(id => gameState.factions[id].alive);
+    if (!anyHumanAlive) {
       runSpectatorTurns();
       return;
     }
@@ -3052,11 +3112,64 @@
     btnEnd.textContent = 'AI Turn...';
     selectedUnitId = null; reachableCache = null;
     updateHUD(); render();
-    for (const fId of ['EMPIRE', 'SYLVAN', 'UNDEAD']) {
+
+    if (isHotseat(gameState)) {
+      const startIdx = FACTION_ORDER.indexOf(gameState.humanFaction);
+      let nextHuman = null;
+      for (let step = 1; step <= FACTION_ORDER.length; step++) {
+        if (gameState !== runState) return;
+        const idx = (startIdx + step) % FACTION_ORDER.length;
+        if (idx === 0) gameState.turn++;
+        const fId = FACTION_ORDER[idx];
+        if (!gameState.factions[fId].alive) continue;
+        if (isHumanFaction(gameState, fId)) {
+          nextHuman = fId;
+          break;
+        }
+        showToast(`${CONFIG.FACTIONS[fId].emoji} ${CONFIG.FACTIONS[fId].name} turn`);
+        if (gameState.turn > 1) EconomySystem.processTurnStart(gameState, fId);
+        await AIController.runTurn(gameState, fId, 240, () => { updateHUD(); render(); });
+        if (gameState.winner) break;
+      }
+      if (gameState !== runState) return;
+      if (gameState.winner) {
+        pendingEliminations.length = 0;
+        btnEnd.disabled = false;
+        btnEnd.textContent = 'End Turn';
+        showVictoryModal();
+        updateHUD(); render();
+        return;
+      }
+      if (!nextHuman) {
+        const lastHuman = gameState.humanFaction;
+        pendingEliminations.length = 0;
+        btnEnd.disabled = true;
+        btnEnd.textContent = 'Eliminated';
+        updateHUD(); render();
+        showEliminatedModal(lastHuman, () => runSpectatorTurns());
+        return;
+      }
+      gameState.humanFaction = nextHuman;
+      gameState.activeFaction = nextHuman;
+      const turnRes = gameState.turn > 1 ? EconomySystem.processTurnStart(gameState, nextHuman) : null;
+      StorageSystem.save(gameState, 'autosave');
+      btnEnd.disabled = false;
+      btnEnd.textContent = 'End Turn';
+      const eliminated = pendingEliminations.splice(0);
+      showHotseatTurnModal(nextHuman, () => {
+        if (turnRes && turnRes.disbanded > 0) {
+          showToast(`⚠️ Upkeep unpaid! Disbanded ${turnRes.disbanded} unit${turnRes.disbanded > 1 ? 's' : ''}`);
+        }
+        if (eliminated.length > 0) showEliminatedModal(eliminated[0]);
+      });
+      return;
+    }
+
+    for (const fId of FACTION_ORDER) {
       if (gameState !== runState) return;
       if (fId === gameState.humanFaction || !gameState.factions[fId].alive) continue;
       showToast(`${CONFIG.FACTIONS[fId].emoji} ${CONFIG.FACTIONS[fId].name} turn`);
-      EconomySystem.processTurnStart(gameState, fId);
+      if (gameState.turn > 1) EconomySystem.processTurnStart(gameState, fId);
       await AIController.runTurn(gameState, fId, 240, () => { updateHUD(); render(); });
       if (gameState.winner) break;
     }
