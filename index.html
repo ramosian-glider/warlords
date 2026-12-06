@@ -1195,7 +1195,8 @@
         ['test_upkeep_and_bankruptcy', this.test_upkeep_and_bankruptcy],
         ['test_neutral_militia_no_respawn', this.test_neutral_militia_no_respawn],
         ['test_map_sizes', this.test_map_sizes],
-        ['test_turn_order_and_turn1_symmetry', this.test_turn_order_and_turn1_symmetry]
+        ['test_turn_order_and_turn1_symmetry', this.test_turn_order_and_turn1_symmetry],
+        ['test_hard_ai_tactical_strike', this.test_hard_ai_tactical_strike]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1405,6 +1406,16 @@
         }
         TestRunner.assert(s.turn === 2 && startUnits('SYLVAN') === 3, 'Turn increments to 2 on wraparound and SYLVAN produces on Turn 2');
       }
+    },
+    test_hard_ai_tactical_strike() {
+      const s = MapGen.generate('EMPIRE', 77, 'hard', 'S');
+      s.units = [];
+      s.towns = [{ id: 't_empty', name: 'Target', x: 6, y: 5, owner: 'SYLVAN', income: 25, prodUnit: null, nextProdUnit: null, turnsLeft: 0, unlockedUnits: [] }];
+      const attacker = createUnit('EMP_GUARD', 'EMPIRE', 5, 5);
+      const enemy = createUnit('UND_DEMON', 'UNDEAD', 4, 4); // Earlier in dy/dx scan order than (6,5)
+      s.units.push(attacker, enemy);
+      const best = AIController.findBestAdjacentTarget(s, 5, 5, 'EMPIRE', [attacker]);
+      TestRunner.assert(best && best.x === 6 && best.y === 5, 'Hard AI prioritizes empty enemy town (6,5) over adjacent Demon (4,4)');
     }
   };
 
