@@ -2427,7 +2427,14 @@
                   btnLabel = 'Continue';
                 }
                 showBattleModal(res.log, onAfterBattle, btnLabel);
-                if (res.survivingAttackers.length === 0) selectedUnitId = null;
+                if (res.survivingAttackers.length === 0) {
+                  selectedUnitId = null;
+                  selectedTile = getTile(gameState, tx, ty);
+                } else {
+                  const lead = res.survivingAttackers[0];
+                  selectedUnitId = lead.id;
+                  selectedTile = getTile(gameState, lead.x, lead.y);
+                }
                 reachableCache = null;
                 updateHUD(); render(); return;
               }
