@@ -1135,7 +1135,8 @@
         ['test_town_blueprints_and_queued_switch', this.test_town_blueprints_and_queued_switch],
         ['test_upkeep_and_bankruptcy', this.test_upkeep_and_bankruptcy],
         ['test_neutral_militia_no_respawn', this.test_neutral_militia_no_respawn],
-        ['test_map_sizes', this.test_map_sizes]
+        ['test_map_sizes', this.test_map_sizes],
+        ['test_turn_order_and_turn1_symmetry', this.test_turn_order_and_turn1_symmetry]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
