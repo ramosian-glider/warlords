@@ -170,7 +170,7 @@ const Hooks = {
 Executed sequentially for the two PC factions during their turn with a `240ms` step delay (`160ms` in spectator mode) and `200ms` unit glide animations so players can watch enemy movements and attacks. Economy and unit rules are **100% symmetric** for all factions; difficulty (`CONFIG.DIFFICULTIES`) tunes AI behavior only:
 * **Easy:** Garrisons all owned towns, expands slowly (`40%` hold chance on non-adjacent moves), bands up to `2` units, buys new production at a `45%` pace, upgrades at `> 700g`.
 * **Normal:** Garrisons its capital, expands steadily (`15%` hold chance), bands up to `3` units, buys new production at an `80%` pace, upgrades at `> 500g`.
-* **Hard:** No garrison holdback, bands up to `4` units, buys production immediately (`100%`), upgrades at `> 420g`, and never skips moves.
+* **Hard:** No garrison holdback, bands up to `4` units, buys production immediately (`100%`), upgrades at `> 420g`, never skips moves, and enables `aiTacticalStrike` (scans reachable tiles for same-turn town captures/attacks and prioritizes empty towns > capturable towns > wounded enemies).
 
 Turn steps:
 1. **Production & Upkeep Phase:** Pauses excess non-capital towns when net income `<= 2`. Otherwise, for idle towns (when net income `> 4`) or when sitting on excess gold (`> aiUpgradeGold`), unlocks or switches to the highest-tier affordable unit blueprint.
