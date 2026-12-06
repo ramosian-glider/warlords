@@ -2644,22 +2644,22 @@
     updateTutorialBanner();
   }
   Hooks.on('onTownCaptured', ({ state, newOwner }) => {
-    if (state === gameState && state.isTutorial && newOwner === 'EMPIRE') {
+    if (state === gameState && state.isTutorial && state.tutorialStep === 0 && newOwner === 'EMPIRE') {
       advanceTutorialTo(1);
     }
   });
   Hooks.on('onProductionBought', ({ state, town }) => {
-    if (state === gameState && state.isTutorial && town.owner === 'EMPIRE') {
+    if (state === gameState && state.isTutorial && state.tutorialStep === 1 && town.owner === 'EMPIRE') {
       advanceTutorialTo(2);
     }
   });
   Hooks.on('onTurnStart', ({ state, factionId }) => {
-    if (state === gameState && state.isTutorial && factionId === 'EMPIRE' && state.turn >= 2) {
+    if (state === gameState && state.isTutorial && state.tutorialStep === 2 && factionId === 'EMPIRE' && state.turn >= 2) {
       advanceTutorialTo(3);
     }
   });
   Hooks.on('onCombatRound', ({ striker, target }) => {
-    if (gameState && gameState.isTutorial && (striker.owner === 'EMPIRE' || target.owner === 'EMPIRE')) {
+    if (gameState && gameState.isTutorial && gameState.tutorialStep === 3 && (striker.owner === 'EMPIRE' || target.owner === 'EMPIRE')) {
       advanceTutorialTo(4);
     }
   });
