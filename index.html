@@ -2414,7 +2414,7 @@
               if (res) {
                 const eliminated = pendingEliminations.splice(0);
                 const capturedTown = (res.captured && !gameState.winner) ? getTownAt(gameState, tx, ty) : null;
-                const openTown = (capturedTown && capturedTown.owner === gameState.humanFaction)
+                const openTown = (capturedTown && capturedTown.owner === gameState.humanFaction && !(gameState.isTutorial && gameState.tutorialStep === 1))
                   ? () => showTownModal(capturedTown)
                   : null;
                 let onAfterBattle = openTown;
