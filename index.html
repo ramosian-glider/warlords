@@ -2252,6 +2252,10 @@
     const sub = document.getElementById('drawer-sub');
     const btnBand = document.getElementById('btn-band');
     const btnWait = document.getElementById('btn-wait');
+    const btnNext = document.getElementById('btn-next');
+    const movableCount = gameState.units.filter(u => u.owner === fId && u.mp > 0 && !u.waited).length;
+    btnNext.textContent = movableCount > 0 ? `⏭️ Next (${movableCount})` : '⏭️ Next';
+    btnNext.disabled = movableCount === 0;
 
     const selUnit = gameState.units.find(u => u.id === selectedUnitId);
     if (selUnit) {
