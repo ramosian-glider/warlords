@@ -1479,7 +1479,7 @@
     STEPS: [
       { title: 'Step 1 of 5 • Move & Capture', text: 'Tap your Royal Guard 💂, then long-press Millbrook 🏰 to move and capture it. (Tip: tap 🔗 Band first to move both units together!)' },
       { title: 'Step 2 of 5 • Build Units', text: 'Nice capture! Tap the 🏰 icon in the bottom bar to open Millbrook, then buy a unit blueprint.' },
-      { title: 'Step 3 of 5 • End Turn', text: 'Tap End Turn to refresh MP, collect gold, and spawn new units.' },
+      { title: 'Step 3 of 5 • End Turn', text: 'Tap End Turn to refresh MP, spawn units, and collect gold (towns earn +25g/turn minus unit upkeep).' },
       { title: 'Step 4 of 5 • Attack', text: 'Select your army and long-press the Undead Skeleton 💀 near Bonehold to attack!' },
       { title: 'Step 5 of 5 • Victory', text: 'Long-press Bonehold 🏰 (top-right) to capture it and win the tutorial!' }
     ],
@@ -1505,8 +1505,8 @@
       const scout = createUnit('EMP_SCOUT', 'EMPIRE', 2, 7);
       const skelFront = createUnit('UND_SKEL', 'UNDEAD', 6, 3);
       skelFront.hp = 6;
-      const skelKeep = createUnit('UND_SKEL', 'UNDEAD', 7, 2);
-      skelKeep.hp = 7;
+      const skelKeep1 = createUnit('UND_SKEL', 'UNDEAD', 7, 2);
+      const skelKeep2 = createUnit('UND_SKEL', 'UNDEAD', 7, 2);
       return {
         version: 1, turn: 1, activeFaction: 'EMPIRE', humanFaction: 'EMPIRE', humanFactions: ['EMPIRE'],
         difficulty: 'easy', mapSize: 'S', winner: null,
@@ -1518,7 +1518,7 @@
         },
         map: { width: w, height: h, tiles },
         towns,
-        units: [guard, scout, skelFront, skelKeep]
+        units: [guard, scout, skelFront, skelKeep1, skelKeep2]
       };
     }
   };
