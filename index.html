@@ -370,9 +370,9 @@
       { level: 4, xp: 110, atk: 3, def: 3, hp: 6, badge: '★' }
     ],
     DIFFICULTIES: {
-      easy:   { id: 'easy',   label: 'Easy',   emoji: '🌱', desc: 'Passive AI that garrisons towns and expands slowly',        aiMaxBand: 2, aiBuyChance: 0.45, aiUpgradeGold: 700, aiSkipChance: 0.40, aiGarrison: 'all' },
-      normal: { id: 'normal', label: 'Normal', emoji: '⚔️', desc: 'Balanced AI that defends its capital and expands steadily', aiMaxBand: 3, aiBuyChance: 0.80, aiUpgradeGold: 500, aiSkipChance: 0.15, aiGarrison: 'capital' },
-      hard:   { id: 'hard',   label: 'Hard',   emoji: '🔥', desc: 'Aggressive AI with full bands and relentless expansion',    aiMaxBand: 4, aiBuyChance: 1.0,  aiUpgradeGold: 420, aiSkipChance: 0,    aiGarrison: 'none' }
+      easy:   { id: 'easy',   label: 'Easy',   emoji: '🌱', desc: 'Passive AI that garrisons towns and expands slowly',        aiMaxBand: 2, aiBuyChance: 0.45, aiUpgradeGold: 700, aiSkipChance: 0.40, aiGarrison: 'all',     aiTacticalStrike: false },
+      normal: { id: 'normal', label: 'Normal', emoji: '⚔️', desc: 'Balanced AI that defends its capital and expands steadily', aiMaxBand: 3, aiBuyChance: 0.80, aiUpgradeGold: 500, aiSkipChance: 0.15, aiGarrison: 'capital', aiTacticalStrike: false },
+      hard:   { id: 'hard',   label: 'Hard',   emoji: '🔥', desc: 'Aggressive tactical AI with full bands and smart targeting', aiMaxBand: 4, aiBuyChance: 1.0,  aiUpgradeGold: 420, aiSkipChance: 0,    aiGarrison: 'none',    aiTacticalStrike: true }
     },
     MAP_SIZES: {
       S:  { id: 'S',  label: 'Small',       width: 16, height: 22, townMin: 12, townMax: 15, minTownDist: 4 },
@@ -1034,7 +1034,9 @@
         const group = MovementSystem.getMoveGroup(state, u);
         group.forEach(m => actedIds.add(m.id));
         if (MovementSystem.getGroupMp(group) <= 0) continue;
-        const adjTarget = this.findAdjacentTarget(state, u.x, u.y, factionId);
+        const adjTarget = diff.aiTacticalStrike
+          ? this.findBestAdjacentTarget(state, u.x, u.y, factionId, group)
+          : this.findAdjacentTarget(state, u.x, u.y, factionId);
         if (adjTarget) {
           CombatSystem.resolveCombat(state, group, adjTarget.x, adjTarget.y);
           if (onStep) onStep();
@@ -1053,9 +1055,34 @@
           }
         }
         if (diff.aiSkipChance > 0 && Math.random() < diff.aiSkipChance) continue;
+        const { reachable } = MovementSystem.getReachableTiles(state, group);
+        if (diff.aiTacticalStrike) {
+          const myPow = this.groupPower(group);
+          let bestMove = null, bestStrike = null, bestScore = -Infinity;
+          for (const tile of reachable.values()) {
+            if (tile.mpLeft < 1) continue;
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const nx = tile.x + dx, ny = tile.y + dy;
+                const sc = this.scoreAdjacentTarget(state, nx, ny, factionId, myPow);
+                if (sc > bestScore) { bestScore = sc; bestMove = tile; bestStrike = { x: nx, y: ny }; }
+              }
+            }
+          }
+          if (bestMove && bestStrike) {
+            MovementSystem.moveGroup(state, group, bestMove.x, bestMove.y);
+            if (onStep) onStep();
+            if (delayMs > 0) await pause();
+            CombatSystem.resolveCombat(state, group, bestStrike.x, bestStrike.y);
+            if (onStep) onStep();
+            if (delayMs > 0) await pause();
+            if (state.winner) return;
+            continue;
+          }
+        }
         const target = this.pickTarget(state, u.x, u.y, factionId);
         if (!target) continue;
-        const { reachable } = MovementSystem.getReachableTiles(state, group);
         let bestTile = null, bestDist = Math.hypot(target.x - u.x, target.y - u.y);
         for (const tile of reachable.values()) {
           const d = Math.hypot(target.x - tile.x, target.y - tile.y);
@@ -1065,7 +1092,9 @@
           MovementSystem.moveGroup(state, group, bestTile.x, bestTile.y);
           if (onStep) onStep();
           if (delayMs > 0) await pause();
-          const adjAfter = this.findAdjacentTarget(state, bestTile.x, bestTile.y, factionId);
+          const adjAfter = diff.aiTacticalStrike
+            ? this.findBestAdjacentTarget(state, bestTile.x, bestTile.y, factionId, group)
+            : this.findAdjacentTarget(state, bestTile.x, bestTile.y, factionId);
           if (adjAfter && MovementSystem.getGroupMp(group) >= 1) {
             CombatSystem.resolveCombat(state, group, adjAfter.x, adjAfter.y);
             if (onStep) onStep();
@@ -1074,6 +1103,36 @@
           }
         }
       }
+    },
+    groupPower(units) {
+      return units.reduce((sum, u) => {
+        const cfg = CONFIG.UNITS[u.type];
+        return sum + (cfg.atk + cfg.def) * (u.hp / cfg.maxHp);
+      }, 0);
+    },
+    scoreAdjacentTarget(state, nx, ny, factionId, myPow) {
+      const enemies = getUnitsAt(state, nx, ny).filter(u => u.owner !== factionId);
+      const town = getTownAt(state, nx, ny);
+      const isEnemyTown = town && town.owner !== factionId;
+      if (enemies.length === 0 && !isEnemyTown) return -Infinity;
+      if (isEnemyTown && enemies.length === 0) return 300;
+      const defPow = this.groupPower(enemies);
+      if (isEnemyTown) return (myPow >= defPow ? 220 : 120) - defPow * 2;
+      const totalHp = enemies.reduce((s, e) => s + e.hp, 0);
+      return 80 - totalHp * 2 + (myPow >= defPow ? 30 : 0);
+    },
+    findBestAdjacentTarget(state, x, y, factionId, group) {
+      const myPow = this.groupPower(group);
+      let best = null, bestScore = -Infinity;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx, ny = y + dy;
+          const sc = this.scoreAdjacentTarget(state, nx, ny, factionId, myPow);
+          if (sc > bestScore) { bestScore = sc; best = { x: nx, y: ny }; }
+        }
+      }
+      return best;
     },
     findAdjacentTarget(state, x, y, factionId) {
       for (let dy = -1; dy <= 1; dy++) {
@@ -1136,7 +1195,8 @@
         ['test_upkeep_and_bankruptcy', this.test_upkeep_and_bankruptcy],
         ['test_neutral_militia_no_respawn', this.test_neutral_militia_no_respawn],
         ['test_map_sizes', this.test_map_sizes],
-        ['test_turn_order_and_turn1_symmetry', this.test_turn_order_and_turn1_symmetry]
+        ['test_turn_order_and_turn1_symmetry', this.test_turn_order_and_turn1_symmetry],
+        ['test_hard_ai_tactical_strike', this.test_hard_ai_tactical_strike]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1346,6 +1406,16 @@
         }
         TestRunner.assert(s.turn === 2 && startUnits('SYLVAN') === 3, 'Turn increments to 2 on wraparound and SYLVAN produces on Turn 2');
       }
+    },
+    test_hard_ai_tactical_strike() {
+      const s = MapGen.generate('EMPIRE', 77, 'hard', 'S');
+      s.units = [];
+      s.towns = [{ id: 't_empty', name: 'Target', x: 6, y: 5, owner: 'SYLVAN', income: 25, prodUnit: null, nextProdUnit: null, turnsLeft: 0, unlockedUnits: [] }];
+      const attacker = createUnit('EMP_GUARD', 'EMPIRE', 5, 5);
+      const enemy = createUnit('UND_DEMON', 'UNDEAD', 4, 4); // Earlier in dy/dx scan order than (6,5)
+      s.units.push(attacker, enemy);
+      const best = AIController.findBestAdjacentTarget(s, 5, 5, 'EMPIRE', [attacker]);
+      TestRunner.assert(best && best.x === 6 && best.y === 5, 'Hard AI prioritizes empty enemy town (6,5) over adjacent Demon (4,4)');
     }
   };
 
