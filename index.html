@@ -1477,11 +1477,11 @@
 
   const TutorialScenario = {
     STEPS: [
-      { title: 'Step 1 of 5 • Move', text: 'Tap your Royal Guard 💂 at Crown Keep, then tap a highlighted tile to move toward Millbrook.' },
-      { title: 'Step 2 of 5 • Capture Towns', text: 'Move onto neutral Millbrook 🏰 in the center to capture it and boost your gold income (+25g/turn).' },
-      { title: 'Step 3 of 5 • Build Units', text: 'Tap Millbrook (or Crown Keep) to open it, then buy a unit blueprint to start recruiting.' },
-      { title: 'Step 4 of 5 • Attack', text: 'Tap End Turn when ready to refresh MP & spawn units, then attack the Undead Skeleton 💀 near Bonehold!' },
-      { title: 'Step 5 of 5 • Victory', text: 'Capture Bonehold 🏰 (top-right) to eliminate the Blight Legion and win the tutorial!' }
+      { title: 'Step 1 of 5 • Band & Capture', text: 'Tap Crown Keep, tap 🔗 Band below to group your units (or tap icons in the drawer to switch), then long-press Millbrook 🏰 to move & capture it.' },
+      { title: 'Step 2 of 5 • Build Units', text: 'Nice capture! Tap Millbrook (or the 🏰 icon in the bottom bar) to open it, then buy a unit blueprint to start recruiting.' },
+      { title: 'Step 3 of 5 • Terrain & End Turn', text: 'Tap any Woods or Mountain tile to inspect terrain costs, then tap End Turn to refresh MP and spawn new units.' },
+      { title: 'Step 4 of 5 • Attack', text: 'Select your army and long-press the Undead Skeleton 💀 near Bonehold to attack!' },
+      { title: 'Step 5 of 5 • Victory', text: 'Long-press Bonehold 🏰 (top-right) to capture it, eliminate the Blight Legion, and win!' }
     ],
     build() {
       const w = 10, h = 10;
@@ -2533,8 +2533,9 @@
     modalBackdrop.querySelector('.modal').classList.toggle('menu-mode', menuMode);
     document.getElementById('modal-close').style.visibility = gameState ? 'visible' : 'hidden';
     modalBackdrop.classList.add('open');
+    updateTutorialBanner();
   }
-  function closeModal() { modalBackdrop.classList.remove('open'); }
+  function closeModal() { modalBackdrop.classList.remove('open'); updateTutorialBanner(); }
   document.getElementById('modal-close').onclick = closeModal;
 
   function showTownModal(town) {
@@ -2619,7 +2620,8 @@
   const tutorialBannerEl = document.getElementById('tutorial-banner');
   function updateTutorialBanner() {
     if (!tutorialBannerEl) return;
-    if (!gameState || !gameState.isTutorial || gameState.tutorialDismissed || gameState.winner) {
+    const modalOpen = modalBackdrop && modalBackdrop.classList.contains('open');
+    if (!gameState || !gameState.isTutorial || gameState.tutorialDismissed || gameState.winner || modalOpen) {
       tutorialBannerEl.classList.remove('visible');
       return;
     }
@@ -2641,18 +2643,18 @@
     gameState.tutorialStep = stepIdx;
     updateTutorialBanner();
   }
-  Hooks.on('onUnitMoved', ({ state, group }) => {
-    if (state === gameState && state.isTutorial && group.some(u => u.owner === 'EMPIRE')) {
-      advanceTutorialTo(1);
-    }
-  });
   Hooks.on('onTownCaptured', ({ state, newOwner }) => {
     if (state === gameState && state.isTutorial && newOwner === 'EMPIRE') {
-      advanceTutorialTo(2);
+      advanceTutorialTo(1);
     }
   });
   Hooks.on('onProductionBought', ({ state, town }) => {
     if (state === gameState && state.isTutorial && town.owner === 'EMPIRE') {
+      advanceTutorialTo(2);
+    }
+  });
+  Hooks.on('onTurnStart', ({ state, factionId }) => {
+    if (state === gameState && state.isTutorial && factionId === 'EMPIRE' && state.turn >= 2) {
       advanceTutorialTo(3);
     }
   });
