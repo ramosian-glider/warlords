@@ -260,6 +260,23 @@
     display: flex; justify-content: space-between; padding-top: 6px;
     border-top: 1px solid var(--border); color: var(--muted); font-weight: 600;
   }
+  .tutorial-banner {
+    display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: min(92%, 440px); z-index: 15;
+    background: rgba(15, 23, 42, 0.94); border: 1.5px solid #fbbf24;
+    border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    color: var(--text); font-size: 13px; line-height: 1.4;
+    align-items: flex-start; gap: 10px;
+  }
+  .tutorial-banner.visible { display: flex; }
+  .tutorial-step-tag {
+    font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;
+    letter-spacing: 0.4px; margin-bottom: 2px;
+  }
+  .tutorial-close {
+    background: none; border: none; color: var(--muted); font-size: 15px;
+    cursor: pointer; padding: 0 2px; line-height: 1; flex-shrink: 0;
+  }
 </style>
 </head>
 <body>
@@ -275,6 +292,7 @@
 
   <main id="map-wrap">
     <canvas id="game-canvas"></canvas>
+    <div id="tutorial-banner" class="tutorial-banner"></div>
     <div id="toast"></div>
   </main>
 
@@ -729,6 +747,7 @@
         u.x = destX; u.y = destY; u.mp = Math.max(0, u.mp - info.cost);
       }
       if (typeof startAnimLoop === 'function') startAnimLoop();
+      Hooks.emit('onUnitMoved', { state, group, destX, destY });
       return true;
     },
     bandUnitsAt(state, x, y, owner) {
@@ -906,6 +925,7 @@
       } else {
         town.nextProdUnit = unitType;
       }
+      Hooks.emit('onProductionBought', { state, town, unitType });
       return true;
     },
     processTurnStart(state, factionId) {
@@ -1196,7 +1216,8 @@
         ['test_neutral_militia_no_respawn', this.test_neutral_militia_no_respawn],
         ['test_map_sizes', this.test_map_sizes],
         ['test_turn_order_and_turn1_symmetry', this.test_turn_order_and_turn1_symmetry],
-        ['test_hard_ai_tactical_strike', this.test_hard_ai_tactical_strike]
+        ['test_hard_ai_tactical_strike', this.test_hard_ai_tactical_strike],
+        ['test_tutorial_scenario', this.test_tutorial_scenario]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1416,6 +1437,12 @@
       s.units.push(attacker, enemy);
       const best = AIController.findBestAdjacentTarget(s, 5, 5, 'EMPIRE', [attacker]);
       TestRunner.assert(best && best.x === 6 && best.y === 5, 'Hard AI prioritizes empty enemy town (6,5) over adjacent Demon (4,4)');
+    },
+    test_tutorial_scenario() {
+      const s = TutorialScenario.build();
+      TestRunner.assert(s.isTutorial && s.tutorialStep === 0, 'Tutorial starts at step 0');
+      TestRunner.assert(s.map.width === 10 && s.map.height === 10 && s.towns.length === 3, 'Tutorial has 10x10 map and 3 towns');
+      TestRunner.assert(s.factions.EMPIRE.alive && s.factions.UNDEAD.alive && !s.factions.SYLVAN.alive, 'Tutorial is 1v1 Empire vs Undead');
     }
   };
 
@@ -1445,6 +1472,54 @@
     },
     beginFactionTurn(state, fId) {
       return state.turn > 1 ? EconomySystem.processTurnStart(state, fId) : null;
+    }
+  };
+
+  const TutorialScenario = {
+    STEPS: [
+      { title: 'Step 1 of 5 • Move', text: 'Tap your Royal Guard 💂 at Crown Keep, then tap a highlighted tile to move toward Millbrook.' },
+      { title: 'Step 2 of 5 • Capture Towns', text: 'Move onto neutral Millbrook 🏰 in the center to capture it and boost your gold income (+25g/turn).' },
+      { title: 'Step 3 of 5 • Build Units', text: 'Tap Millbrook (or Crown Keep) to open it, then buy a unit blueprint to start recruiting.' },
+      { title: 'Step 4 of 5 • Attack', text: 'Tap End Turn when ready to refresh MP & spawn units, then attack the Undead Skeleton 💀 near Bonehold!' },
+      { title: 'Step 5 of 5 • Victory', text: 'Capture Bonehold 🏰 (top-right) to eliminate the Blight Legion and win the tutorial!' }
+    ],
+    build() {
+      const w = 10, h = 10;
+      const tiles = [];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let terrain = 'PLAINS';
+          if ((x === 0 || x === 9) && (y <= 1 || y >= 8)) terrain = 'MOUNTAINS';
+          else if ((x === 2 && y === 3) || (x === 3 && y === 3) || (x === 7 && y === 6) || (x === 6 && y === 7)) terrain = 'WOODS';
+          else if (y <= 1 && x >= 6) terrain = 'SNOW';
+          tiles.push({ x, y, terrain, hasTown: false });
+        }
+      }
+      const towns = [
+        { id: 'tut_emp', name: 'Crown Keep', x: 2, y: 7, owner: 'EMPIRE', income: CONFIG.TOWN_INCOME, prodUnit: 'EMP_GUARD', nextProdUnit: null, turnsLeft: 1, unlockedUnits: ['EMP_GUARD'] },
+        { id: 'tut_neu', name: 'Millbrook', x: 5, y: 5, owner: null, income: CONFIG.TOWN_INCOME, prodUnit: null, nextProdUnit: null, turnsLeft: 0, unlockedUnits: [] },
+        { id: 'tut_und', name: 'Bonehold', x: 7, y: 2, owner: 'UNDEAD', income: CONFIG.TOWN_INCOME, prodUnit: null, nextProdUnit: null, turnsLeft: 0, unlockedUnits: [] }
+      ];
+      towns.forEach(t => { tiles[t.y * w + t.x].hasTown = true; });
+      const guard = createUnit('EMP_GUARD', 'EMPIRE', 2, 7);
+      const scout = createUnit('EMP_SCOUT', 'EMPIRE', 2, 7);
+      const skelFront = createUnit('UND_SKEL', 'UNDEAD', 6, 3);
+      skelFront.hp = 6;
+      const skelKeep = createUnit('UND_SKEL', 'UNDEAD', 7, 2);
+      skelKeep.hp = 7;
+      return {
+        version: 1, turn: 1, activeFaction: 'EMPIRE', humanFaction: 'EMPIRE', humanFactions: ['EMPIRE'],
+        difficulty: 'easy', mapSize: 'S', winner: null,
+        isTutorial: true, tutorialStep: 0, tutorialDismissed: false,
+        factions: {
+          EMPIRE: { gold: 160, alive: true },
+          SYLVAN: { gold: 0, alive: false },
+          UNDEAD: { gold: 0, alive: true }
+        },
+        map: { width: w, height: h, tiles },
+        towns,
+        units: [guard, scout, skelFront, skelKeep]
+      };
     }
   };
 
@@ -2154,6 +2229,7 @@
   });
 
   function updateHUD() {
+    updateTutorialBanner();
     if (!gameState) return;
     const fId = gameState.humanFaction, f = CONFIG.FACTIONS[fId];
     const badge = document.getElementById('faction-badge');
@@ -2538,6 +2614,52 @@
   const pendingEliminations = [];
   Hooks.on('onFactionEliminated', ({ factionId, state }) => {
     if (state === gameState) pendingEliminations.push(factionId);
+  });
+
+  const tutorialBannerEl = document.getElementById('tutorial-banner');
+  function updateTutorialBanner() {
+    if (!tutorialBannerEl) return;
+    if (!gameState || !gameState.isTutorial || gameState.tutorialDismissed || gameState.winner) {
+      tutorialBannerEl.classList.remove('visible');
+      return;
+    }
+    const step = TutorialScenario.STEPS[gameState.tutorialStep];
+    if (!step) { tutorialBannerEl.classList.remove('visible'); return; }
+    tutorialBannerEl.innerHTML = `
+      <div style="flex:1;min-width:0;">
+        <div class="tutorial-step-tag">${step.title}</div>
+        <div>${step.text}</div>
+      </div>
+      <button class="tutorial-close" id="tut-dismiss" aria-label="Hide hint">✕</button>
+    `;
+    tutorialBannerEl.classList.add('visible');
+    const dis = document.getElementById('tut-dismiss');
+    if (dis) dis.onclick = () => { gameState.tutorialDismissed = true; updateTutorialBanner(); };
+  }
+  function advanceTutorialTo(stepIdx) {
+    if (!gameState || !gameState.isTutorial || gameState.tutorialStep >= stepIdx) return;
+    gameState.tutorialStep = stepIdx;
+    updateTutorialBanner();
+  }
+  Hooks.on('onUnitMoved', ({ state, group }) => {
+    if (state === gameState && state.isTutorial && group.some(u => u.owner === 'EMPIRE')) {
+      advanceTutorialTo(1);
+    }
+  });
+  Hooks.on('onTownCaptured', ({ state, newOwner }) => {
+    if (state === gameState && state.isTutorial && newOwner === 'EMPIRE') {
+      advanceTutorialTo(2);
+    }
+  });
+  Hooks.on('onProductionBought', ({ state, town }) => {
+    if (state === gameState && state.isTutorial && town.owner === 'EMPIRE') {
+      advanceTutorialTo(3);
+    }
+  });
+  Hooks.on('onCombatRound', ({ striker, target }) => {
+    if (gameState && gameState.isTutorial && (striker.owner === 'EMPIRE' || target.owner === 'EMPIRE')) {
+      advanceTutorialTo(4);
+    }
   });
 
   const FACTION_ORDER = TurnSystem.FACTION_ORDER;
@@ -3089,6 +3211,7 @@
       </div>
       <button class="act-btn primary" id="m-new-game">New Game</button>
       <button class="act-btn" id="m-hotseat">Hotseat Game</button>
+      <button class="act-btn" id="m-tutorial">🎓 Tutorial</button>
       ${continueBtn}
       <button class="act-btn" id="m-visual">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
       <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>Save Slot 1</button>
@@ -3101,6 +3224,12 @@
 
     document.getElementById('m-new-game').onclick = () => showNewGameModal(false);
     document.getElementById('m-hotseat').onclick = () => showNewGameModal(true);
+    document.getElementById('m-tutorial').onclick = () => {
+      gameState = TutorialScenario.build();
+      selectedUnitId = null; selectedTile = null; reachableCache = null;
+      centerCameraOn(5, 5);
+      closeModal(); updateHUD(); render();
+    };
     document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
     document.getElementById('m-visual').onclick = () => {
       pixelArtMode = !pixelArtMode;
