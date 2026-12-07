@@ -3314,7 +3314,9 @@
     const sel = gameState.units.find(u => u.id === selectedUnitId);
     if (!sel) return;
     MovementSystem.getMoveGroup(gameState, sel).forEach(u => { u.waited = true; });
-    document.getElementById('btn-next').click();
+    updateHUD();
+    const btnNext = document.getElementById('btn-next');
+    if (!btnNext.disabled) btnNext.click();
   };
 
   document.getElementById('btn-next').onclick = () => {
