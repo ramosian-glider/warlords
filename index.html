@@ -2270,7 +2270,7 @@
       const coLocated = getUnitsAt(gameState, selUnit.x, selUnit.y).filter(u => u.owner === fId);
       btnBand.disabled = coLocated.length < 2 && !selUnit.bandId;
       btnBand.textContent = selUnit.bandId ? '🔓 Disband' : '🔗 Band';
-      btnWait.disabled = false;
+      btnWait.disabled = group.every(u => u.waited || u.mp <= 0);
     } else if (selectedTile) {
       const unitsHere = getUnitsAt(gameState, selectedTile.x, selectedTile.y).filter(u => u.type !== 'NEU_MILITIA' || u.revealed);
       const town = getTownAt(gameState, selectedTile.x, selectedTile.y);
