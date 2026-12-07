@@ -2016,6 +2016,22 @@
   window.addEventListener('pageshow', refreshSpritesOnResume);
   canvas.addEventListener('contextrestored', refreshSpritesOnResume);
 
+  function getRenderMetrics() {
+    return {
+      ts: pixelArtMode ? Math.max(12, Math.round(CONFIG.TILE_SIZE * camera.zoom)) : (CONFIG.TILE_SIZE * camera.zoom),
+      camX: pixelArtMode ? Math.round(camera.x) : camera.x,
+      camY: pixelArtMode ? Math.round(camera.y) : camera.y
+    };
+  }
+  function screenToTile(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const { ts, camX, camY } = getRenderMetrics();
+    return {
+      tx: Math.floor((clientX - rect.left - camX) / ts),
+      ty: Math.floor((clientY - rect.top - camY) / ts)
+    };
+  }
+
   function render() {
     const rect = mapWrap.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -2029,9 +2045,7 @@
     ctx.imageSmoothingEnabled = !pixelArtMode;
     ctx.clearRect(0, 0, rect.width, rect.height);
     if (!gameState) return;
-    const ts = pixelArtMode ? Math.max(12, Math.round(CONFIG.TILE_SIZE * camera.zoom)) : (CONFIG.TILE_SIZE * camera.zoom);
-    const camX = pixelArtMode ? Math.round(camera.x) : camera.x;
-    const camY = pixelArtMode ? Math.round(camera.y) : camera.y;
+    const { ts, camX, camY } = getRenderMetrics();
     const mapW = gameState.map.width * ts;
     const mapH = gameState.map.height * ts;
 
@@ -2390,10 +2404,7 @@
       longPressTimer = setTimeout(() => {
         if (!moved && pointers.size === 1) {
           longPressed = true;
-          const rect = canvas.getBoundingClientRect();
-          const ts = CONFIG.TILE_SIZE * camera.zoom;
-          const tx = Math.floor((e.clientX - rect.left - camera.x) / ts);
-          const ty = Math.floor((e.clientY - rect.top - camera.y) / ts);
+          const { tx, ty } = screenToTile(e.clientX, e.clientY);
           const selUnit = gameState.units.find(u => u.id === selectedUnitId);
           if (!selUnit || selUnit.owner !== gameState.humanFaction) return;
           const group = MovementSystem.getMoveGroup(gameState, selUnit);
@@ -2504,12 +2515,8 @@
       const pt = [...pointers.values()][0];
       dragStart = { x: pt.x, y: pt.y, camX: camera.x, camY: camera.y };
     } else if (pointers.size === 0 && !moved && !longPressed) {
-      const rect = canvas.getBoundingClientRect();
-      const ts = CONFIG.TILE_SIZE * camera.zoom;
-      handleTileTap(
-        Math.floor((e.clientX - rect.left - camera.x) / ts),
-        Math.floor((e.clientY - rect.top - camera.y) / ts)
-      );
+      const { tx, ty } = screenToTile(e.clientX, e.clientY);
+      handleTileTap(tx, ty);
     }
   });
 
