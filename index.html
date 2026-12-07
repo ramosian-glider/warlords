@@ -2416,6 +2416,7 @@
               pendingEliminations.length = 0;
               const res = CombatSystem.resolveCombat(gameState, group, tx, ty);
               if (res) {
+                group.forEach(u => animatingUnits.delete(u.id));
                 const eliminated = pendingEliminations.splice(0);
                 const capturedTown = (res.captured && !gameState.winner) ? getTownAt(gameState, tx, ty) : null;
                 const openTown = (capturedTown && capturedTown.owner === gameState.humanFaction && !(gameState.isTutorial && gameState.tutorialStep === 1))
