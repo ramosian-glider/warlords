@@ -290,9 +290,10 @@
     display: none; position: absolute; top: 50px; right: 10px; z-index: 12;
     background: rgba(15, 23, 42, 0.92); border: 1.5px solid var(--border);
     border-radius: 10px; padding: 4px; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
-    touch-action: none;
+    touch-action: none; transition: opacity 150ms ease;
   }
   .minimap-wrap.open { display: block; }
+  .minimap-wrap.panning { opacity: 0.5; }
   #minimap-canvas { display: block; border-radius: 6px; image-rendering: pixelated; cursor: pointer; }
 </style>
 </head>
@@ -2241,11 +2242,21 @@
       g.fillRect(u.x * scale + 1, u.y * scale + 1, Math.max(2, scale - 1), Math.max(2, scale - 1));
     }
     for (const t of gameState.towns) {
-      const col = t.owner ? CONFIG.FACTIONS[t.owner].color : '#e2e8f0';
-      g.fillStyle = '#0f172a';
-      g.fillRect(t.x * scale - 1, t.y * scale - 1, scale + 2, scale + 2);
-      g.fillStyle = col;
-      g.fillRect(t.x * scale, t.y * scale, scale, scale);
+      if (t.owner) {
+        const col = CONFIG.FACTIONS[t.owner].color;
+        const pad = 2;
+        g.fillStyle = '#0f172a';
+        g.fillRect(t.x * scale - pad, t.y * scale - pad, scale + pad * 2, scale + pad * 2);
+        g.fillStyle = col;
+        g.fillRect(t.x * scale - (pad - 1), t.y * scale - (pad - 1), scale + (pad - 1) * 2, scale + (pad - 1) * 2);
+        g.fillStyle = 'rgba(255,255,255,0.85)';
+        g.fillRect(t.x * scale + Math.floor(scale / 2), t.y * scale + Math.floor(scale / 2), 1, 1);
+      } else {
+        g.fillStyle = '#0f172a';
+        g.fillRect(t.x * scale - 1, t.y * scale - 1, scale + 2, scale + 2);
+        g.fillStyle = '#94a3b8';
+        g.fillRect(t.x * scale, t.y * scale, scale, scale);
+      }
     }
     const rect = mapWrap.getBoundingClientRect();
     const { ts, camX, camY } = getRenderMetrics();
@@ -2588,9 +2599,13 @@
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1 && dragStart) {
       const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
-      if (Math.hypot(dx, dy) > 6) { moved = true; clearTimeout(longPressTimer); }
+      if (Math.hypot(dx, dy) > 6) {
+        moved = true; clearTimeout(longPressTimer);
+        if (minimapWrap) minimapWrap.classList.add('panning');
+      }
       camera.x = dragStart.camX + dx; camera.y = dragStart.camY + dy; render();
     } else if (pointers.size === 2) {
+      if (minimapWrap) minimapWrap.classList.add('panning');
       const rect = canvas.getBoundingClientRect();
       const pts = [...pointers.values()];
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -2615,6 +2630,7 @@
   canvas.addEventListener('pointerup', (e) => {
     clearTimeout(longPressTimer);
     pointers.delete(e.pointerId);
+    if (pointers.size === 0 && minimapWrap) minimapWrap.classList.remove('panning');
     if (pointers.size < 2) { lastDist = null; lastMid = null; }
     if (pointers.size === 1) {
       const pt = [...pointers.values()][0];
@@ -2628,6 +2644,7 @@
   canvas.addEventListener('pointercancel', (e) => {
     clearTimeout(longPressTimer);
     pointers.delete(e.pointerId);
+    if (pointers.size === 0 && minimapWrap) minimapWrap.classList.remove('panning');
     if (pointers.size < 2) { lastDist = null; lastMid = null; }
   });
 
