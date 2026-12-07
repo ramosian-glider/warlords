@@ -290,9 +290,10 @@
     display: none; position: absolute; top: 50px; right: 10px; z-index: 12;
     background: rgba(15, 23, 42, 0.92); border: 1.5px solid var(--border);
     border-radius: 10px; padding: 4px; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
-    touch-action: none;
+    touch-action: none; transition: opacity 150ms ease;
   }
   .minimap-wrap.open { display: block; }
+  .minimap-wrap.panning { opacity: 0.5; }
   #minimap-canvas { display: block; border-radius: 6px; image-rendering: pixelated; cursor: pointer; }
 </style>
 </head>
@@ -2598,9 +2599,13 @@
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1 && dragStart) {
       const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
-      if (Math.hypot(dx, dy) > 6) { moved = true; clearTimeout(longPressTimer); }
+      if (Math.hypot(dx, dy) > 6) {
+        moved = true; clearTimeout(longPressTimer);
+        if (minimapWrap) minimapWrap.classList.add('panning');
+      }
       camera.x = dragStart.camX + dx; camera.y = dragStart.camY + dy; render();
     } else if (pointers.size === 2) {
+      if (minimapWrap) minimapWrap.classList.add('panning');
       const rect = canvas.getBoundingClientRect();
       const pts = [...pointers.values()];
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -2625,6 +2630,7 @@
   canvas.addEventListener('pointerup', (e) => {
     clearTimeout(longPressTimer);
     pointers.delete(e.pointerId);
+    if (pointers.size === 0 && minimapWrap) minimapWrap.classList.remove('panning');
     if (pointers.size < 2) { lastDist = null; lastMid = null; }
     if (pointers.size === 1) {
       const pt = [...pointers.values()][0];
@@ -2638,6 +2644,7 @@
   canvas.addEventListener('pointercancel', (e) => {
     clearTimeout(longPressTimer);
     pointers.delete(e.pointerId);
+    if (pointers.size === 0 && minimapWrap) minimapWrap.classList.remove('panning');
     if (pointers.size < 2) { lastDist = null; lastMid = null; }
   });
 
