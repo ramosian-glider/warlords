@@ -3373,7 +3373,7 @@
     const btnEnd = document.getElementById('btn-end');
     btnEnd.disabled = true;
     btnEnd.textContent = 'AI Turn...';
-    selectedUnitId = null; reachableCache = null;
+    selectedUnitId = null; selectedTile = null; reachableCache = null;
     updateHUD(); render();
 
     let nextHuman = null;
