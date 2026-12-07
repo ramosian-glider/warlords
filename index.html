@@ -2241,11 +2241,21 @@
       g.fillRect(u.x * scale + 1, u.y * scale + 1, Math.max(2, scale - 1), Math.max(2, scale - 1));
     }
     for (const t of gameState.towns) {
-      const col = t.owner ? CONFIG.FACTIONS[t.owner].color : '#e2e8f0';
-      g.fillStyle = '#0f172a';
-      g.fillRect(t.x * scale - 1, t.y * scale - 1, scale + 2, scale + 2);
-      g.fillStyle = col;
-      g.fillRect(t.x * scale, t.y * scale, scale, scale);
+      if (t.owner) {
+        const col = CONFIG.FACTIONS[t.owner].color;
+        const pad = 2;
+        g.fillStyle = '#0f172a';
+        g.fillRect(t.x * scale - pad, t.y * scale - pad, scale + pad * 2, scale + pad * 2);
+        g.fillStyle = col;
+        g.fillRect(t.x * scale - (pad - 1), t.y * scale - (pad - 1), scale + (pad - 1) * 2, scale + (pad - 1) * 2);
+        g.fillStyle = 'rgba(255,255,255,0.85)';
+        g.fillRect(t.x * scale + Math.floor(scale / 2), t.y * scale + Math.floor(scale / 2), 1, 1);
+      } else {
+        g.fillStyle = '#0f172a';
+        g.fillRect(t.x * scale - 1, t.y * scale - 1, scale + 2, scale + 2);
+        g.fillStyle = '#94a3b8';
+        g.fillRect(t.x * scale, t.y * scale, scale, scale);
+      }
     }
     const rect = mapWrap.getBoundingClientRect();
     const { ts, camX, camY } = getRenderMetrics();
