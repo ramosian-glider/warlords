@@ -744,7 +744,7 @@
         if (typeof animatingUnits !== 'undefined') {
           animatingUnits.set(u.id, { fromX: u.x, fromY: u.y, toX: destX, toY: destY, start: now, duration: 200 });
         }
-        u.x = destX; u.y = destY; u.mp = Math.max(0, u.mp - info.cost);
+        u.x = destX; u.y = destY; u.mp = Math.max(0, u.mp - info.cost); u.waited = false;
       }
       if (typeof startAnimLoop === 'function') startAnimLoop();
       Hooks.emit('onUnitMoved', { state, group, destX, destY });
@@ -2252,6 +2252,10 @@
     const sub = document.getElementById('drawer-sub');
     const btnBand = document.getElementById('btn-band');
     const btnWait = document.getElementById('btn-wait');
+    const btnNext = document.getElementById('btn-next');
+    const movableCount = gameState.units.filter(u => u.owner === fId && u.mp > 0 && !u.waited).length;
+    btnNext.textContent = movableCount > 0 ? `⏭️ Next (${movableCount})` : '⏭️ Next';
+    btnNext.disabled = movableCount === 0;
 
     const selUnit = gameState.units.find(u => u.id === selectedUnitId);
     if (selUnit) {
@@ -2266,7 +2270,7 @@
       const coLocated = getUnitsAt(gameState, selUnit.x, selUnit.y).filter(u => u.owner === fId);
       btnBand.disabled = coLocated.length < 2 && !selUnit.bandId;
       btnBand.textContent = selUnit.bandId ? '🔓 Disband' : '🔗 Band';
-      btnWait.disabled = false;
+      btnWait.disabled = group.every(u => u.waited || u.mp <= 0);
     } else if (selectedTile) {
       const unitsHere = getUnitsAt(gameState, selectedTile.x, selectedTile.y).filter(u => u.type !== 'NEU_MILITIA' || u.revealed);
       const town = getTownAt(gameState, selectedTile.x, selectedTile.y);
@@ -2412,6 +2416,7 @@
               pendingEliminations.length = 0;
               const res = CombatSystem.resolveCombat(gameState, group, tx, ty);
               if (res) {
+                group.forEach(u => animatingUnits.delete(u.id));
                 const eliminated = pendingEliminations.splice(0);
                 const capturedTown = (res.captured && !gameState.winner) ? getTownAt(gameState, tx, ty) : null;
                 const openTown = (capturedTown && capturedTown.owner === gameState.humanFaction && !(gameState.isTutorial && gameState.tutorialStep === 1))
@@ -3310,7 +3315,9 @@
     const sel = gameState.units.find(u => u.id === selectedUnitId);
     if (!sel) return;
     MovementSystem.getMoveGroup(gameState, sel).forEach(u => { u.waited = true; });
-    document.getElementById('btn-next').click();
+    updateHUD();
+    const btnNext = document.getElementById('btn-next');
+    if (!btnNext.disabled) btnNext.click();
   };
 
   document.getElementById('btn-next').onclick = () => {
@@ -3366,7 +3373,7 @@
     const btnEnd = document.getElementById('btn-end');
     btnEnd.disabled = true;
     btnEnd.textContent = 'AI Turn...';
-    selectedUnitId = null; reachableCache = null;
+    selectedUnitId = null; selectedTile = null; reachableCache = null;
     updateHUD(); render();
 
     let nextHuman = null;
