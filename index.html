@@ -744,7 +744,7 @@
         if (typeof animatingUnits !== 'undefined') {
           animatingUnits.set(u.id, { fromX: u.x, fromY: u.y, toX: destX, toY: destY, start: now, duration: 200 });
         }
-        u.x = destX; u.y = destY; u.mp = Math.max(0, u.mp - info.cost);
+        u.x = destX; u.y = destY; u.mp = Math.max(0, u.mp - info.cost); u.waited = false;
       }
       if (typeof startAnimLoop === 'function') startAnimLoop();
       Hooks.emit('onUnitMoved', { state, group, destX, destY });
