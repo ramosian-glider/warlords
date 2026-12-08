@@ -2858,13 +2858,13 @@
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, t0);
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1600, t0);
-      filter.frequency.exponentialRampToValueAtTime(380, t0 + 0.32);
+      filter.frequency.setValueAtTime(1400, t0);
+      filter.frequency.exponentialRampToValueAtTime(320, t0 + 0.62);
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(0.055, t0 + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.36);
+      gain.gain.linearRampToValueAtTime(0.055, t0 + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.72);
       osc.connect(filter); filter.connect(gain); gain.connect(ac.destination);
-      osc.start(t0); osc.stop(t0 + 0.38);
+      osc.start(t0); osc.stop(t0 + 0.75);
     };
 
     const playFlute = (ac, freq, t0) => {
@@ -2873,10 +2873,10 @@
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t0);
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(0.045, t0 + 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.52);
+      gain.gain.linearRampToValueAtTime(0.045, t0 + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15);
       osc.connect(gain); gain.connect(ac.destination);
-      osc.start(t0); osc.stop(t0 + 0.55);
+      osc.start(t0); osc.stop(t0 + 1.2);
     };
 
     const playDrone = (ac, freq, t0) => {
@@ -2886,12 +2886,12 @@
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, t0);
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(300, t0);
+      filter.frequency.setValueAtTime(280, t0);
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(0.06, t0 + 0.15);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.15);
+      gain.gain.linearRampToValueAtTime(0.06, t0 + 0.30);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.4);
       osc.connect(filter); filter.connect(gain); gain.connect(ac.destination);
-      osc.start(t0); osc.stop(t0 + 2.2);
+      osc.start(t0); osc.stop(t0 + 3.45);
     };
 
     const tick = () => {
@@ -2912,7 +2912,7 @@
     const start = () => {
       if (!enabled || timer) return;
       getCtx();
-      timer = setInterval(tick, 275); // ~109 BPM eighth-notes
+      timer = setInterval(tick, 420); // ~71 BPM eighth-notes
     };
     const stop = () => {
       if (timer) { clearInterval(timer); timer = null; }
