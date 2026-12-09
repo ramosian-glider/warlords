@@ -2894,6 +2894,22 @@
       osc.start(t0); osc.stop(t0 + 3.45);
     };
 
+    const playHarpSquare = (ac, freq, t0) => {
+      const osc = ac.createOscillator();
+      const filter = ac.createBiquadFilter();
+      const gain = ac.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t0);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(950, t0);
+      filter.frequency.exponentialRampToValueAtTime(260, t0 + 1.05);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(0.024, t0 + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15);
+      osc.connect(filter); filter.connect(gain); gain.connect(ac.destination);
+      osc.start(t0); osc.stop(t0 + 1.2);
+    };
+
     const tick = () => {
       if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
       const ac = getCtx();
@@ -2903,6 +2919,7 @@
       const beat = step % 8;
       const chord = CHORDS[bar];
       if (beat === 0) playDrone(ac, chord.bass, t0);
+      if (beat % 2 === 0) playHarpSquare(ac, chord.arp[beat], t0);
       pluckLute(ac, chord.arp[beat], t0);
       const mel = MELODY[step % MELODY.length];
       if (mel) playFlute(ac, mel, t0);
