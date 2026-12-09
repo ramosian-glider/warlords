@@ -2805,6 +2805,156 @@
     }
   });
 
+  const MusicEngine = (() => {
+    let ctx = null;
+    let timer = null;
+    let step = 0;
+    let enabled = (() => {
+      try { return localStorage.getItem('emoji_warlords_music') !== '0'; } catch (e) { return true; }
+    })();
+
+    // D Dorian frequencies (Hz)
+    const N = {
+      D2: 73.42, F2: 87.31, G2: 98.00, A2: 110.00, C3: 130.81,
+      D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94, C4: 261.63,
+      D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33
+    };
+    // 8-bar D Dorian chord progression (each bar = 8 eighth-notes, 64 steps total)
+    const CHORDS = [
+      { bass: N.D2, arp: [N.D3, N.A3, N.D4, N.F4, N.A3, N.D4, N.F4, N.A3] }, // Dm
+      { bass: N.C3, arp: [N.C3, N.G3, N.C4, N.E4, N.G3, N.C4, N.E4, N.G3] }, // C
+      { bass: N.G2, arp: [N.G3, N.B3, N.D4, N.G4, N.B3, N.D4, N.G4, N.B3] }, // G (Dorian VI)
+      { bass: N.D2, arp: [N.D3, N.A3, N.D4, N.F4, N.A3, N.D4, N.A3, N.F3] }, // Dm
+      { bass: N.F2, arp: [N.F3, N.A3, N.C4, N.F4, N.A3, N.C4, N.F4, N.A3] }, // F
+      { bass: N.C3, arp: [N.C3, N.G3, N.C4, N.E4, N.G3, N.C4, N.E4, N.G3] }, // C
+      { bass: N.A2, arp: [N.A3, N.C4, N.E4, N.A4, N.C4, N.E4, N.G4, N.E4] }, // Am
+      { bass: N.D2, arp: [N.D3, N.A3, N.D4, N.F4, N.E4, N.D4, N.A3, N.D3] }  // Dm cadence
+    ];
+    // Lyrical medieval recorder/flute melody (64 eighth-note steps, null = rest/hold)
+    const MELODY = [
+      N.D4, null, N.F4, null, N.A4, null, N.G4, N.F4,
+      N.E4, null, N.G4, null, N.C5, null, N.G4, null,
+      N.B4, null, N.A4, N.G4, N.D4, null, null, null,
+      N.F4, null, N.E4, N.D4, N.D4, null, null, null,
+      N.A4, null, N.C5, null, N.A4, null, N.G4, N.F4,
+      N.G4, null, N.E4, null, N.C4, null, N.E4, N.G4,
+      N.A4, null, N.G4, N.E4, N.E4, null, N.C4, N.E4,
+      N.D4, null, null, null, null, null, null, null
+    ];
+
+    const getCtx = () => {
+      if (typeof window === 'undefined') return null;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    };
+
+    const pluckLute = (ac, freq, t0) => {
+      const osc = ac.createOscillator();
+      const filter = ac.createBiquadFilter();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t0);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1400, t0);
+      filter.frequency.exponentialRampToValueAtTime(320, t0 + 0.62);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(0.055, t0 + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.72);
+      osc.connect(filter); filter.connect(gain); gain.connect(ac.destination);
+      osc.start(t0); osc.stop(t0 + 0.75);
+    };
+
+    const playFlute = (ac, freq, t0) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(0.045, t0 + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(t0); osc.stop(t0 + 1.2);
+    };
+
+    const playDrone = (ac, freq, t0) => {
+      const osc = ac.createOscillator();
+      const filter = ac.createBiquadFilter();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t0);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(280, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(0.06, t0 + 0.30);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.4);
+      osc.connect(filter); filter.connect(gain); gain.connect(ac.destination);
+      osc.start(t0); osc.stop(t0 + 3.45);
+    };
+
+    const playHarpSquare = (ac, freq, t0) => {
+      const osc = ac.createOscillator();
+      const filter = ac.createBiquadFilter();
+      const gain = ac.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t0);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(950, t0);
+      filter.frequency.exponentialRampToValueAtTime(260, t0 + 1.05);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(0.024, t0 + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15);
+      osc.connect(filter); filter.connect(gain); gain.connect(ac.destination);
+      osc.start(t0); osc.stop(t0 + 1.2);
+    };
+
+    const tick = () => {
+      if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
+      const ac = getCtx();
+      if (!ac || ac.state !== 'running') return;
+      const t0 = ac.currentTime + 0.02;
+      const bar = Math.floor(step / 8) % CHORDS.length;
+      const beat = step % 8;
+      const chord = CHORDS[bar];
+      if (beat === 0) playDrone(ac, chord.bass, t0);
+      if (beat % 2 === 0) playHarpSquare(ac, chord.arp[beat], t0);
+      pluckLute(ac, chord.arp[beat], t0);
+      const mel = MELODY[step % MELODY.length];
+      if (mel) playFlute(ac, mel, t0);
+      step = (step + 1) % 64;
+    };
+
+    const start = () => {
+      if (!enabled || timer) return;
+      getCtx();
+      timer = setInterval(tick, 420); // ~71 BPM eighth-notes
+    };
+    const stop = () => {
+      if (timer) { clearInterval(timer); timer = null; }
+    };
+
+    if (typeof window !== 'undefined') {
+      const unlock = () => { if (enabled) start(); };
+      window.addEventListener('pointerdown', unlock, { once: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stop();
+        else if (enabled) start();
+      });
+    }
+
+    return {
+      isEnabled: () => enabled,
+      toggle: () => {
+        enabled = !enabled;
+        try { localStorage.setItem('emoji_warlords_music', enabled ? '1' : '0'); } catch (e) {}
+        if (enabled) start(); else stop();
+        return enabled;
+      }
+    };
+  })();
+
   const FACTION_ORDER = TurnSystem.FACTION_ORDER;
   const getHumanFactions = (state) => TurnSystem.getHumanFactions(state);
   const isHumanFaction = (state, fId) => TurnSystem.isHumanFaction(state, fId);
@@ -3357,6 +3507,7 @@
       <button class="act-btn" id="m-tutorial">🎓 Tutorial</button>
       ${continueBtn}
       <button class="act-btn" id="m-visual">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
+      <button class="act-btn" id="m-sfx">Music: ${MusicEngine.isEnabled() ? 'On' : 'Off'}</button>
       <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>Save Slot 1</button>
       <button class="act-btn" id="m-load">Load Slot 1</button>
       <button class="act-btn" id="m-tests" style="${devTestsUnlocked ? '' : 'display:none'}">Run Unit Tests</button>
@@ -3380,6 +3531,11 @@
       document.getElementById('m-visual').textContent = `Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}`;
       render();
       showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
+    };
+    document.getElementById('m-sfx').onclick = () => {
+      const on = MusicEngine.toggle();
+      document.getElementById('m-sfx').textContent = `Music: ${on ? 'On' : 'Off'}`;
+      showToast(on ? 'Music enabled' : 'Music muted');
     };
     const contEl = document.getElementById('m-continue');
     if (contEl) {
