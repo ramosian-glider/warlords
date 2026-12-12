@@ -2832,7 +2832,7 @@
     const TOTAL_BARS = FORM.reduce((a, s) => a + s.bars, 0);
     const TOTAL_STEPS = TOTAL_BARS * BAR;
 
-    let ac = null, bus = null, dryBus = null, wet = null, nb = null, dr = null;
+    let ac = null, master = null, bus = null, dryBus = null, wet = null, nb = null, dr = null;
     let ev = new Map(), barMeta = [], KS = {};
     let timer = null, silenceTimer = null, step = 0, pass = 0, nt = 0;
     let active = false;
@@ -2953,7 +2953,7 @@
       if (!AC) return false;
       ac = new AC();
       const comp = ac.createDynamicsCompressor();
-      const master = ac.createGain();
+      master = ac.createGain();
       master.gain.value = 0.72;
       comp.connect(master); master.connect(ac.destination);
       bus = ac.createGain(); bus.connect(comp);
@@ -3122,6 +3122,11 @@
       if (!init()) return;
       if (ac.state === 'suspended') ac.resume().catch(() => {});
       stop();
+      if (master) {
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setValueAtTime(1e-4, ac.currentTime);
+        master.gain.linearRampToValueAtTime(0.72, ac.currentTime + 0.035);
+      }
       step = 0;
       nt = ac.currentTime + 0.08;
       build(pass);
@@ -3158,8 +3163,22 @@
 
     if (typeof window !== 'undefined') {
       const pauseBg = () => {
-        stop();
-        if (ac && ac.state === 'running') ac.suspend().catch(() => {});
+        if (timer) { clearInterval(timer); timer = null; }
+        if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+        if (ac && master && ac.state === 'running') {
+          const now = ac.currentTime;
+          master.gain.cancelScheduledValues(now);
+          master.gain.setValueAtTime(Math.max(1e-4, master.gain.value), now);
+          master.gain.linearRampToValueAtTime(1e-4, now + 0.025);
+          setTimeout(() => {
+            if (document.hidden || !active || !enabled) {
+              droneStop();
+              if (ac && ac.state === 'running') ac.suspend().catch(() => {});
+            }
+          }, 30);
+        } else {
+          stop();
+        }
       };
       const unlock = () => {
         if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
