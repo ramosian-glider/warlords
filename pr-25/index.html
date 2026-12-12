@@ -3228,6 +3228,7 @@
       setActive: (on, forceDelay = false) => {
         active = !!on;
         if (active && enabled) {
+          if (init() && ac.state === 'suspended') ac.resume().catch(() => {});
           if (forceDelay) {
             justEnabled = false;
             stop();
