@@ -3129,20 +3129,8 @@
       droneStop();
     };
 
-    const startPass = () => {
-      if (!enabled || !active || (typeof document !== 'undefined' && document.hidden)) return;
-      if (!init()) return;
-      if (ac.state === 'suspended') ac.resume().catch(() => {});
-      stop();
-      if (master) {
-        master.gain.cancelScheduledValues(ac.currentTime);
-        master.gain.setValueAtTime(1e-4, ac.currentTime);
-        master.gain.linearRampToValueAtTime(0.72, ac.currentTime + 0.035);
-      }
-      step = 0;
-      nt = ac.currentTime + 0.08;
-      build(pass);
-      droneStart();
+    const startLoop = () => {
+      if (timer) clearInterval(timer);
       timer = setInterval(() => {
         if (!enabled || !active || (typeof document !== 'undefined' && document.hidden)) { stop(); return; }
         if (ac.state !== 'running') return;
@@ -3173,37 +3161,63 @@
       }, 25);
     };
 
+    const startPass = () => {
+      if (!enabled || !active || (typeof document !== 'undefined' && document.hidden)) return;
+      if (!init()) return;
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      stop();
+      if (master) {
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setValueAtTime(1e-4, ac.currentTime);
+        master.gain.linearRampToValueAtTime(0.72, ac.currentTime + 0.035);
+      }
+      step = 0;
+      nt = ac.currentTime + 0.08;
+      build(pass);
+      droneStart();
+      startLoop();
+    };
+
+    let pausedInBg = false;
     if (typeof window !== 'undefined') {
       const pauseBg = () => {
-        if (timer) { clearInterval(timer); timer = null; }
-        if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+        if (timer) {
+          pausedInBg = true;
+          clearInterval(timer); timer = null;
+        }
         if (ac && master && ac.state === 'running') {
           const now = ac.currentTime;
           master.gain.cancelScheduledValues(now);
           master.gain.setValueAtTime(Math.max(1e-4, master.gain.value), now);
           master.gain.linearRampToValueAtTime(1e-4, now + 0.025);
           setTimeout(() => {
-            if (document.hidden || !active || !enabled) {
-              droneStop();
-              if (ac && ac.state === 'running') ac.suspend().catch(() => {});
-            }
+            if (document.hidden && ac && ac.state === 'running') ac.suspend().catch(() => {});
           }, 30);
-        } else {
-          stop();
         }
       };
+      const resumeBg = () => {
+        if (!pausedInBg || !enabled || !active || !ac) return;
+        pausedInBg = false;
+        ac.resume().then(() => {
+          if (!enabled || !active || document.hidden) return;
+          if (master) {
+            const now = ac.currentTime;
+            master.gain.cancelScheduledValues(now);
+            master.gain.setValueAtTime(1e-4, now);
+            master.gain.linearRampToValueAtTime(0.72, now + 0.035);
+          }
+          nt = ac.currentTime + 0.08;
+          startLoop();
+        }).catch(() => {});
+      };
       const unlock = () => {
-        if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
-        if (enabled && active && !timer && !silenceTimer) startPass();
+        if (ac && ac.state === 'suspended' && !document.hidden) ac.resume().catch(() => {});
       };
       window.addEventListener('pointerdown', unlock);
       window.addEventListener('pagehide', pauseBg);
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) pauseBg();
-        else if (enabled && active) {
-          if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
-          startPass();
-        }
+        else resumeBg();
       });
     }
 
