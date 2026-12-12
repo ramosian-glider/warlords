@@ -3157,14 +3157,22 @@
     };
 
     if (typeof window !== 'undefined') {
+      const pauseBg = () => {
+        stop();
+        if (ac && ac.state === 'running') ac.suspend().catch(() => {});
+      };
       const unlock = () => {
         if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
         if (enabled && active && !timer && !silenceTimer) startPass();
       };
       window.addEventListener('pointerdown', unlock);
+      window.addEventListener('pagehide', pauseBg);
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) stop();
-        else if (enabled && active) startPass();
+        if (document.hidden) pauseBg();
+        else if (enabled && active) {
+          if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+          startPass();
+        }
       });
     }
 
