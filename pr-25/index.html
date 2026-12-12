@@ -3172,8 +3172,11 @@
       isEnabled: () => enabled,
       setActive: (on) => {
         active = !!on;
-        if (active && enabled) { if (!timer && !silenceTimer) startPass(); }
-        else stop();
+        if (active && enabled) {
+          if (!timer && !silenceTimer) {
+            silenceTimer = setTimeout(() => { silenceTimer = null; startPass(); }, SILENCE_MS);
+          }
+        } else stop();
       },
       toggle: () => {
         enabled = !enabled;
