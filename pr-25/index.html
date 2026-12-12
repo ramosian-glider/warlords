@@ -2676,7 +2676,7 @@
     modalBackdrop.classList.add('open');
     updateTutorialBanner();
   }
-  function closeModal() { modalBackdrop.classList.remove('open'); updateTutorialBanner(); }
+  function closeModal() { modalBackdrop.classList.remove('open'); updateTutorialBanner(); if (gameState && !gameState.winner) MusicEngine.setActive(true); }
   document.getElementById('modal-close').onclick = closeModal;
 
   function showTownModal(town) {
@@ -3176,20 +3176,25 @@
       });
     }
 
+    let justEnabled = false;
     return {
       isEnabled: () => enabled,
       setActive: (on) => {
         active = !!on;
         if (active && enabled) {
-          if (!timer && !silenceTimer) {
+          if (justEnabled) {
+            justEnabled = false;
+            startPass();
+          } else if (!timer && !silenceTimer) {
             silenceTimer = setTimeout(() => { silenceTimer = null; startPass(); }, SILENCE_MS);
           }
         } else stop();
       },
       toggle: () => {
         enabled = !enabled;
+        justEnabled = enabled;
         try { localStorage.setItem('emoji_warlords_music', enabled ? '1' : '0'); } catch (e) {}
-        if (enabled && active) startPass(); else stop();
+        if (enabled && active) { justEnabled = false; startPass(); } else stop();
         return enabled;
       }
     };
