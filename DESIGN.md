@@ -252,3 +252,18 @@ Accessible from the main menu after unlocking with the 4-corner gesture (`BL →
 7. **Implement Canvas Renderer & Touch Input:** Pan/zoom, tile rendering, unit stacking badges, and contextual HUD binding.
 8. **Implement `AIController` & `StorageSystem`:** AI turn loop and `localStorage` save/load.
 9. **Implement `TestRunner` & Run All 8 Unit Tests:** Verify all tests pass green from the menu.
+
+---
+
+## 10. Procedural Background Music (`MusicEngine`) & Music Lab
+- **Zero-asset Web Audio synthesis:** `MusicEngine` in `index.html` synthesizes a medieval D-Dorian soundtrack (`Ballad Epic 48` form, `Estampie` 4/4 rhythm, `Rising` D–F–C–D harmony, `Lament` melody with `C` section recombination, `Rebec` lead, `Harp / Psaltery` pluck, `Low Cello / Strings` chord-following drone, `Frame drum` occasional boundary percussion, `Woodwind` counter-voice, and a `1.4 s` procedural stone-hall reverb) at `86 BPM` with an evolving 4-pass seed.
+- **Music Lab (`music_lab.html`):** Standalone interactive workbench committed alongside `index.html` for auditioning forms, rhythms, harmonies, melodies, voices, phrasing, room reverb, A/B snapshots, and clipboard recipe import/export.
+- **Toggle:** Menu button `Music: On/Off` (`#m-sfx`), persisted in `localStorage` (`emoji_warlords_music`).
+- **Playback Lifecycle Rules:**
+  - **Silent (never plays):** Initial Main Menu before a game starts, Victory / Defeat screen, Unit Tests, and Balance Simulations.
+  - **Wait 20 seconds, then start from Bar 1:** Starting a New Game, Hotseat Game, or Tutorial (the `AudioContext` is unlocked synchronously on the start tap so mobile Chrome allows playback when the 20s timer fires).
+  - **20 seconds of silence between loops:** After Bar 48 finishes, the drone fades out and waits `20 s` before starting the next evolving pass.
+  - **Keep playing uninterrupted (do NOT pause or restart):** Opening or closing the in-game Menu, Town modal, or Battle modal during an active game.
+  - **Pause in place (no click, no restart):** Switching to another app or hiding the browser tab (`visibilitychange` / `pagehide`) fades master gain out over `25 ms` and suspends `AudioContext`; returning resumes from the exact same beat with a `35 ms` fade-in (or stays silent if in a 20s gap).
+  - **Immediate start/stop:** Toggling `Music: On/Off` while a game is active starts or stops immediately.
+
