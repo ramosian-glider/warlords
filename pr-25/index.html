@@ -1463,6 +1463,18 @@
       TestRunner.assert(s.isTutorial && s.tutorialStep === 0, 'Tutorial starts at step 0');
       TestRunner.assert(s.map.width === 10 && s.map.height === 10 && s.towns.length === 3, 'Tutorial has 10x10 map and 3 towns');
       TestRunner.assert(s.factions.EMPIRE.alive && s.factions.UNDEAD.alive && !s.factions.SYLVAN.alive, 'Tutorial is 1v1 Empire vs Undead');
+    },
+    test_music_engine_delay_and_toggle() {
+      if (typeof MusicEngine === 'undefined') return;
+      const origEnabled = MusicEngine.isEnabled();
+      if (!origEnabled) MusicEngine.toggle();
+      MusicEngine.setActive(true, true);
+      const st1 = MusicEngine.getState();
+      TestRunner.assert(st1.active && st1.waiting && !st1.playing, 'New game enters 20s silence delay before playing');
+      MusicEngine.setActive(false);
+      const st2 = MusicEngine.getState();
+      TestRunner.assert(!st2.active && !st2.waiting && !st2.playing, 'Deactivating clears silence timer and stops playback');
+      if (!origEnabled) MusicEngine.toggle();
     }
   };
 
@@ -3198,6 +3210,7 @@
     let justEnabled = false;
     return {
       isEnabled: () => enabled,
+      getState: () => ({ enabled, active, playing: !!timer, waiting: !!silenceTimer }),
       setActive: (on, forceDelay = false) => {
         active = !!on;
         if (active && enabled) {
