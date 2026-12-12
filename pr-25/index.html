@@ -3790,7 +3790,6 @@
   }
 
   function showMenuModal() {
-    MusicEngine.setActive(false);
     const hasAutosave = !gameState && !!StorageSystem.load('autosave');
     const continueBtn = gameState
       ? `<button class="act-btn" id="m-continue">Resume Game</button>`
