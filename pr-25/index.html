@@ -3179,10 +3179,14 @@
     let justEnabled = false;
     return {
       isEnabled: () => enabled,
-      setActive: (on) => {
+      setActive: (on, forceDelay = false) => {
         active = !!on;
         if (active && enabled) {
-          if (justEnabled) {
+          if (forceDelay) {
+            justEnabled = false;
+            stop();
+            silenceTimer = setTimeout(() => { silenceTimer = null; startPass(); }, SILENCE_MS);
+          } else if (justEnabled) {
             justEnabled = false;
             startPass();
           } else if (!timer && !silenceTimer) {
@@ -3368,7 +3372,7 @@
       StorageSystem.save(gameState, 'autosave');
       selectedUnitId = null; selectedTile = null; reachableCache = null;
       centerOnFaction(f);
-      closeModal(); MusicEngine.setActive(true); updateHUD(); render();
+      MusicEngine.setActive(true, true); closeModal(); updateHUD(); render();
       if (isHotseat(gameState)) {
         showHotseatTurnModal(f);
       } else {
@@ -3769,7 +3773,7 @@
       gameState = TutorialScenario.build();
       selectedUnitId = null; selectedTile = null; reachableCache = null;
       centerCameraOn(5, 5);
-      closeModal(); MusicEngine.setActive(true); updateHUD(); render();
+      MusicEngine.setActive(true, true); closeModal(); updateHUD(); render();
     };
     document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
     document.getElementById('m-visual').onclick = () => {
