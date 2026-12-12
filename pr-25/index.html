@@ -1237,7 +1237,8 @@
         ['test_map_sizes', this.test_map_sizes],
         ['test_turn_order_and_turn1_symmetry', this.test_turn_order_and_turn1_symmetry],
         ['test_hard_ai_tactical_strike', this.test_hard_ai_tactical_strike],
-        ['test_tutorial_scenario', this.test_tutorial_scenario]
+        ['test_tutorial_scenario', this.test_tutorial_scenario],
+        ['test_music_engine_delay_and_toggle', this.test_music_engine_delay_and_toggle]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
