@@ -760,14 +760,17 @@
       const info = reachable.get(`${destX},${destY}`);
       if (!info) return false;
       const now = typeof performance !== 'undefined' ? performance.now() : 0;
+      const dist = group.length ? (Math.abs(destX - group[0].x) + Math.abs(destY - group[0].y)) : 1;
+      const stepCount = dist <= 2 ? 1 : Math.min(4, dist - 1);
+      const duration = stepCount === 1 ? 240 : Math.round((stepCount - 1) * (260 / 0.6) + 50);
       for (const u of group) {
         if (typeof animatingUnits !== 'undefined') {
-          animatingUnits.set(u.id, { fromX: u.x, fromY: u.y, toX: destX, toY: destY, start: now, duration: 200 });
+          animatingUnits.set(u.id, { fromX: u.x, fromY: u.y, toX: destX, toY: destY, start: now, duration });
         }
         u.x = destX; u.y = destY; u.mp = Math.max(0, u.mp - info.cost); u.waited = false;
       }
       if (typeof startAnimLoop === 'function') startAnimLoop();
-      Hooks.emit('onUnitMoved', { state, group, destX, destY });
+      Hooks.emit('onUnitMoved', { state, group, destX, destY, dist });
       return true;
     },
     bandUnitsAt(state, x, y, owner) {
@@ -1238,7 +1241,8 @@
         ['test_turn_order_and_turn1_symmetry', this.test_turn_order_and_turn1_symmetry],
         ['test_hard_ai_tactical_strike', this.test_hard_ai_tactical_strike],
         ['test_tutorial_scenario', this.test_tutorial_scenario],
-        ['test_music_engine_delay_and_toggle', this.test_music_engine_delay_and_toggle]
+        ['test_music_engine_delay_and_toggle', this.test_music_engine_delay_and_toggle],
+        ['test_audio_options_and_sfx', this.test_audio_options_and_sfx]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1476,6 +1480,30 @@
       const st2 = MusicEngine.getState();
       TestRunner.assert(!st2.active && !st2.waiting && !st2.playing, 'Deactivating clears silence timer and stops playback');
       if (!origEnabled) MusicEngine.toggle();
+    },
+    test_audio_options_and_sfx() {
+      if (typeof MusicEngine === 'undefined' || typeof SfxEngine === 'undefined') return;
+      const origMusicVol = MusicEngine.getVolume();
+      const origSfxEnabled = SfxEngine.isEnabled();
+      const origSfxVol = SfxEngine.getVolume();
+      try {
+        TestRunner.assert(MusicEngine.setVolume(-10) === 0 && MusicEngine.getVolume() === 0, 'MusicEngine clamps volume below 0');
+        TestRunner.assert(MusicEngine.setVolume(150) === 100 && MusicEngine.getVolume() === 100, 'MusicEngine clamps volume above 100');
+        TestRunner.assert(MusicEngine.setVolume(42) === 42 && MusicEngine.getVolume() === 42, 'MusicEngine sets valid volume');
+
+        const toggled = SfxEngine.toggle();
+        TestRunner.assert(toggled === !origSfxEnabled && SfxEngine.isEnabled() === toggled, 'SfxEngine.toggle flips enabled state');
+        TestRunner.assert(SfxEngine.setVolume(-5) === 0 && SfxEngine.getVolume() === 0, 'SfxEngine clamps volume below 0');
+        TestRunner.assert(SfxEngine.setVolume(120) === 100 && SfxEngine.getVolume() === 100, 'SfxEngine clamps volume above 100');
+        TestRunner.assert(SfxEngine.setVolume(75) === 75 && SfxEngine.getVolume() === 75, 'SfxEngine sets valid volume');
+
+        // Emitting onUnitMoved for a non-active state (tests/sims) should be a safe no-op
+        Hooks.emit('onUnitMoved', { state: {}, group: [{ owner: 'EMPIRE' }], dist: 2 });
+      } finally {
+        MusicEngine.setVolume(origMusicVol);
+        if (SfxEngine.isEnabled() !== origSfxEnabled) SfxEngine.toggle();
+        SfxEngine.setVolume(origSfxVol);
+      }
     }
   };
 
@@ -2087,6 +2115,7 @@
     ctx.rect(camX, camY, mapW, mapH);
     ctx.clip();
 
+    const deferredAnimStacks = [];
     for (let y = 0; y < gameState.map.height; y++) {
       for (let x = 0; x < gameState.map.width; x++) {
         const tile = getTile(gameState, x, y);
@@ -2139,70 +2168,79 @@
         }
 
         if (units.length > 0) {
-          const top = units[0], def = CONFIG.UNITS[top.type];
-          let drawX = px, drawY = py;
-          const anim = animatingUnits.get(top.id);
-          if (anim) {
-            const t = Math.min(1, (performance.now() - anim.start) / anim.duration);
-            const ease = t * (2 - t);
-            drawX = camX + (anim.fromX + (anim.toX - anim.fromX) * ease) * ts;
-            drawY = camY + (anim.fromY + (anim.toY - anim.fromY) * ease) * ts;
-            if (pixelArtMode) { drawX = Math.round(drawX); drawY = Math.round(drawY); }
-            if (t >= 1) animatingUnits.delete(top.id);
-          }
-          if (pixelArtMode) {
-            const uOffY = Math.round(ts * 0.04);
-            const uSize = Math.min(Math.round(ts * 0.80), Math.max(8, ts - 8 - uOffY));
-            const uOffX = Math.round((ts - uSize) / 2);
-            ctx.drawImage(PixelArt.getUnitSprite(top.type), drawX + uOffX, drawY + uOffY, uSize, uSize);
+          if (animatingUnits.has(units[0].id)) {
+            deferredAnimStacks.push({ units, px, py });
           } else {
-            ctx.font = `${Math.floor(ts * 0.55)}px sans-serif`;
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(def.emoji, drawX + ts * 0.5, drawY + ts * 0.5);
+            drawUnitStack(units, px, py);
           }
-
-          // Owner marker: small circular button in top-left corner with crisp dark outline
-          const ownerColor = top.owner === 'NEUTRAL' ? '#9e9e9e' : CONFIG.FACTIONS[top.owner].color;
-          ctx.fillStyle = ownerColor;
-          ctx.strokeStyle = '#14121c';
-          ctx.lineWidth = 1.5;
-          const mx = pixelArtMode ? Math.round(drawX + ts * 0.14) : (drawX + ts * 0.2);
-          const my = pixelArtMode ? Math.round(drawY + ts * 0.14) : (drawY + ts * 0.2);
-          const mr = pixelArtMode ? Math.max(2.5, Math.round(ts * 0.085)) : Math.max(3, ts * 0.12);
-          ctx.beginPath();
-          ctx.arc(mx, my, mr, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          let stackRightX = null;
-          if (units.length > 1) {
-            // Reserve bottom-left for stack count badge with 1px+ edge padding
-            const bw = Math.round(ts * 0.34), bh = Math.round(ts * 0.26);
-            const bx = Math.round(drawX + 2), by = Math.round(drawY + ts - bh - 2);
-            stackRightX = bx + bw;
-            ctx.fillStyle = 'rgba(12, 16, 24, 0.88)';
-            ctx.fillRect(bx, by, bw, bh);
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-            ctx.fillStyle = '#fff';
-            ctx.font = `bold ${Math.max(8, Math.floor(ts * 0.21))}px sans-serif`;
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(`×${units.length}`, bx + bw / 2, by + bh / 2 + 0.5);
-          }
-
-          const hpPct = Math.max(0, top.hp / getUnitMaxHp(top));
-          const hpX = stackRightX !== null ? (stackRightX + 2) : Math.round(drawX + 4);
-          const hpW = stackRightX !== null
-            ? Math.max(6, Math.round(drawX + ts - 2 - hpX))
-            : Math.round(ts - 8);
-          const hpY = Math.round(drawY + ts - 5);
-          ctx.fillStyle = '#111';
-          ctx.fillRect(hpX, hpY, hpW, 3);
-          ctx.fillStyle = hpPct > 0.5 ? '#4caf50' : hpPct > 0.25 ? '#ff9800' : '#f44336';
-          ctx.fillRect(hpX, hpY, Math.round(hpW * hpPct), 3);
         }
       }
+    }
+    for (const s of deferredAnimStacks) drawUnitStack(s.units, s.px, s.py);
+
+    function drawUnitStack(units, px, py) {
+      const top = units[0], def = CONFIG.UNITS[top.type];
+      let drawX = px, drawY = py;
+      const anim = animatingUnits.get(top.id);
+      if (anim) {
+        const t = Math.min(1, (performance.now() - anim.start) / anim.duration);
+        const ease = t * (2 - t);
+        drawX = camX + (anim.fromX + (anim.toX - anim.fromX) * ease) * ts;
+        drawY = camY + (anim.fromY + (anim.toY - anim.fromY) * ease) * ts;
+        if (pixelArtMode) { drawX = Math.round(drawX); drawY = Math.round(drawY); }
+        if (t >= 1) animatingUnits.delete(top.id);
+      }
+      if (pixelArtMode) {
+        const uOffY = Math.round(ts * 0.04);
+        const uSize = Math.min(Math.round(ts * 0.80), Math.max(8, ts - 8 - uOffY));
+        const uOffX = Math.round((ts - uSize) / 2);
+        ctx.drawImage(PixelArt.getUnitSprite(top.type), drawX + uOffX, drawY + uOffY, uSize, uSize);
+      } else {
+        ctx.font = `${Math.floor(ts * 0.55)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(def.emoji, drawX + ts * 0.5, drawY + ts * 0.5);
+      }
+
+      // Owner marker: small circular button in top-left corner with crisp dark outline
+      const ownerColor = top.owner === 'NEUTRAL' ? '#9e9e9e' : CONFIG.FACTIONS[top.owner].color;
+      ctx.fillStyle = ownerColor;
+      ctx.strokeStyle = '#14121c';
+      ctx.lineWidth = 1.5;
+      const mx = pixelArtMode ? Math.round(drawX + ts * 0.14) : (drawX + ts * 0.2);
+      const my = pixelArtMode ? Math.round(drawY + ts * 0.14) : (drawY + ts * 0.2);
+      const mr = pixelArtMode ? Math.max(2.5, Math.round(ts * 0.085)) : Math.max(3, ts * 0.12);
+      ctx.beginPath();
+      ctx.arc(mx, my, mr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      let stackRightX = null;
+      if (units.length > 1) {
+        // Reserve bottom-left for stack count badge with 1px+ edge padding
+        const bw = Math.round(ts * 0.34), bh = Math.round(ts * 0.26);
+        const bx = Math.round(drawX + 2), by = Math.round(drawY + ts - bh - 2);
+        stackRightX = bx + bw;
+        ctx.fillStyle = 'rgba(12, 16, 24, 0.88)';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.max(8, Math.floor(ts * 0.21))}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(`×${units.length}`, bx + bw / 2, by + bh / 2 + 0.5);
+      }
+
+      const hpPct = Math.max(0, top.hp / getUnitMaxHp(top));
+      const hpX = stackRightX !== null ? (stackRightX + 2) : Math.round(drawX + 4);
+      const hpW = stackRightX !== null
+        ? Math.max(6, Math.round(drawX + ts - 2 - hpX))
+        : Math.round(ts - 8);
+      const hpY = Math.round(drawY + ts - 5);
+      ctx.fillStyle = '#111';
+      ctx.fillRect(hpX, hpY, hpW, 3);
+      ctx.fillStyle = hpPct > 0.5 ? '#4caf50' : hpPct > 0.25 ? '#ff9800' : '#f44336';
+      ctx.fillRect(hpX, hpY, Math.round(hpW * hpPct), 3);
     }
     ctx.restore();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
@@ -2543,6 +2581,7 @@
 
           if (isHostile && MovementSystem.getGroupMp(group) >= 1) {
             let canAttack = CombatSystem.isAdjacent(selUnit.x, selUnit.y, tx, ty);
+            let approachDelay = 0;
             if (!canAttack && reachableCache) {
               let bestAdj = null;
               for (const [k, info] of reachableCache.entries()) {
@@ -2550,39 +2589,54 @@
                   if (!bestAdj || info.cost < bestAdj.cost) bestAdj = info;
                 }
               }
-              if (bestAdj) { MovementSystem.moveGroup(gameState, group, bestAdj.x, bestAdj.y); canAttack = true; }
+              if (bestAdj) {
+                MovementSystem.moveGroup(gameState, group, bestAdj.x, bestAdj.y);
+                const anim = animatingUnits.get(group[0].id);
+                approachDelay = anim ? anim.duration : 0;
+                canAttack = true;
+              }
             }
             if (canAttack) {
-              pendingEliminations.length = 0;
-              const res = CombatSystem.resolveCombat(gameState, group, tx, ty);
-              if (res) {
-                group.forEach(u => animatingUnits.delete(u.id));
-                const eliminated = pendingEliminations.splice(0);
-                const capturedTown = (res.captured && !gameState.winner) ? getTownAt(gameState, tx, ty) : null;
-                const openTown = (capturedTown && capturedTown.owner === gameState.humanFaction && !(gameState.isTutorial && gameState.tutorialStep === 1))
-                  ? () => showTownModal(capturedTown)
-                  : null;
-                let onAfterBattle = openTown;
-                let btnLabel = openTown ? 'Manage Town' : 'Close';
-                if (gameState.winner) {
-                  onAfterBattle = () => showVictoryModal();
-                  btnLabel = 'Continue';
-                } else if (eliminated.length > 0) {
-                  onAfterBattle = () => showEliminatedModal(eliminated[0], openTown);
-                  btnLabel = 'Continue';
+              const executeAttack = () => {
+                pendingEliminations.length = 0;
+                const res = CombatSystem.resolveCombat(gameState, group, tx, ty);
+                if (res) {
+                  group.forEach(u => animatingUnits.delete(u.id));
+                  const eliminated = pendingEliminations.splice(0);
+                  const capturedTown = (res.captured && !gameState.winner) ? getTownAt(gameState, tx, ty) : null;
+                  const openTown = (capturedTown && capturedTown.owner === gameState.humanFaction && !(gameState.isTutorial && gameState.tutorialStep === 1))
+                    ? () => showTownModal(capturedTown)
+                    : null;
+                  let onAfterBattle = openTown;
+                  let btnLabel = openTown ? 'Manage Town' : 'Close';
+                  if (gameState.winner) {
+                    onAfterBattle = () => showVictoryModal();
+                    btnLabel = 'Continue';
+                  } else if (eliminated.length > 0) {
+                    onAfterBattle = () => showEliminatedModal(eliminated[0], openTown);
+                    btnLabel = 'Continue';
+                  }
+                  showBattleModal(res.log, onAfterBattle, btnLabel);
+                  if (res.survivingAttackers.length === 0) {
+                    selectedUnitId = null;
+                    selectedTile = getTile(gameState, tx, ty);
+                  } else {
+                    const lead = res.survivingAttackers[0];
+                    selectedUnitId = lead.id;
+                    selectedTile = getTile(gameState, lead.x, lead.y);
+                  }
+                  reachableCache = null;
+                  updateHUD(); render();
                 }
-                showBattleModal(res.log, onAfterBattle, btnLabel);
-                if (res.survivingAttackers.length === 0) {
-                  selectedUnitId = null;
-                  selectedTile = getTile(gameState, tx, ty);
-                } else {
-                  const lead = res.survivingAttackers[0];
-                  selectedUnitId = lead.id;
-                  selectedTile = getTile(gameState, lead.x, lead.y);
-                }
+              };
+              if (approachDelay > 0) {
                 reachableCache = null;
-                updateHUD(); render(); return;
+                updateHUD(); render();
+                setTimeout(executeAttack, approachDelay);
+              } else {
+                executeAttack();
               }
+              return;
             }
           }
 
@@ -2852,6 +2906,10 @@
     let enabled = (() => {
       try { return localStorage.getItem('emoji_warlords_music') !== '0'; } catch (e) { return true; }
     })();
+    let vol = (() => {
+      try { const v = localStorage.getItem('emoji_warlords_music_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
+    })();
+    const targetGain = () => 0.36 * (vol / 100);
 
     const semi = (s, o = 0) => D4 * Math.pow(2, (s + o) / 12);
     const deg = d => semi(12 * Math.floor(d / 7) + SCALE[((d % 7) + 7) % 7]);
@@ -2967,7 +3025,7 @@
       ac = new AC();
       const comp = ac.createDynamicsCompressor();
       master = ac.createGain();
-      master.gain.value = 0.72;
+      master.gain.value = targetGain();
       comp.connect(master); master.connect(ac.destination);
       bus = ac.createGain(); bus.connect(comp);
       dryBus = ac.createGain(); dryBus.connect(comp);
@@ -3170,7 +3228,7 @@
       if (master) {
         master.gain.cancelScheduledValues(ac.currentTime);
         master.gain.setValueAtTime(1e-4, ac.currentTime);
-        master.gain.linearRampToValueAtTime(0.72, ac.currentTime + 0.035);
+        master.gain.linearRampToValueAtTime(Math.max(1e-4, targetGain()), ac.currentTime + 0.035);
       }
       step = 0;
       nt = ac.currentTime + 0.08;
@@ -3205,7 +3263,7 @@
             const now = ac.currentTime;
             master.gain.cancelScheduledValues(now);
             master.gain.setValueAtTime(1e-4, now);
-            master.gain.linearRampToValueAtTime(0.72, now + 0.035);
+            master.gain.linearRampToValueAtTime(Math.max(1e-4, targetGain()), now + 0.035);
           }
           nt = ac.currentTime + 0.08;
           startLoop();
@@ -3242,12 +3300,96 @@
           }
         } else stop();
       },
+      getVolume: () => vol,
+      setVolume: (pct) => {
+        vol = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+        try { localStorage.setItem('emoji_warlords_music_vol', String(vol)); } catch (e) {}
+        if (master && ac) master.gain.setTargetAtTime(Math.max(1e-4, targetGain()), ac.currentTime, 0.02);
+        return vol;
+      },
       toggle: () => {
         enabled = !enabled;
         justEnabled = enabled;
         try { localStorage.setItem('emoji_warlords_music', enabled ? '1' : '0'); } catch (e) {}
         if (enabled && active) { justEnabled = false; startPass(); } else stop();
         return enabled;
+      }
+    };
+  })();
+
+  const SfxEngine = (() => {
+    let ac = null, bus = null, nb = null;
+    let enabled = (() => {
+      try { return localStorage.getItem('emoji_warlords_sfx') !== '0'; } catch (e) { return true; }
+    })();
+    let vol = (() => {
+      try { const v = localStorage.getItem('emoji_warlords_sfx_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
+    })();
+    const targetGain = () => 2.0 * (vol / 100);
+    const R = (a, b) => a + Math.random() * (b - a);
+    const init = () => {
+      if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return true; }
+      if (typeof window === 'undefined') return false;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      const comp = ac.createDynamicsCompressor();
+      bus = ac.createGain(); bus.gain.value = targetGain();
+      bus.connect(comp); comp.connect(ac.destination);
+      const n = (ac.sampleRate * 1.5) | 0;
+      nb = ac.createBuffer(1, n, ac.sampleRate);
+      const d = nb.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      return true;
+    };
+    const playSteps = (dist = 1) => {
+      if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
+      if (!init()) return;
+      const t0 = ac.currentTime + 0.01, sc = 1 / 0.6, crisp = 0.10;
+      const count = dist <= 2 ? 1 : Math.min(4, dist - 1);
+      const steps = Array.from({ length: count }, (_, i) => i * 0.26 * sc);
+      steps.forEach((dt, i) => {
+        const t = t0 + dt, j = 1 + (i % 2 ? 0.05 : -0.05);
+        // Low-passed earth thud
+        const ns = ac.createBufferSource(), lp = ac.createBiquadFilter(), ng = ac.createGain();
+        ns.buffer = nb; lp.type = 'lowpass'; lp.frequency.value = 210 * j; lp.Q.value = 0.7;
+        ng.gain.setValueAtTime(1e-4, t); ng.gain.linearRampToValueAtTime(0.95, t + 0.022);
+        ng.gain.exponentialRampToValueAtTime(1e-4, t + 0.16);
+        ns.connect(lp); lp.connect(ng); ng.connect(bus); ns.start(t, R(0, 1.2)); ns.stop(t + 0.18);
+        // Sub-thud sine
+        const o = ac.createOscillator(), og = ac.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(64 * j, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.18);
+        og.gain.setValueAtTime(1e-4, t); og.gain.linearRampToValueAtTime(0.85, t + 0.016);
+        og.gain.exponentialRampToValueAtTime(1e-4, t + 0.18);
+        o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.21);
+        // Smooth 10% surface rustle
+        const rs = ac.createBufferSource(), bp = ac.createBiquadFilter(), rg = ac.createGain();
+        rs.buffer = nb; bp.type = 'bandpass'; bp.frequency.value = 1650 * j * R(0.92, 1.08); bp.Q.value = 0.9;
+        rg.gain.setValueAtTime(1e-4, t + 0.012); rg.gain.linearRampToValueAtTime(0.24 * crisp, t + 0.042);
+        rg.gain.exponentialRampToValueAtTime(1e-4, t + 0.107);
+        rs.connect(bp); bp.connect(rg); rg.connect(bus); rs.start(t + 0.012, R(0, 1.2)); rs.stop(t + 0.13);
+      });
+    };
+    Hooks.on('onUnitMoved', ({ state, group, dist }) => {
+      if (state !== gameState || !group || !group.length) return;
+      if (!isHumanFaction(state, group[0].owner)) return;
+      playSteps(dist || 1);
+    });
+    return {
+      isEnabled: () => enabled,
+      toggle: () => {
+        enabled = !enabled;
+        try { localStorage.setItem('emoji_warlords_sfx', enabled ? '1' : '0'); } catch (e) {}
+        return enabled;
+      },
+      getVolume: () => vol,
+      setVolume: (pct) => {
+        vol = Math.max(0, Math.min(100, Math.round(pct)));
+        try { localStorage.setItem('emoji_warlords_sfx_vol', String(vol)); } catch (e) {}
+        if (bus && ac) {
+          bus.gain.setTargetAtTime(targetGain(), ac.currentTime, 0.02);
+        }
+        return vol;
       }
     };
   })();
@@ -3789,6 +3931,51 @@
     document.getElementById('ed-back').onclick = showMenuModal;
   }
 
+  function showOptionsModal() {
+    const mVol = MusicEngine.getVolume();
+    const sVol = SfxEngine.getVolume();
+    openModal('⚙️ Options', `
+      <div style="display:flex;flex-direction:column;gap:14px;padding:4px 0">
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
+          <button class="act-btn" id="opt-music-toggle" style="margin-bottom:10px">Music: ${MusicEngine.isEnabled() ? 'On' : 'Off'}</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:4px">
+            <span>Music Volume</span>
+            <span id="opt-music-vol-val">${mVol}%</span>
+          </div>
+          <input type="range" id="opt-music-vol" min="0" max="100" value="${mVol}" style="width:100%;accent-color:#f59e0b">
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
+          <button class="act-btn" id="opt-sfx-toggle" style="margin-bottom:10px">SFX: ${SfxEngine.isEnabled() ? 'On' : 'Off'}</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:4px">
+            <span>SFX Volume</span>
+            <span id="opt-sfx-vol-val">${sVol}%</span>
+          </div>
+          <input type="range" id="opt-sfx-vol" min="0" max="100" value="${sVol}" style="width:100%;accent-color:#f59e0b">
+        </div>
+      </div>
+    `, `<button class="act-btn" id="opt-back">Back</button>`, true);
+
+    document.getElementById('opt-music-toggle').onclick = () => {
+      const on = MusicEngine.toggle();
+      document.getElementById('opt-music-toggle').textContent = `Music: ${on ? 'On' : 'Off'}`;
+      showToast(on ? 'Music enabled' : 'Music muted');
+    };
+    document.getElementById('opt-music-vol').oninput = (e) => {
+      const v = MusicEngine.setVolume(Number(e.target.value));
+      document.getElementById('opt-music-vol-val').textContent = `${v}%`;
+    };
+    document.getElementById('opt-sfx-toggle').onclick = () => {
+      const on = SfxEngine.toggle();
+      document.getElementById('opt-sfx-toggle').textContent = `SFX: ${on ? 'On' : 'Off'}`;
+      showToast(on ? 'SFX enabled' : 'SFX muted');
+    };
+    document.getElementById('opt-sfx-vol').oninput = (e) => {
+      const v = SfxEngine.setVolume(Number(e.target.value));
+      document.getElementById('opt-sfx-vol-val').textContent = `${v}%`;
+    };
+    document.getElementById('opt-back').onclick = showMenuModal;
+  }
+
   function showMenuModal() {
     const hasAutosave = !gameState && !!StorageSystem.load('autosave');
     const continueBtn = gameState
@@ -3805,7 +3992,7 @@
       <button class="act-btn" id="m-tutorial">🎓 Tutorial</button>
       ${continueBtn}
       <button class="act-btn" id="m-visual">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
-      <button class="act-btn" id="m-sfx">Music: ${MusicEngine.isEnabled() ? 'On' : 'Off'}</button>
+      <button class="act-btn" id="m-options">⚙️ Options</button>
       <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>Save Slot 1</button>
       <button class="act-btn" id="m-load">Load Slot 1</button>
       <button class="act-btn" id="m-tests" style="${devTestsUnlocked ? '' : 'display:none'}">Run Unit Tests</button>
@@ -3830,11 +4017,7 @@
       render();
       showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
     };
-    document.getElementById('m-sfx').onclick = () => {
-      const on = MusicEngine.toggle();
-      document.getElementById('m-sfx').textContent = `Music: ${on ? 'On' : 'Off'}`;
-      showToast(on ? 'Music enabled' : 'Music muted');
-    };
+    document.getElementById('m-options').onclick = () => showOptionsModal();
     const contEl = document.getElementById('m-continue');
     if (contEl) {
       contEl.onclick = () => {
