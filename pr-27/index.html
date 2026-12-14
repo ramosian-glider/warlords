@@ -3298,7 +3298,7 @@
     let vol = (() => {
       try { const v = localStorage.getItem('emoji_warlords_sfx_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 100; } catch (e) { return 100; }
     })();
-    const targetGain = () => 0.85 * (vol / 100);
+    const targetGain = () => 1.0 * (vol / 100);
     const R = (a, b) => a + Math.random() * (b - a);
     const init = () => {
       if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return true; }
@@ -3325,19 +3325,19 @@
         // Low-passed earth thud
         const ns = ac.createBufferSource(), lp = ac.createBiquadFilter(), ng = ac.createGain();
         ns.buffer = nb; lp.type = 'lowpass'; lp.frequency.value = 210 * j; lp.Q.value = 0.7;
-        ng.gain.setValueAtTime(1e-4, t); ng.gain.linearRampToValueAtTime(0.36, t + 0.022);
+        ng.gain.setValueAtTime(1e-4, t); ng.gain.linearRampToValueAtTime(0.95, t + 0.022);
         ng.gain.exponentialRampToValueAtTime(1e-4, t + 0.16);
         ns.connect(lp); lp.connect(ng); ng.connect(bus); ns.start(t, R(0, 1.2)); ns.stop(t + 0.18);
         // Sub-thud sine
         const o = ac.createOscillator(), og = ac.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(64 * j, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.18);
-        og.gain.setValueAtTime(1e-4, t); og.gain.linearRampToValueAtTime(0.34, t + 0.016);
+        og.gain.setValueAtTime(1e-4, t); og.gain.linearRampToValueAtTime(0.85, t + 0.016);
         og.gain.exponentialRampToValueAtTime(1e-4, t + 0.18);
         o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.21);
         // Smooth 10% surface rustle
         const rs = ac.createBufferSource(), bp = ac.createBiquadFilter(), rg = ac.createGain();
         rs.buffer = nb; bp.type = 'bandpass'; bp.frequency.value = 1650 * j * R(0.92, 1.08); bp.Q.value = 0.9;
-        rg.gain.setValueAtTime(1e-4, t + 0.012); rg.gain.linearRampToValueAtTime(0.11 * crisp, t + 0.042);
+        rg.gain.setValueAtTime(1e-4, t + 0.012); rg.gain.linearRampToValueAtTime(0.24 * crisp, t + 0.042);
         rg.gain.exponentialRampToValueAtTime(1e-4, t + 0.107);
         rs.connect(bp); bp.connect(rg); rg.connect(bus); rs.start(t + 0.012, R(0, 1.2)); rs.stop(t + 0.13);
       });
