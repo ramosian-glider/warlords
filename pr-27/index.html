@@ -2909,7 +2909,7 @@
     let vol = (() => {
       try { const v = localStorage.getItem('emoji_warlords_music_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
     })();
-    const targetGain = () => 0.72 * (vol / 100);
+    const targetGain = () => 0.36 * (vol / 100);
 
     const semi = (s, o = 0) => D4 * Math.pow(2, (s + o) / 12);
     const deg = d => semi(12 * Math.floor(d / 7) + SCALE[((d % 7) + 7) % 7]);
@@ -3323,9 +3323,9 @@
       try { return localStorage.getItem('emoji_warlords_sfx') !== '0'; } catch (e) { return true; }
     })();
     let vol = (() => {
-      try { const v = localStorage.getItem('emoji_warlords_sfx_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 100; } catch (e) { return 100; }
+      try { const v = localStorage.getItem('emoji_warlords_sfx_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
     })();
-    const targetGain = () => 1.0 * (vol / 100);
+    const targetGain = () => 2.0 * (vol / 100);
     const R = (a, b) => a + Math.random() * (b - a);
     const init = () => {
       if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return true; }
