@@ -1239,7 +1239,8 @@
         ['test_turn_order_and_turn1_symmetry', this.test_turn_order_and_turn1_symmetry],
         ['test_hard_ai_tactical_strike', this.test_hard_ai_tactical_strike],
         ['test_tutorial_scenario', this.test_tutorial_scenario],
-        ['test_music_engine_delay_and_toggle', this.test_music_engine_delay_and_toggle]
+        ['test_music_engine_delay_and_toggle', this.test_music_engine_delay_and_toggle],
+        ['test_audio_options_and_sfx', this.test_audio_options_and_sfx]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1477,6 +1478,30 @@
       const st2 = MusicEngine.getState();
       TestRunner.assert(!st2.active && !st2.waiting && !st2.playing, 'Deactivating clears silence timer and stops playback');
       if (!origEnabled) MusicEngine.toggle();
+    },
+    test_audio_options_and_sfx() {
+      if (typeof MusicEngine === 'undefined' || typeof SfxEngine === 'undefined') return;
+      const origMusicVol = MusicEngine.getVolume();
+      const origSfxEnabled = SfxEngine.isEnabled();
+      const origSfxVol = SfxEngine.getVolume();
+      try {
+        TestRunner.assert(MusicEngine.setVolume(-10) === 0 && MusicEngine.getVolume() === 0, 'MusicEngine clamps volume below 0');
+        TestRunner.assert(MusicEngine.setVolume(150) === 100 && MusicEngine.getVolume() === 100, 'MusicEngine clamps volume above 100');
+        TestRunner.assert(MusicEngine.setVolume(42) === 42 && MusicEngine.getVolume() === 42, 'MusicEngine sets valid volume');
+
+        const toggled = SfxEngine.toggle();
+        TestRunner.assert(toggled === !origSfxEnabled && SfxEngine.isEnabled() === toggled, 'SfxEngine.toggle flips enabled state');
+        TestRunner.assert(SfxEngine.setVolume(-5) === 0 && SfxEngine.getVolume() === 0, 'SfxEngine clamps volume below 0');
+        TestRunner.assert(SfxEngine.setVolume(120) === 100 && SfxEngine.getVolume() === 100, 'SfxEngine clamps volume above 100');
+        TestRunner.assert(SfxEngine.setVolume(75) === 75 && SfxEngine.getVolume() === 75, 'SfxEngine sets valid volume');
+
+        // Emitting onUnitMoved for a non-active state (tests/sims) should be a safe no-op
+        Hooks.emit('onUnitMoved', { state: {}, group: [{ owner: 'EMPIRE' }], dist: 2 });
+      } finally {
+        MusicEngine.setVolume(origMusicVol);
+        if (SfxEngine.isEnabled() !== origSfxEnabled) SfxEngine.toggle();
+        SfxEngine.setVolume(origSfxVol);
+      }
     }
   };
 
