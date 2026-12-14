@@ -2581,6 +2581,7 @@
 
           if (isHostile && MovementSystem.getGroupMp(group) >= 1) {
             let canAttack = CombatSystem.isAdjacent(selUnit.x, selUnit.y, tx, ty);
+            let approachDelay = 0;
             if (!canAttack && reachableCache) {
               let bestAdj = null;
               for (const [k, info] of reachableCache.entries()) {
@@ -2588,39 +2589,54 @@
                   if (!bestAdj || info.cost < bestAdj.cost) bestAdj = info;
                 }
               }
-              if (bestAdj) { MovementSystem.moveGroup(gameState, group, bestAdj.x, bestAdj.y); canAttack = true; }
+              if (bestAdj) {
+                MovementSystem.moveGroup(gameState, group, bestAdj.x, bestAdj.y);
+                const anim = animatingUnits.get(group[0].id);
+                approachDelay = anim ? anim.duration : 0;
+                canAttack = true;
+              }
             }
             if (canAttack) {
-              pendingEliminations.length = 0;
-              const res = CombatSystem.resolveCombat(gameState, group, tx, ty);
-              if (res) {
-                group.forEach(u => animatingUnits.delete(u.id));
-                const eliminated = pendingEliminations.splice(0);
-                const capturedTown = (res.captured && !gameState.winner) ? getTownAt(gameState, tx, ty) : null;
-                const openTown = (capturedTown && capturedTown.owner === gameState.humanFaction && !(gameState.isTutorial && gameState.tutorialStep === 1))
-                  ? () => showTownModal(capturedTown)
-                  : null;
-                let onAfterBattle = openTown;
-                let btnLabel = openTown ? 'Manage Town' : 'Close';
-                if (gameState.winner) {
-                  onAfterBattle = () => showVictoryModal();
-                  btnLabel = 'Continue';
-                } else if (eliminated.length > 0) {
-                  onAfterBattle = () => showEliminatedModal(eliminated[0], openTown);
-                  btnLabel = 'Continue';
+              const executeAttack = () => {
+                pendingEliminations.length = 0;
+                const res = CombatSystem.resolveCombat(gameState, group, tx, ty);
+                if (res) {
+                  group.forEach(u => animatingUnits.delete(u.id));
+                  const eliminated = pendingEliminations.splice(0);
+                  const capturedTown = (res.captured && !gameState.winner) ? getTownAt(gameState, tx, ty) : null;
+                  const openTown = (capturedTown && capturedTown.owner === gameState.humanFaction && !(gameState.isTutorial && gameState.tutorialStep === 1))
+                    ? () => showTownModal(capturedTown)
+                    : null;
+                  let onAfterBattle = openTown;
+                  let btnLabel = openTown ? 'Manage Town' : 'Close';
+                  if (gameState.winner) {
+                    onAfterBattle = () => showVictoryModal();
+                    btnLabel = 'Continue';
+                  } else if (eliminated.length > 0) {
+                    onAfterBattle = () => showEliminatedModal(eliminated[0], openTown);
+                    btnLabel = 'Continue';
+                  }
+                  showBattleModal(res.log, onAfterBattle, btnLabel);
+                  if (res.survivingAttackers.length === 0) {
+                    selectedUnitId = null;
+                    selectedTile = getTile(gameState, tx, ty);
+                  } else {
+                    const lead = res.survivingAttackers[0];
+                    selectedUnitId = lead.id;
+                    selectedTile = getTile(gameState, lead.x, lead.y);
+                  }
+                  reachableCache = null;
+                  updateHUD(); render();
                 }
-                showBattleModal(res.log, onAfterBattle, btnLabel);
-                if (res.survivingAttackers.length === 0) {
-                  selectedUnitId = null;
-                  selectedTile = getTile(gameState, tx, ty);
-                } else {
-                  const lead = res.survivingAttackers[0];
-                  selectedUnitId = lead.id;
-                  selectedTile = getTile(gameState, lead.x, lead.y);
-                }
+              };
+              if (approachDelay > 0) {
                 reachableCache = null;
-                updateHUD(); render(); return;
+                updateHUD(); render();
+                setTimeout(executeAttack, approachDelay);
+              } else {
+                executeAttack();
               }
+              return;
             }
           }
 
