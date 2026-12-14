@@ -2853,6 +2853,10 @@
     let enabled = (() => {
       try { return localStorage.getItem('emoji_warlords_music') !== '0'; } catch (e) { return true; }
     })();
+    let vol = (() => {
+      try { const v = localStorage.getItem('emoji_warlords_music_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
+    })();
+    const targetGain = () => 0.72 * (vol / 100);
 
     const semi = (s, o = 0) => D4 * Math.pow(2, (s + o) / 12);
     const deg = d => semi(12 * Math.floor(d / 7) + SCALE[((d % 7) + 7) % 7]);
@@ -2968,7 +2972,7 @@
       ac = new AC();
       const comp = ac.createDynamicsCompressor();
       master = ac.createGain();
-      master.gain.value = 0.72;
+      master.gain.value = targetGain();
       comp.connect(master); master.connect(ac.destination);
       bus = ac.createGain(); bus.connect(comp);
       dryBus = ac.createGain(); dryBus.connect(comp);
@@ -3171,7 +3175,7 @@
       if (master) {
         master.gain.cancelScheduledValues(ac.currentTime);
         master.gain.setValueAtTime(1e-4, ac.currentTime);
-        master.gain.linearRampToValueAtTime(0.72, ac.currentTime + 0.035);
+        master.gain.linearRampToValueAtTime(Math.max(1e-4, targetGain()), ac.currentTime + 0.035);
       }
       step = 0;
       nt = ac.currentTime + 0.08;
@@ -3206,7 +3210,7 @@
             const now = ac.currentTime;
             master.gain.cancelScheduledValues(now);
             master.gain.setValueAtTime(1e-4, now);
-            master.gain.linearRampToValueAtTime(0.72, now + 0.035);
+            master.gain.linearRampToValueAtTime(Math.max(1e-4, targetGain()), now + 0.035);
           }
           nt = ac.currentTime + 0.08;
           startLoop();
@@ -3243,6 +3247,13 @@
           }
         } else stop();
       },
+      getVolume: () => vol,
+      setVolume: (pct) => {
+        vol = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+        try { localStorage.setItem('emoji_warlords_music_vol', String(vol)); } catch (e) {}
+        if (master && ac) master.gain.setTargetAtTime(Math.max(1e-4, targetGain()), ac.currentTime, 0.02);
+        return vol;
+      },
       toggle: () => {
         enabled = !enabled;
         justEnabled = enabled;
@@ -3258,6 +3269,10 @@
     let enabled = (() => {
       try { return localStorage.getItem('emoji_warlords_sfx') !== '0'; } catch (e) { return true; }
     })();
+    let vol = (() => {
+      try { const v = localStorage.getItem('emoji_warlords_sfx_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 100; } catch (e) { return 100; }
+    })();
+    const targetGain = () => 0.85 * (vol / 100);
     const R = (a, b) => a + Math.random() * (b - a);
     const init = () => {
       if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return true; }
@@ -3266,7 +3281,7 @@
       if (!AC) return false;
       ac = new AC();
       const comp = ac.createDynamicsCompressor();
-      bus = ac.createGain(); bus.gain.value = 0.85;
+      bus = ac.createGain(); bus.gain.value = targetGain();
       bus.connect(comp); comp.connect(ac.destination);
       const n = (ac.sampleRate * 1.5) | 0;
       nb = ac.createBuffer(1, n, ac.sampleRate);
@@ -3312,6 +3327,15 @@
         enabled = !enabled;
         try { localStorage.setItem('emoji_warlords_sfx', enabled ? '1' : '0'); } catch (e) {}
         return enabled;
+      },
+      getVolume: () => vol,
+      setVolume: (pct) => {
+        vol = Math.max(0, Math.min(100, Math.round(pct)));
+        try { localStorage.setItem('emoji_warlords_sfx_vol', String(vol)); } catch (e) {}
+        if (bus && ac) {
+          bus.gain.setTargetAtTime(targetGain(), ac.currentTime, 0.02);
+        }
+        return vol;
       }
     };
   })();
@@ -3853,6 +3877,51 @@
     document.getElementById('ed-back').onclick = showMenuModal;
   }
 
+  function showOptionsModal() {
+    const mVol = MusicEngine.getVolume();
+    const sVol = SfxEngine.getVolume();
+    openModal('⚙️ Options', `
+      <div style="display:flex;flex-direction:column;gap:14px;padding:4px 0">
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
+          <button class="act-btn" id="opt-music-toggle" style="margin-bottom:10px">Music: ${MusicEngine.isEnabled() ? 'On' : 'Off'}</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:4px">
+            <span>Music Volume</span>
+            <span id="opt-music-vol-val">${mVol}%</span>
+          </div>
+          <input type="range" id="opt-music-vol" min="0" max="100" value="${mVol}" style="width:100%;accent-color:#f59e0b">
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
+          <button class="act-btn" id="opt-sfx-toggle" style="margin-bottom:10px">SFX: ${SfxEngine.isEnabled() ? 'On' : 'Off'}</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:4px">
+            <span>SFX Volume</span>
+            <span id="opt-sfx-vol-val">${sVol}%</span>
+          </div>
+          <input type="range" id="opt-sfx-vol" min="0" max="100" value="${sVol}" style="width:100%;accent-color:#f59e0b">
+        </div>
+      </div>
+    `, `<button class="act-btn" id="opt-back">Back</button>`, true);
+
+    document.getElementById('opt-music-toggle').onclick = () => {
+      const on = MusicEngine.toggle();
+      document.getElementById('opt-music-toggle').textContent = `Music: ${on ? 'On' : 'Off'}`;
+      showToast(on ? 'Music enabled' : 'Music muted');
+    };
+    document.getElementById('opt-music-vol').oninput = (e) => {
+      const v = MusicEngine.setVolume(Number(e.target.value));
+      document.getElementById('opt-music-vol-val').textContent = `${v}%`;
+    };
+    document.getElementById('opt-sfx-toggle').onclick = () => {
+      const on = SfxEngine.toggle();
+      document.getElementById('opt-sfx-toggle').textContent = `SFX: ${on ? 'On' : 'Off'}`;
+      showToast(on ? 'SFX enabled' : 'SFX muted');
+    };
+    document.getElementById('opt-sfx-vol').oninput = (e) => {
+      const v = SfxEngine.setVolume(Number(e.target.value));
+      document.getElementById('opt-sfx-vol-val').textContent = `${v}%`;
+    };
+    document.getElementById('opt-back').onclick = showMenuModal;
+  }
+
   function showMenuModal() {
     const hasAutosave = !gameState && !!StorageSystem.load('autosave');
     const continueBtn = gameState
@@ -3869,8 +3938,7 @@
       <button class="act-btn" id="m-tutorial">🎓 Tutorial</button>
       ${continueBtn}
       <button class="act-btn" id="m-visual">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
-      <button class="act-btn" id="m-sfx">Music: ${MusicEngine.isEnabled() ? 'On' : 'Off'}</button>
-      <button class="act-btn" id="m-sfx-toggle">SFX: ${SfxEngine.isEnabled() ? 'On' : 'Off'}</button>
+      <button class="act-btn" id="m-options">⚙️ Options</button>
       <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>Save Slot 1</button>
       <button class="act-btn" id="m-load">Load Slot 1</button>
       <button class="act-btn" id="m-tests" style="${devTestsUnlocked ? '' : 'display:none'}">Run Unit Tests</button>
@@ -3895,16 +3963,7 @@
       render();
       showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
     };
-    document.getElementById('m-sfx').onclick = () => {
-      const on = MusicEngine.toggle();
-      document.getElementById('m-sfx').textContent = `Music: ${on ? 'On' : 'Off'}`;
-      showToast(on ? 'Music enabled' : 'Music muted');
-    };
-    document.getElementById('m-sfx-toggle').onclick = () => {
-      const on = SfxEngine.toggle();
-      document.getElementById('m-sfx-toggle').textContent = `SFX: ${on ? 'On' : 'Off'}`;
-      showToast(on ? 'SFX enabled' : 'SFX muted');
-    };
+    document.getElementById('m-options').onclick = () => showOptionsModal();
     const contEl = document.getElementById('m-continue');
     if (contEl) {
       contEl.onclick = () => {
