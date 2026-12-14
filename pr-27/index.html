@@ -761,7 +761,8 @@
       if (!info) return false;
       const now = typeof performance !== 'undefined' ? performance.now() : 0;
       const dist = group.length ? (Math.abs(destX - group[0].x) + Math.abs(destY - group[0].y)) : 1;
-      const duration = Math.min(1450, 150 + dist * 200);
+      const stepCount = dist <= 2 ? 1 : Math.min(4, dist - 1);
+      const duration = stepCount === 1 ? 240 : Math.round((stepCount - 1) * (260 / 0.6) + 50);
       for (const u of group) {
         if (typeof animatingUnits !== 'undefined') {
           animatingUnits.set(u.id, { fromX: u.x, fromY: u.y, toX: destX, toY: destY, start: now, duration });
