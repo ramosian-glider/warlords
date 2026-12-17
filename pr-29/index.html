@@ -773,6 +773,25 @@
       Hooks.emit('onUnitMoved', { state, group, destX, destY, dist });
       return true;
     },
+    pickAttackApproach(group, reachable, tx, ty) {
+      if (!group || !group.length || !reachable) return null;
+      const sx = group[0].x, sy = group[0].y, mp = this.getGroupMp(group);
+      let bestAdj = null, bestDist = Infinity, bestCross = Infinity;
+      for (const info of reachable.values()) {
+        if (CombatSystem.isAdjacent(info.x, info.y, tx, ty) && (mp - info.cost) >= 1) {
+          const d = Math.hypot(info.x - sx, info.y - sy);
+          const cross = Math.abs((info.x - sx) * (ty - sy) - (info.y - sy) * (tx - sx));
+          if (
+            !bestAdj ||
+            info.cost < bestAdj.cost ||
+            (info.cost === bestAdj.cost && (d < bestDist - 1e-6 || (Math.abs(d - bestDist) <= 1e-6 && cross < bestCross)))
+          ) {
+            bestAdj = info; bestDist = d; bestCross = cross;
+          }
+        }
+      }
+      return bestAdj;
+    },
     bandUnitsAt(state, x, y, owner) {
       const units = getUnitsAt(state, x, y).filter(u => u.owner === owner);
       if (units.length < 2) return null;
@@ -1242,7 +1261,8 @@
         ['test_hard_ai_tactical_strike', this.test_hard_ai_tactical_strike],
         ['test_tutorial_scenario', this.test_tutorial_scenario],
         ['test_music_engine_delay_and_toggle', this.test_music_engine_delay_and_toggle],
-        ['test_audio_options_and_sfx', this.test_audio_options_and_sfx]
+        ['test_audio_options_and_sfx', this.test_audio_options_and_sfx],
+        ['test_straight_attack_approach', this.test_straight_attack_approach]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1504,6 +1524,21 @@
         if (SfxEngine.isEnabled() !== origSfxEnabled) SfxEngine.toggle();
         SfxEngine.setVolume(origSfxVol);
       }
+    },
+    test_straight_attack_approach() {
+      const group = [{ x: 4, y: 1, mp: 10 }];
+      // Target at (4, 4); insert side tiles BEFORE the straight north tile (4, 3) with equal MP cost
+      const reachable = new Map([
+        ['3,4', { x: 3, y: 4, cost: 3 }],
+        ['5,4', { x: 5, y: 4, cost: 3 }],
+        ['4,3', { x: 4, y: 3, cost: 3 }]
+      ]);
+      const pick = MovementSystem.pickAttackApproach(group, reachable, 4, 4);
+      TestRunner.assert(pick && pick.x === 4 && pick.y === 3, 'Equal-cost approach picks straight north tile (4,3) over side tiles');
+      // Cheaper cost still wins even if off-line
+      reachable.set('3,4', { x: 3, y: 4, cost: 2 });
+      const pickCheap = MovementSystem.pickAttackApproach(group, reachable, 4, 4);
+      TestRunner.assert(pickCheap && pickCheap.x === 3 && pickCheap.y === 4, 'Strictly cheaper MP cost still takes priority');
     }
   };
 
@@ -2583,20 +2618,7 @@
             let canAttack = CombatSystem.isAdjacent(selUnit.x, selUnit.y, tx, ty);
             let approachDelay = 0;
             if (!canAttack && reachableCache) {
-              let bestAdj = null, bestDist = Infinity, bestCross = Infinity;
-              for (const [k, info] of reachableCache.entries()) {
-                if (CombatSystem.isAdjacent(info.x, info.y, tx, ty) && (MovementSystem.getGroupMp(group) - info.cost) >= 1) {
-                  const d = Math.hypot(info.x - selUnit.x, info.y - selUnit.y);
-                  const cross = Math.abs((info.x - selUnit.x) * (ty - selUnit.y) - (info.y - selUnit.y) * (tx - selUnit.x));
-                  if (
-                    !bestAdj ||
-                    info.cost < bestAdj.cost ||
-                    (info.cost === bestAdj.cost && (d < bestDist - 1e-6 || (Math.abs(d - bestDist) <= 1e-6 && cross < bestCross)))
-                  ) {
-                    bestAdj = info; bestDist = d; bestCross = cross;
-                  }
-                }
-              }
+              const bestAdj = MovementSystem.pickAttackApproach(group, reachableCache, tx, ty);
               if (bestAdj) {
                 MovementSystem.moveGroup(gameState, group, bestAdj.x, bestAdj.y);
                 const anim = animatingUnits.get(group[0].id);
