@@ -2583,10 +2583,18 @@
             let canAttack = CombatSystem.isAdjacent(selUnit.x, selUnit.y, tx, ty);
             let approachDelay = 0;
             if (!canAttack && reachableCache) {
-              let bestAdj = null;
+              let bestAdj = null, bestDist = Infinity, bestCross = Infinity;
               for (const [k, info] of reachableCache.entries()) {
                 if (CombatSystem.isAdjacent(info.x, info.y, tx, ty) && (MovementSystem.getGroupMp(group) - info.cost) >= 1) {
-                  if (!bestAdj || info.cost < bestAdj.cost) bestAdj = info;
+                  const d = Math.hypot(info.x - selUnit.x, info.y - selUnit.y);
+                  const cross = Math.abs((info.x - selUnit.x) * (ty - selUnit.y) - (info.y - selUnit.y) * (tx - selUnit.x));
+                  if (
+                    !bestAdj ||
+                    info.cost < bestAdj.cost ||
+                    (info.cost === bestAdj.cost && (d < bestDist - 1e-6 || (Math.abs(d - bestDist) <= 1e-6 && cross < bestCross)))
+                  ) {
+                    bestAdj = info; bestDist = d; bestCross = cross;
+                  }
                 }
               }
               if (bestAdj) {
