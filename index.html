@@ -2150,7 +2150,6 @@
     ctx.rect(camX, camY, mapW, mapH);
     ctx.clip();
 
-    const deferredAnimStacks = [];
     for (let y = 0; y < gameState.map.height; y++) {
       for (let x = 0; x < gameState.map.width; x++) {
         const tile = getTile(gameState, x, y);
@@ -2202,29 +2201,45 @@
           }
         }
 
-        if (units.length > 0) {
-          if (animatingUnits.has(units[0].id)) {
-            deferredAnimStacks.push({ units, px, py });
-          } else {
-            drawUnitStack(units, px, py);
-          }
+        const staticUnits = units.filter(u => !animatingUnits.has(u.id));
+        if (staticUnits.length > 0) {
+          drawUnitStack(staticUnits, px, py);
         }
       }
     }
-    for (const s of deferredAnimStacks) drawUnitStack(s.units, s.px, s.py);
 
-    function drawUnitStack(units, px, py) {
-      const top = units[0], def = CONFIG.UNITS[top.type];
-      let drawX = px, drawY = py;
-      const anim = animatingUnits.get(top.id);
-      if (anim) {
-        const t = Math.min(1, (performance.now() - anim.start) / anim.duration);
-        const ease = t * (2 - t);
-        drawX = camX + (anim.fromX + (anim.toX - anim.fromX) * ease) * ts;
-        drawY = camY + (anim.fromY + (anim.toY - anim.fromY) * ease) * ts;
-        if (pixelArtMode) { drawX = Math.round(drawX); drawY = Math.round(drawY); }
-        if (t >= 1) animatingUnits.delete(top.id);
+    // Dedicated top pass for all animating units (handles all directions, stacking onto existing units, offscreen destinations, and multi-unit bands)
+    if (animatingUnits.size > 0) {
+      const animGroups = new Map();
+      for (const u of gameState.units) {
+        if (u.type === 'NEU_MILITIA' && !u.revealed) continue;
+        const anim = animatingUnits.get(u.id);
+        if (!anim) continue;
+        const key = `${anim.fromX},${anim.fromY}->${anim.toX},${anim.toY}`;
+        if (!animGroups.has(key)) animGroups.set(key, { anim, units: [] });
+        animGroups.get(key).units.push(u);
       }
+      // Clean up any stale animatingUnits entries whose units no longer exist
+      const liveIds = new Set(gameState.units.map(u => u.id));
+      for (const id of animatingUnits.keys()) {
+        if (!liveIds.has(id)) animatingUnits.delete(id);
+      }
+      const now = performance.now();
+      for (const { anim, units: aUnits } of animGroups.values()) {
+        const t = Math.min(1, (now - anim.start) / anim.duration);
+        const ease = t * (2 - t);
+        let drawX = camX + (anim.fromX + (anim.toX - anim.fromX) * ease) * ts;
+        let drawY = camY + (anim.fromY + (anim.toY - anim.fromY) * ease) * ts;
+        if (pixelArtMode) { drawX = Math.round(drawX); drawY = Math.round(drawY); }
+        drawUnitStack(aUnits, drawX, drawY);
+        if (t >= 1) {
+          for (const u of aUnits) animatingUnits.delete(u.id);
+        }
+      }
+    }
+
+    function drawUnitStack(units, drawX, drawY) {
+      const top = units[0], def = CONFIG.UNITS[top.type];
       if (pixelArtMode) {
         const uOffY = Math.round(ts * 0.04);
         const uSize = Math.min(Math.round(ts * 0.80), Math.max(8, ts - 8 - uOffY));
