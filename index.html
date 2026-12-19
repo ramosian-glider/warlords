@@ -2661,7 +2661,7 @@
                     onAfterBattle = () => showEliminatedModal(eliminated[0], openTown);
                     btnLabel = 'Continue';
                   }
-                  showBattleModal(res.log, onAfterBattle, btnLabel);
+                  showBattleModal(res.log, onAfterBattle, btnLabel, res.survivingAttackers.length === 0);
                   if (res.survivingAttackers.length === 0) {
                     selectedUnitId = null;
                     selectedTile = getTile(gameState, tx, ty);
@@ -2856,8 +2856,8 @@
     });
   }
 
-  function showBattleModal(log, onClose = null, btnLabel = null) {
-    SfxEngine.playBattle();
+  function showBattleModal(log, onClose = null, btnLabel = null, defeated = false) {
+    SfxEngine.playBattle(defeated);
     const label = btnLabel || (onClose ? 'Manage Town' : 'Close');
     openModal('⚔️ Battle Report', `<div class="battle-log">${log.join('<br>')}</div>`, `<button class="btn-sm" id="battle-ok">${label}</button>`);
     document.getElementById('battle-ok').onclick = () => {
@@ -3426,7 +3426,24 @@
       for (let i = 0; i < 256; i++) c[i] = Math.tanh((i / 128 - 1) * 3.5);
       return c;
     })();
-    const playBattle = () => {
+    const playDefeat = (delaySec = 0) => {
+      if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
+      if (!init()) return;
+      const t0 = ac.currentTime + 0.01 + delaySec, p = R(0.98, 1.02);
+      const hornS = (t, fr, dur, vol, lp = 900) => {
+        const o1 = ac.createOscillator(), o2 = ac.createOscillator(), l = ac.createBiquadFilter(), gn = ac.createGain();
+        o1.type = o2.type = 'sawtooth'; o1.frequency.value = fr; o2.frequency.value = fr * 1.004;
+        l.type = 'lowpass'; l.frequency.setValueAtTime(lp * 0.5, t); l.frequency.linearRampToValueAtTime(lp, t + dur * 0.4);
+        gn.gain.setValueAtTime(1e-4, t); gn.gain.linearRampToValueAtTime(vol, t + Math.min(0.09, dur * 0.35));
+        gn.gain.setValueAtTime(vol, t + dur * 0.6); gn.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+        o1.connect(l); o2.connect(l); l.connect(gn); gn.connect(bus);
+        o1.start(t); o2.start(t); o1.stop(t + dur + 0.03); o2.stop(t + dur + 0.03);
+      };
+      // Approved Low horn dirge (A3 -> D3)
+      hornS(t0, 220 * p, 0.38, 0.24, 700);
+      hornS(t0 + 0.34, 146.83 * p, 0.60, 0.26, 600);
+    };
+    const playBattle = (defeated = false) => {
       if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
       if (!init()) return;
       const t0 = ac.currentTime + 0.01, p = R(0.97, 1.03);
@@ -3495,6 +3512,7 @@
       whoosh(t0 + 0.84, 0.48);
       shield(t0 + 0.95, 0.76);
       steel(t0 + 0.98, 1.00, 0.95);
+      if (defeated) playDefeat(1.25);
     };
     return {
       isEnabled: () => enabled,
@@ -3512,7 +3530,8 @@
         }
         return vol;
       },
-      playBattle
+      playBattle,
+      playDefeat
     };
   })();
 
