@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12151a">
+<link rel="manifest" href="manifest.json">
 <title>Emoji Warlords</title>
 <style>
   :root {
@@ -4086,9 +4088,38 @@
     document.getElementById('ed-back').onclick = showMenuModal;
   }
 
+  const OfflineCache = (() => {
+    const isLocalFile = () => typeof location !== 'undefined' && location.protocol === 'file:';
+    const isSupported = () => typeof navigator !== 'undefined' && 'serviceWorker' in navigator && !isLocalFile();
+    const getReg = async () => isSupported() ? navigator.serviceWorker.getRegistration('./') : null;
+    const isEnabled = async () => !!(await getReg());
+    const enable = async () => {
+      if (!isSupported()) return false;
+      await navigator.serviceWorker.register('./sw.js', { scope: './' });
+      await navigator.serviceWorker.ready;
+      return true;
+    };
+    const disable = async () => {
+      const reg = await getReg();
+      if (reg) await reg.unregister();
+      if (typeof caches !== 'undefined') {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((k) => k.startsWith('warlords-offline-')).map((k) => caches.delete(k)));
+      }
+      return false;
+    };
+    return { isLocalFile, isSupported, isEnabled, enable, disable };
+  })();
+
   function showOptionsModal() {
     const mVol = MusicEngine.getVolume();
     const sVol = SfxEngine.getVolume();
+    const offlineInitLabel = OfflineCache.isLocalFile()
+      ? '✈️ Offline Mode: Local File'
+      : (OfflineCache.isSupported() ? '✈️ Offline Mode: Checking…' : '✈️ Offline Mode: Unsupported');
+    const offlineHint = OfflineCache.isLocalFile()
+      ? 'Already running from a local file — works offline.'
+      : 'Caches the game in your browser so it reloads without internet (e.g. on a flight).';
     openModal('⚙️ Options', `
       <div style="display:flex;flex-direction:column;gap:14px;padding:4px 0">
         <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
@@ -4106,6 +4137,10 @@
             <span id="opt-sfx-vol-val">${sVol}%</span>
           </div>
           <input type="range" id="opt-sfx-vol" min="0" max="100" value="${sVol}" style="width:100%;accent-color:#f59e0b">
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
+          <button class="act-btn" id="opt-offline-toggle" ${OfflineCache.isSupported() ? '' : 'disabled'} style="margin-bottom:8px">${offlineInitLabel}</button>
+          <div style="font-size:12px;color:var(--muted);line-height:1.35">${offlineHint}</div>
         </div>
       </div>
     `, `<button class="act-btn" id="opt-back">Back</button>`, true);
@@ -4128,6 +4163,38 @@
       const v = SfxEngine.setVolume(Number(e.target.value));
       document.getElementById('opt-sfx-vol-val').textContent = `${v}%`;
     };
+    if (OfflineCache.isSupported()) {
+      const offBtn = document.getElementById('opt-offline-toggle');
+      let offlineOn = false;
+      OfflineCache.isEnabled().then((on) => {
+        offlineOn = on;
+        if (offBtn) offBtn.textContent = `✈️ Offline Mode: ${on ? 'On' : 'Off'}`;
+      }).catch(() => {
+        if (offBtn) offBtn.textContent = '✈️ Offline Mode: Off';
+      });
+      offBtn.onclick = async () => {
+        offBtn.disabled = true;
+        try {
+          if (offlineOn) {
+            await OfflineCache.disable();
+            offlineOn = false;
+            offBtn.textContent = '✈️ Offline Mode: Off';
+            showToast('Offline cache cleared');
+          } else {
+            offBtn.textContent = '✈️ Offline Mode: Caching…';
+            await OfflineCache.enable();
+            offlineOn = true;
+            offBtn.textContent = '✈️ Offline Mode: On';
+            showToast('Offline mode enabled — ready for offline play');
+          }
+        } catch (e) {
+          offBtn.textContent = `✈️ Offline Mode: ${offlineOn ? 'On' : 'Off'}`;
+          showToast('Could not update offline cache');
+        } finally {
+          offBtn.disabled = false;
+        }
+      };
+    }
     document.getElementById('opt-back').onclick = showMenuModal;
   }
 
