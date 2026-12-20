@@ -3514,13 +3514,13 @@
       if (!init()) return;
       const t0 = ac.currentTime + 0.01, sc = 1 / 0.56;
       // Approved Heroes Dawn (fixed pitch, 56% speed): rising brass fifth + high octave chime sparkle
-      hornS(t0, 293.66, 0.34 * sc, 0.135, 1050);
-      hornS(t0 + 0.28 * sc, 440, 0.68 * sc, 0.15, 1250);
+      hornS(t0, 293.66, 0.34 * sc, 0.11, 1050);
+      hornS(t0 + 0.28 * sc, 440, 0.68 * sc, 0.12, 1250);
       const t = t0 + 0.28 * sc, dur = 0.75 * sc;
       const o1 = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter(), gn = ac.createGain(), g2 = ac.createGain();
       o1.type = 'triangle'; o2.type = 'sine'; o1.frequency.value = 880; o2.frequency.value = 1760;
       lp.type = 'lowpass'; lp.frequency.setValueAtTime(4400, t); lp.frequency.exponentialRampToValueAtTime(1232, t + dur);
-      gn.gain.setValueAtTime(1e-4, t); gn.gain.linearRampToValueAtTime(0.145, t + 0.006);
+      gn.gain.setValueAtTime(1e-4, t); gn.gain.linearRampToValueAtTime(0.115, t + 0.006);
       gn.gain.exponentialRampToValueAtTime(1e-4, t + dur);
       g2.gain.value = 0.35;
       o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(gn); gn.connect(bus);
