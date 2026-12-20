@@ -4480,9 +4480,12 @@
         nextHuman = fId;
         break;
       }
+      const aiStart = performance.now();
       TurnPhaseMachine.transition(TurnPhase.AI_TURN, { factionId: fId });
       TurnSystem.beginFactionTurn(gameState, fId);
       await AIController.runTurn(gameState, fId, 240, () => { updateHUD(); render(); });
+      const rem = 350 - (performance.now() - aiStart);
+      if (rem > 0 && gameState === runState && !gameState.winner) await new Promise(r => setTimeout(r, rem));
       if (gameState.winner) break;
     }
     if (gameState !== runState) return;
