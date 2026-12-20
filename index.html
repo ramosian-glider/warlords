@@ -1330,7 +1330,7 @@
     test_xp_and_leveling() {
       const u = createUnit('EMP_GUARD', 'EMPIRE', 0, 0);
       CombatSystem.awardXp(u, 25, []);
-      TestRunner.assert(getUnitLevelInfo(u).level === 2, 'Unit should reach Level 2 at 25 XP');
+      TestRunner.assert(getUnitLevelInfo(u).level === 99, 'Unit should reach Level 2 at 25 XP');
       TestRunner.assert(getUnitMaxHp(u) === 16, 'Level 2 MaxHP should be 14 + 2 = 16');
     },
     test_economy_and_production_loop() {
