@@ -39,12 +39,16 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then
             cp index.html ../gh-pages/index.html
             [ -f music_lab.html ] && cp music_lab.html ../gh-pages/music_lab.html
+            [ -f sw.js ] && cp sw.js ../gh-pages/sw.js
+            [ -f manifest.json ] && cp manifest.json ../gh-pages/manifest.json
           elif [ "${{ github.event.action }}" = "closed" ]; then
             rm -rf "../gh-pages/pr-${{ github.event.pull_request.number }}"
           else
             mkdir -p "../gh-pages/pr-${{ github.event.pull_request.number }}"
             cp index.html "../gh-pages/pr-${{ github.event.pull_request.number }}/index.html"
             [ -f music_lab.html ] && cp music_lab.html "../gh-pages/pr-${{ github.event.pull_request.number }}/music_lab.html"
+            [ -f sw.js ] && cp sw.js "../gh-pages/pr-${{ github.event.pull_request.number }}/sw.js"
+            [ -f manifest.json ] && cp manifest.json "../gh-pages/pr-${{ github.event.pull_request.number }}/manifest.json"
           fi
 
       - name: Commit and push gh-pages
