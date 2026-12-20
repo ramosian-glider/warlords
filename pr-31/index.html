@@ -3392,6 +3392,7 @@
       if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
       if (!init()) return;
       const t0 = ac.currentTime + 0.01, sc = 1 / 0.6, crisp = 0.10;
+      const sBus = ac.createGain(); sBus.gain.value = 1.15; sBus.connect(bus);
       const count = dist <= 2 ? 1 : Math.min(4, dist - 1);
       const steps = Array.from({ length: count }, (_, i) => i * 0.26 * sc);
       steps.forEach((dt, i) => {
@@ -3401,19 +3402,19 @@
         ns.buffer = nb; lp.type = 'lowpass'; lp.frequency.value = 210 * j; lp.Q.value = 0.7;
         ng.gain.setValueAtTime(1e-4, t); ng.gain.linearRampToValueAtTime(0.95, t + 0.022);
         ng.gain.exponentialRampToValueAtTime(1e-4, t + 0.16);
-        ns.connect(lp); lp.connect(ng); ng.connect(bus); ns.start(t, R(0, 1.2)); ns.stop(t + 0.18);
+        ns.connect(lp); lp.connect(ng); ng.connect(sBus); ns.start(t, R(0, 1.2)); ns.stop(t + 0.18);
         // Sub-thud sine
         const o = ac.createOscillator(), og = ac.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(64 * j, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.18);
         og.gain.setValueAtTime(1e-4, t); og.gain.linearRampToValueAtTime(0.85, t + 0.016);
         og.gain.exponentialRampToValueAtTime(1e-4, t + 0.18);
-        o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.21);
+        o.connect(og); og.connect(sBus); o.start(t); o.stop(t + 0.21);
         // Smooth 10% surface rustle
         const rs = ac.createBufferSource(), bp = ac.createBiquadFilter(), rg = ac.createGain();
         rs.buffer = nb; bp.type = 'bandpass'; bp.frequency.value = 1650 * j * R(0.92, 1.08); bp.Q.value = 0.9;
         rg.gain.setValueAtTime(1e-4, t + 0.012); rg.gain.linearRampToValueAtTime(0.24 * crisp, t + 0.042);
         rg.gain.exponentialRampToValueAtTime(1e-4, t + 0.107);
-        rs.connect(bp); bp.connect(rg); rg.connect(bus); rs.start(t + 0.012, R(0, 1.2)); rs.stop(t + 0.13);
+        rs.connect(bp); bp.connect(rg); rg.connect(sBus); rs.start(t + 0.012, R(0, 1.2)); rs.stop(t + 0.13);
       });
     };
     Hooks.on('onUnitMoved', ({ state, group, dist }) => {
