@@ -4139,6 +4139,9 @@
           <input type="range" id="opt-sfx-vol" min="0" max="100" value="${sVol}" style="width:100%;accent-color:#f59e0b">
         </div>
         <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
+          <button class="act-btn" id="opt-visual-toggle" style="margin-bottom:0">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
           <button class="act-btn" id="opt-offline-toggle" ${OfflineCache.isSupported() ? '' : 'disabled'} style="margin-bottom:8px">${offlineInitLabel}</button>
           <div style="font-size:12px;color:var(--muted);line-height:1.35">${offlineHint}</div>
         </div>
@@ -4162,6 +4165,13 @@
     document.getElementById('opt-sfx-vol').oninput = (e) => {
       const v = SfxEngine.setVolume(Number(e.target.value));
       document.getElementById('opt-sfx-vol-val').textContent = `${v}%`;
+    };
+    document.getElementById('opt-visual-toggle').onclick = () => {
+      pixelArtMode = !pixelArtMode;
+      try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
+      document.getElementById('opt-visual-toggle').textContent = `Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}`;
+      render();
+      showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
     };
     if (OfflineCache.isSupported()) {
       const offBtn = document.getElementById('opt-offline-toggle');
@@ -4213,7 +4223,6 @@
       <button class="act-btn" id="m-hotseat">Hotseat Game</button>
       <button class="act-btn" id="m-tutorial">🎓 Tutorial</button>
       ${continueBtn}
-      <button class="act-btn" id="m-visual">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
       <button class="act-btn" id="m-options">⚙️ Options</button>
       <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>Save Slot 1</button>
       <button class="act-btn" id="m-load">Load Slot 1</button>
@@ -4232,13 +4241,6 @@
       MusicEngine.setActive(true, true); closeModal(); updateHUD(); render();
     };
     document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
-    document.getElementById('m-visual').onclick = () => {
-      pixelArtMode = !pixelArtMode;
-      try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
-      document.getElementById('m-visual').textContent = `Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}`;
-      render();
-      showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
-    };
     document.getElementById('m-options').onclick = () => showOptionsModal();
     const contEl = document.getElementById('m-continue');
     if (contEl) {
