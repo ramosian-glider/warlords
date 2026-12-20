@@ -1543,6 +1543,7 @@
       TestRunner.assert(pickCheap && pickCheap.x === 3 && pickCheap.y === 4, 'Strictly cheaper MP cost still takes priority');
     }
   };
+  if (typeof window !== 'undefined') window.TestRunner = TestRunner;
 
   const TurnSystem = {
     FACTION_ORDER: ['EMPIRE', 'SYLVAN', 'UNDEAD'],
