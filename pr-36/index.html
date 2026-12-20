@@ -3740,8 +3740,9 @@
       centerOnFaction(f);
       MusicEngine.setActive(true, true); closeModal(); updateHUD(); render();
       if (isHotseat(gameState)) {
-        showHotseatTurnModal(f);
+        showHotseatTurnModal(f, () => SfxEngine.playNewDay());
       } else {
+        SfxEngine.playNewDay();
         showToast(`${CONFIG.FACTIONS[f].emoji} ${CONFIG.DIFFICULTIES[dId].label} • ${sId} map`);
       }
     };
@@ -4257,7 +4258,7 @@
       gameState = TutorialScenario.build();
       selectedUnitId = null; selectedTile = null; reachableCache = null;
       centerCameraOn(5, 5);
-      MusicEngine.setActive(true, true); closeModal(); updateHUD(); render();
+      MusicEngine.setActive(true, true); closeModal(); updateHUD(); render(); SfxEngine.playNewDay();
     };
     document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
     document.getElementById('m-options').onclick = () => showOptionsModal();
