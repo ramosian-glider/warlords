@@ -27,21 +27,28 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const { port } = server.address();
 
 // 3. Launch headless Chrome with CDP
+const os = await import('node:os');
+const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'warlords-chrome-'));
 const chromeBin = process.env.CHROME_BIN || 'google-chrome';
 const chrome = spawn(chromeBin, [
   '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+  '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+  '--disable-background-networking', `--user-data-dir=${userDataDir}`,
   '--remote-debugging-port=0', 'about:blank'
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
 
 const wsUrl = await new Promise((resolve, reject) => {
   let buf = '';
-  const timer = setTimeout(() => reject(new Error('Timed out waiting for Chrome DevTools')), 15000);
+  const timer = setTimeout(() => {
+    chrome.kill(); server.close();
+    reject(new Error(`Timed out waiting for Chrome DevTools. stderr:\n${buf}`));
+  }, 45000);
   chrome.stderr.on('data', (chunk) => {
     buf += chunk.toString();
     const m = buf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
     if (m) { clearTimeout(timer); resolve(m[1]); }
   });
-  chrome.on('exit', (code) => { clearTimeout(timer); reject(new Error(`Chrome exited early (${code})`)); });
+  chrome.on('exit', (code) => { clearTimeout(timer); reject(new Error(`Chrome exited early (${code}). stderr:\n${buf}`)); });
 });
 
 const dbgPort = new URL(wsUrl).port;
