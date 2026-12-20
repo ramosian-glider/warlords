@@ -2637,7 +2637,7 @@
               if (bestAdj) {
                 MovementSystem.moveGroup(gameState, group, bestAdj.x, bestAdj.y);
                 const anim = animatingUnits.get(group[0].id);
-                approachDelay = anim ? anim.duration : 0;
+                approachDelay = anim ? anim.duration + 180 : 0;
                 canAttack = true;
               }
             }
@@ -3440,13 +3440,16 @@
         o1.start(t); o2.start(t); o1.stop(t + dur + 0.03); o2.stop(t + dur + 0.03);
       };
       // Approved Low horn dirge (A3 -> D3)
-      hornS(t0, 220 * p, 0.38, 0.24, 700);
-      hornS(t0 + 0.34, 146.83 * p, 0.60, 0.26, 600);
+      hornS(t0, 220 * p, 0.38, 0.20, 700);
+      hornS(t0 + 0.34, 146.83 * p, 0.60, 0.22, 600);
     };
     const playBattle = (defeated = false) => {
       if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
       if (!init()) return;
       const t0 = ac.currentTime + 0.01, p = R(0.97, 1.03);
+      const bBus = ac.createGain();
+      bBus.gain.value = 0.52;
+      bBus.connect(bus);
       const whoosh = (t, amp) => {
         const dur = 0.24, src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
         src.buffer = nb; f.type = 'bandpass'; f.Q.value = 2.8;
@@ -3455,7 +3458,7 @@
         f.frequency.exponentialRampToValueAtTime(320 * p, t + dur);
         gn.gain.setValueAtTime(1e-4, t); gn.gain.linearRampToValueAtTime(0.48 * amp, t + 0.09);
         gn.gain.exponentialRampToValueAtTime(1e-4, t + dur);
-        src.connect(f); f.connect(gn); gn.connect(bus); src.start(t, R(0, 1.0)); src.stop(t + dur + 0.02);
+        src.connect(f); f.connect(gn); gn.connect(bBus); src.start(t, R(0, 1.0)); src.stop(t + dur + 0.02);
       };
       const shield = (t, amp) => {
         const o = ac.createOscillator(), og = ac.createGain();
@@ -3463,13 +3466,13 @@
         o.frequency.exponentialRampToValueAtTime(40 * p, t + 0.15);
         og.gain.setValueAtTime(1e-4, t); og.gain.linearRampToValueAtTime(0.75 * amp, t + 0.004);
         og.gain.exponentialRampToValueAtTime(1e-4, t + 0.15);
-        o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.17);
+        o.connect(og); og.connect(bBus); o.start(t); o.stop(t + 0.17);
         [[0, 0.085, 'lowpass', 420, 1.1, 0.65, 0.003], [0.004, 0.032, 'bandpass', 950, 1.8, 0.28, 0.001]].forEach(([dt, dur, tp, fr, q, a, atk]) => {
           const ns = ac.createBufferSource(), fl = ac.createBiquadFilter(), ng = ac.createGain();
           ns.buffer = nb; fl.type = tp; fl.frequency.value = fr * p; fl.Q.value = q;
           ng.gain.setValueAtTime(1e-4, t + dt); ng.gain.linearRampToValueAtTime(a * amp, t + dt + atk);
           ng.gain.exponentialRampToValueAtTime(1e-4, t + dt + dur);
-          ns.connect(fl); fl.connect(ng); ng.connect(bus); ns.start(t + dt, R(0, 1.2)); ns.stop(t + dt + dur + 0.02);
+          ns.connect(fl); fl.connect(ng); ng.connect(bBus); ns.start(t + dt, R(0, 1.2)); ns.stop(t + dt + dur + 0.02);
         });
       };
       const steel = (t, amp, pMul = 1) => {
@@ -3477,7 +3480,7 @@
         const hp = ac.createBiquadFilter(), ws = ac.createWaveShaper(), out = ac.createGain();
         hp.type = 'highpass'; hp.frequency.value = 1600 * pm; hp.Q.value = 0.7;
         ws.curve = distCurve; ws.oversample = '2x'; out.gain.value = 0.95 * amp;
-        hp.connect(ws); ws.connect(out); out.connect(bus);
+        hp.connect(ws); ws.connect(out); out.connect(bBus);
         const gs = ac.createBufferSource(), bp = ac.createBiquadFilter(), gg = ac.createGain();
         gs.buffer = nb; bp.type = 'bandpass'; bp.frequency.value = 3400 * pm * R(0.95, 1.05); bp.Q.value = 1.2;
         gg.gain.setValueAtTime(1e-4, t); gg.gain.linearRampToValueAtTime(0.25, t + 0.003);
@@ -3512,7 +3515,7 @@
       whoosh(t0 + 0.84, 0.48);
       shield(t0 + 0.95, 0.76);
       steel(t0 + 0.98, 1.00, 0.95);
-      if (defeated) playDefeat(1.25);
+      if (defeated) playDefeat(1.75);
     };
     return {
       isEnabled: () => enabled,
