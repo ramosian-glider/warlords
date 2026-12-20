@@ -1264,7 +1264,8 @@
         ['test_tutorial_scenario', this.test_tutorial_scenario],
         ['test_music_engine_delay_and_toggle', this.test_music_engine_delay_and_toggle],
         ['test_audio_options_and_sfx', this.test_audio_options_and_sfx],
-        ['test_straight_attack_approach', this.test_straight_attack_approach]
+        ['test_straight_attack_approach', this.test_straight_attack_approach],
+        ['test_turn_phase_machine', this.test_turn_phase_machine]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1541,6 +1542,28 @@
       reachable.set('3,4', { x: 3, y: 4, cost: 2 });
       const pickCheap = MovementSystem.pickAttackApproach(group, reachable, 4, 4);
       TestRunner.assert(pickCheap && pickCheap.x === 3 && pickCheap.y === 4, 'Strictly cheaper MP cost still takes priority');
+    },
+    test_turn_phase_machine() {
+      const prevPhase = TurnPhaseMachine.getPhase();
+      const prevMeta = TurnPhaseMachine.getMeta();
+      const log = [];
+      const unsub = TurnPhaseMachine.onTransition(e => log.push(`${e.prev}->${e.phase}`));
+      try {
+        TurnPhaseMachine.transition(TurnPhase.IDLE, { silent: true });
+        TurnPhaseMachine.transition(TurnPhase.AI_TURN, { factionId: 'UNDEAD', silent: true });
+        TestRunner.assert(TurnPhaseMachine.getPhase() === TurnPhase.AI_TURN, 'Transitions to AI_TURN');
+        const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null;
+        if (toastEl) showToast('Blight Legion turn');
+        TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: 'EMPIRE', silent: true });
+        TestRunner.assert(TurnPhaseMachine.getPhase() === TurnPhase.PLAYER_TURN, 'Transitions to PLAYER_TURN');
+        if (toastEl) TestRunner.assert(!toastEl.classList.contains('show'), 'PLAYER_TURN clears lingering AI turn toast immediately');
+        TurnPhaseMachine.transition(TurnPhase.HOTSEAT_HANDOFF, { factionId: 'SYLVAN', silent: true });
+        TurnPhaseMachine.transition(TurnPhase.GAME_OVER, { silent: true });
+        TestRunner.assert(log.slice(-4).join(',') === 'IDLE->AI_TURN,AI_TURN->PLAYER_TURN,PLAYER_TURN->HOTSEAT_HANDOFF,HOTSEAT_HANDOFF->GAME_OVER', 'Emits ordered phase transitions');
+      } finally {
+        unsub();
+        TurnPhaseMachine.transition(prevPhase, Object.assign({}, prevMeta, { silent: true }));
+      }
     }
   };
   if (typeof window !== 'undefined') window.TestRunner = TestRunner;
@@ -1646,6 +1669,37 @@
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.remove('show'), 2000);
   }
+  function hideToast() {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    clearTimeout(el._t);
+    el.classList.remove('show');
+  }
+
+  const TurnPhase = {
+    IDLE: 'IDLE',
+    PLAYER_TURN: 'PLAYER_TURN',
+    AI_TURN: 'AI_TURN',
+    HOTSEAT_HANDOFF: 'HOTSEAT_HANDOFF',
+    SPECTATING: 'SPECTATING',
+    GAME_OVER: 'GAME_OVER'
+  };
+  const TurnPhaseMachine = (() => {
+    let phase = TurnPhase.IDLE;
+    let meta = {};
+    const listeners = [];
+    return {
+      getPhase: () => phase,
+      getMeta: () => meta,
+      onTransition: (fn) => { listeners.push(fn); return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; },
+      transition(nextPhase, nextMeta = {}) {
+        const prev = phase;
+        phase = nextPhase;
+        meta = nextMeta;
+        listeners.slice().forEach(fn => fn({ prev, phase, meta }));
+      }
+    };
+  })();
 
   function resizeCanvas() {
     const rect = mapWrap.getBoundingClientRect();
@@ -3570,6 +3624,32 @@
     };
   })();
 
+  TurnPhaseMachine.onTransition(({ phase, meta }) => {
+    const btnEnd = typeof document !== 'undefined' ? document.getElementById('btn-end') : null;
+    if (phase === TurnPhase.AI_TURN) {
+      if (btnEnd) { btnEnd.disabled = true; btnEnd.textContent = 'AI Turn...'; }
+      if (!meta.silent && meta.factionId && CONFIG.FACTIONS[meta.factionId]) {
+        const f = CONFIG.FACTIONS[meta.factionId];
+        showToast(`${f.emoji} ${f.name} turn`);
+      }
+    } else if (phase === TurnPhase.PLAYER_TURN) {
+      hideToast();
+      if (btnEnd) { btnEnd.disabled = false; btnEnd.textContent = 'End Turn'; }
+      if (!meta.silent) {
+        SfxEngine.playNewDay();
+        if (meta.toast) showToast(meta.toast);
+      }
+    } else if (phase === TurnPhase.HOTSEAT_HANDOFF) {
+      hideToast();
+      if (btnEnd) { btnEnd.disabled = true; }
+    } else if (phase === TurnPhase.SPECTATING) {
+      if (btnEnd) { btnEnd.disabled = true; btnEnd.textContent = 'Spectating...'; }
+    } else if (phase === TurnPhase.GAME_OVER) {
+      hideToast();
+      if (btnEnd) { btnEnd.disabled = false; btnEnd.textContent = 'End Turn'; }
+    }
+  });
+
   const FACTION_ORDER = TurnSystem.FACTION_ORDER;
   const getHumanFactions = (state) => TurnSystem.getHumanFactions(state);
   const isHumanFaction = (state, fId) => TurnSystem.isHumanFaction(state, fId);
@@ -3740,10 +3820,13 @@
       centerOnFaction(f);
       MusicEngine.setActive(true, true); closeModal(); updateHUD(); render();
       if (isHotseat(gameState)) {
-        showHotseatTurnModal(f, () => SfxEngine.playNewDay());
+        TurnPhaseMachine.transition(TurnPhase.HOTSEAT_HANDOFF, { factionId: f });
+        showHotseatTurnModal(f, () => TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: f }));
       } else {
-        SfxEngine.playNewDay();
-        showToast(`${CONFIG.FACTIONS[f].emoji} ${CONFIG.DIFFICULTIES[dId].label} • ${sId} map`);
+        TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, {
+          factionId: f,
+          toast: `${CONFIG.FACTIONS[f].emoji} ${CONFIG.DIFFICULTIES[dId].label} • ${sId} map`
+        });
       }
     };
   }
@@ -4258,7 +4341,8 @@
       gameState = TutorialScenario.build();
       selectedUnitId = null; selectedTile = null; reachableCache = null;
       centerCameraOn(5, 5);
-      MusicEngine.setActive(true, true); closeModal(); updateHUD(); render(); SfxEngine.playNewDay();
+      MusicEngine.setActive(true, true); closeModal(); updateHUD(); render();
+      TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: 'EMPIRE' });
     };
     document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
     document.getElementById('m-options').onclick = () => showOptionsModal();
@@ -4396,7 +4480,7 @@
         nextHuman = fId;
         break;
       }
-      showToast(`${CONFIG.FACTIONS[fId].emoji} ${CONFIG.FACTIONS[fId].name} turn`);
+      TurnPhaseMachine.transition(TurnPhase.AI_TURN, { factionId: fId });
       TurnSystem.beginFactionTurn(gameState, fId);
       await AIController.runTurn(gameState, fId, 240, () => { updateHUD(); render(); });
       if (gameState.winner) break;
@@ -4404,8 +4488,7 @@
     if (gameState !== runState) return;
     if (gameState.winner) {
       pendingEliminations.length = 0;
-      btnEnd.disabled = false;
-      btnEnd.textContent = 'End Turn';
+      TurnPhaseMachine.transition(TurnPhase.GAME_OVER);
       showVictoryModal();
       updateHUD(); render();
       return;
@@ -4413,6 +4496,7 @@
     if (!nextHuman) {
       const lastHuman = gameState.humanFaction;
       pendingEliminations.length = 0;
+      hideToast();
       btnEnd.disabled = true;
       btnEnd.textContent = 'Eliminated';
       updateHUD(); render();
@@ -4423,17 +4507,16 @@
     gameState.activeFaction = nextHuman;
     const turnRes = TurnSystem.beginFactionTurn(gameState, nextHuman);
     StorageSystem.save(gameState, 'autosave');
-    btnEnd.disabled = false;
-    btnEnd.textContent = 'End Turn';
     const eliminated = pendingEliminations.splice(0);
+    const upkeepToast = (turnRes && turnRes.disbanded > 0)
+      ? `⚠️ Upkeep unpaid! Disbanded ${turnRes.disbanded} unit${turnRes.disbanded > 1 ? 's' : ''}`
+      : null;
     const finishTurnStart = () => {
-      SfxEngine.playNewDay();
-      if (turnRes && turnRes.disbanded > 0) {
-        showToast(`⚠️ Upkeep unpaid! Disbanded ${turnRes.disbanded} unit${turnRes.disbanded > 1 ? 's' : ''}`);
-      }
+      TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: nextHuman, toast: upkeepToast });
       if (eliminated.length > 0) showEliminatedModal(eliminated[0]);
     };
     if (isHotseat(gameState)) {
+      TurnPhaseMachine.transition(TurnPhase.HOTSEAT_HANDOFF, { factionId: nextHuman });
       showHotseatTurnModal(nextHuman, finishTurnStart);
     } else {
       updateHUD(); render();
