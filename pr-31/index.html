@@ -3448,7 +3448,7 @@
       if (!init()) return;
       const t0 = ac.currentTime + 0.01, p = R(0.97, 1.03);
       const bBus = ac.createGain();
-      bBus.gain.value = 0.52;
+      bBus.gain.value = 0.47;
       bBus.connect(bus);
       const whoosh = (t, amp) => {
         const dur = 0.24, src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
