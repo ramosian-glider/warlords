@@ -3392,7 +3392,7 @@
       if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
       if (!init()) return;
       const t0 = ac.currentTime + 0.01, sc = 1 / 0.6, crisp = 0.10;
-      const sBus = ac.createGain(); sBus.gain.value = 1.30; sBus.connect(bus);
+      const sBus = ac.createGain(); sBus.gain.value = 1.6; sBus.connect(bus);
       const count = dist <= 2 ? 1 : Math.min(4, dist - 1);
       const steps = Array.from({ length: count }, (_, i) => i * 0.26 * sc);
       steps.forEach((dt, i) => {
