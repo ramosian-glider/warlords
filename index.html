@@ -1800,11 +1800,31 @@
   const camera = { x: 0, y: 0, zoom: 1 };
   let selectedTile = null, selectedUnitId = null, reachableCache = null;
 
+  function clampCamera() {
+    if (!gameState) return;
+    const rect = mapWrap.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const ts = CONFIG.TILE_SIZE * camera.zoom;
+    const mapW = gameState.map.width * ts;
+    const mapH = gameState.map.height * ts;
+    const pad = Math.min(48, ts);
+    if (mapW <= rect.width) {
+      camera.x = (rect.width - mapW) / 2;
+    } else {
+      camera.x = Math.max(rect.width - mapW - pad, Math.min(pad, camera.x));
+    }
+    if (mapH <= rect.height) {
+      camera.y = (rect.height - mapH) / 2;
+    } else {
+      camera.y = Math.max(rect.height - mapH - pad, Math.min(pad, camera.y));
+    }
+  }
   function centerCameraOn(tx, ty) {
     const rect = mapWrap.getBoundingClientRect();
     const ts = CONFIG.TILE_SIZE * camera.zoom;
     camera.x = rect.width / 2 - (tx + 0.5) * ts;
     camera.y = rect.height / 2 - (ty + 0.5) * ts;
+    clampCamera();
   }
 
   function showToast(msg) {
@@ -2918,7 +2938,7 @@
         moved = true; clearTimeout(longPressTimer);
         if (minimapWrap) minimapWrap.classList.add('panning');
       }
-      camera.x = dragStart.camX + dx; camera.y = dragStart.camY + dy; render();
+      camera.x = dragStart.camX + dx; camera.y = dragStart.camY + dy; clampCamera(); render();
     } else if (pointers.size === 2) {
       if (minimapWrap) minimapWrap.classList.add('panning');
       const rect = canvas.getBoundingClientRect();
@@ -2935,6 +2955,7 @@
         camera.x = mid.x - worldX * newZoom;
         camera.y = mid.y - worldY * newZoom;
         camera.zoom = newZoom;
+        clampCamera();
         render();
       }
       lastDist = dist;
@@ -2973,6 +2994,7 @@
     camera.x = mx - worldX * newZoom;
     camera.y = my - worldY * newZoom;
     camera.zoom = newZoom;
+    clampCamera();
     render();
   }, { passive: false });
 
