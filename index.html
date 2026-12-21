@@ -4404,35 +4404,40 @@
   function showOptionsModal() {
     const mVol = MusicEngine.getVolume();
     const sVol = SfxEngine.getVolume();
-    const offlineInitLabel = OfflineCache.isLocalFile()
-      ? '✈️ Offline Mode: Local File'
-      : (OfflineCache.isSupported() ? '✈️ Offline Mode: Checking…' : '✈️ Offline Mode: Unsupported');
+    const chipHtml = (on, label = null) => `<span class="state-chip ${on ? 'on' : 'off'}">${label || (on ? 'ON' : 'OFF')}</span>`;
+    const offlineInitChip = OfflineCache.isLocalFile()
+      ? chipHtml(true, 'LOCAL')
+      : (OfflineCache.isSupported() ? chipHtml(false, '…') : chipHtml(false, 'N/A'));
     const offlineHint = OfflineCache.isLocalFile()
       ? 'Already running from a local file — works offline.'
       : 'Caches the game in your browser so it reloads without internet (e.g. on a flight).';
     openModal('⚙️ Options', `
-      <div style="display:flex;flex-direction:column;gap:14px;padding:4px 0">
-        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
-          <button class="act-btn" id="opt-music-toggle" style="margin-bottom:10px">Music: ${MusicEngine.isEnabled() ? 'On' : 'Off'}</button>
-          <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:4px">
-            <span>Music Volume</span>
+      <div style="display:flex;flex-direction:column;gap:12px;padding:2px 0">
+        <div class="opt-card">
+          <button class="act-btn toggle-row" id="opt-music-toggle"><span>🎵 Music</span>${chipHtml(MusicEngine.isEnabled())}</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)">
+            <span>Volume</span>
             <span id="opt-music-vol-val">${mVol}%</span>
           </div>
-          <input type="range" id="opt-music-vol" min="0" max="100" value="${mVol}" style="width:100%;accent-color:#f59e0b">
+          <input type="range" id="opt-music-vol" min="0" max="100" value="${mVol}" style="width:100%;accent-color:var(--accent)">
         </div>
-        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
-          <button class="act-btn" id="opt-sfx-toggle" style="margin-bottom:10px">SFX: ${SfxEngine.isEnabled() ? 'On' : 'Off'}</button>
-          <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:4px">
-            <span>SFX Volume</span>
+        <div class="opt-card">
+          <button class="act-btn toggle-row" id="opt-sfx-toggle"><span>🔊 Sound Effects</span>${chipHtml(SfxEngine.isEnabled())}</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)">
+            <span>Volume</span>
             <span id="opt-sfx-vol-val">${sVol}%</span>
           </div>
-          <input type="range" id="opt-sfx-vol" min="0" max="100" value="${sVol}" style="width:100%;accent-color:#f59e0b">
+          <input type="range" id="opt-sfx-vol" min="0" max="100" value="${sVol}" style="width:100%;accent-color:var(--accent)">
         </div>
-        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
-          <button class="act-btn" id="opt-visual-toggle" style="margin-bottom:0">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
+        <div class="opt-card">
+          <div class="field-label">Visual Mode</div>
+          <div class="seg-ctrl" id="opt-visual-seg">
+            <button type="button" class="seg-btn${pixelArtMode ? ' active' : ''}" data-visual="pixel">Pixel</button>
+            <button type="button" class="seg-btn${!pixelArtMode ? ' active' : ''}" data-visual="emoji">Emoji</button>
+          </div>
         </div>
-        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
-          <button class="act-btn" id="opt-offline-toggle" ${OfflineCache.isSupported() ? '' : 'disabled'} style="margin-bottom:8px">${offlineInitLabel}</button>
+        <div class="opt-card">
+          <button class="act-btn toggle-row" id="opt-offline-toggle" ${OfflineCache.isSupported() ? '' : 'disabled'}><span>✈️ Offline Mode</span>${offlineInitChip}</button>
           <div style="font-size:12px;color:var(--muted);line-height:1.35">${offlineHint}</div>
         </div>
       </div>
@@ -4440,7 +4445,7 @@
 
     document.getElementById('opt-music-toggle').onclick = () => {
       const on = MusicEngine.toggle();
-      document.getElementById('opt-music-toggle').textContent = `Music: ${on ? 'On' : 'Off'}`;
+      document.getElementById('opt-music-toggle').innerHTML = `<span>🎵 Music</span>${chipHtml(on)}`;
       showToast(on ? 'Music enabled' : 'Music muted');
     };
     document.getElementById('opt-music-vol').oninput = (e) => {
@@ -4449,46 +4454,49 @@
     };
     document.getElementById('opt-sfx-toggle').onclick = () => {
       const on = SfxEngine.toggle();
-      document.getElementById('opt-sfx-toggle').textContent = `SFX: ${on ? 'On' : 'Off'}`;
+      document.getElementById('opt-sfx-toggle').innerHTML = `<span>🔊 Sound Effects</span>${chipHtml(on)}`;
       showToast(on ? 'SFX enabled' : 'SFX muted');
     };
     document.getElementById('opt-sfx-vol').oninput = (e) => {
       const v = SfxEngine.setVolume(Number(e.target.value));
       document.getElementById('opt-sfx-vol-val').textContent = `${v}%`;
     };
-    document.getElementById('opt-visual-toggle').onclick = () => {
-      pixelArtMode = !pixelArtMode;
-      try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
-      document.getElementById('opt-visual-toggle').textContent = `Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}`;
-      render();
-      showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
-    };
+    document.querySelectorAll('#opt-visual-seg .seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        const nextPixel = btn.dataset.visual === 'pixel';
+        if (nextPixel === pixelArtMode) return;
+        pixelArtMode = nextPixel;
+        try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
+        document.querySelectorAll('#opt-visual-seg .seg-btn').forEach(b => b.classList.toggle('active', (b.dataset.visual === 'pixel') === pixelArtMode));
+        render();
+        showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
+      };
+    });
     if (OfflineCache.isSupported()) {
       const offBtn = document.getElementById('opt-offline-toggle');
       let offlineOn = false;
+      const setOffChip = (on, label = null) => { if (offBtn) offBtn.innerHTML = `<span>✈️ Offline Mode</span>${chipHtml(on, label)}`; };
       OfflineCache.isEnabled().then((on) => {
         offlineOn = on;
-        if (offBtn) offBtn.textContent = `✈️ Offline Mode: ${on ? 'On' : 'Off'}`;
-      }).catch(() => {
-        if (offBtn) offBtn.textContent = '✈️ Offline Mode: Off';
-      });
+        setOffChip(on);
+      }).catch(() => setOffChip(false));
       offBtn.onclick = async () => {
         offBtn.disabled = true;
         try {
           if (offlineOn) {
             await OfflineCache.disable();
             offlineOn = false;
-            offBtn.textContent = '✈️ Offline Mode: Off';
+            setOffChip(false);
             showToast('Offline cache cleared');
           } else {
-            offBtn.textContent = '✈️ Offline Mode: Caching…';
+            setOffChip(false, '…');
             await OfflineCache.enable();
             offlineOn = true;
-            offBtn.textContent = '✈️ Offline Mode: On';
+            setOffChip(true);
             showToast('Offline mode enabled — ready for offline play');
           }
         } catch (e) {
-          offBtn.textContent = `✈️ Offline Mode: ${offlineOn ? 'On' : 'Off'}`;
+          setOffChip(offlineOn);
           showToast('Could not update offline cache');
         } finally {
           offBtn.disabled = false;
