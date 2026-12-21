@@ -293,7 +293,6 @@
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
   }
   .ui-ico { width: 15px; height: 15px; display: inline-block; vertical-align: -2px; flex-shrink: 0; }
-  .ui-ico-hero { width: 42px; height: 42px; display: inline-block; color: var(--vellum); filter: drop-shadow(0 2px 4px rgba(0,0,0,0.85)); }
   .menu-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .menu-divider { height: 1px; background: var(--border); opacity: 0.6; margin: 2px 0; }
   .opt-card {
@@ -4421,7 +4420,6 @@
   })();
 
   const UI_ICONS = {
-    swords: '<svg class="ui-ico-hero" viewBox="0 0 24 24" fill="currentColor"><path d="M21 3h-4.2L12 7.8 7.2 3H3v4.2L7.8 12l-2.3 2.3-1.8-1.8-1.4 1.4 2.1 2.1-2.4 2.4 1.4 1.4 2.4-2.4 2.1 2.1 1.4-1.4-1.8-1.8L12 14.2l4.5 4.5-1.8 1.8 1.4 1.4 2.1-2.1 2.4 2.4 1.4-1.4-2.4-2.4 2.1-2.1-1.4-1.4-1.8 1.8L16.2 12 21 7.2V3zm-9 7.6L6.4 5H5v1.4L10.6 12 12 10.6zm7-5.6h-1.4L12 10.6 13.4 12 19 6.4V5z"/></svg>',
     tutorial: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L1 9l11 6 9-4.9V17h2V9L12 3zm0 14.2L5 13.4V17c0 2.2 3.1 4 7 4s7-1.8 7-4v-3.6l-7 3.8z"/></svg>',
     options: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M19.4 13a7.9 7.9 0 0 0 0-2l2-1.5-2-3.5-2.3.9a7.7 7.7 0 0 0-1.7-1L15 3.5h-4l-.4 2.4a7.7 7.7 0 0 0-1.7 1L6.6 6l-2 3.5 2 1.5a7.9 7.9 0 0 0 0 2l-2 1.5 2 3.5 2.3-.9a7.7 7.7 0 0 0 1.7 1l.4 2.4h4l.4-2.4a7.7 7.7 0 0 0 1.7-1l2.3.9 2-3.5-2-1.5zM13 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" transform="translate(-1 0)"/></svg>',
     save: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>',
@@ -4546,7 +4544,7 @@
 
     openModal('', `
       <div class="menu-hero">
-        <div class="menu-hero-icon">${uiIcon('swords', '⚔️')}</div>
+        <div class="menu-hero-icon">⚔️</div>
         <div class="menu-hero-title">Emoji Warlords</div>
       </div>
       ${continueBtn}
