@@ -132,6 +132,11 @@
     color: #18120a; border-color: #f6c967;
     box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.45), inset 0 -2px 3px rgba(92, 54, 0, 0.45);
   }
+  .act-btn.bronze {
+    background: linear-gradient(180deg, #382e22 0%, #241d15 100%);
+    color: var(--vellum); border-color: #9e7838;
+    box-shadow: inset 0 1px 0 rgba(242, 198, 109, 0.22), inset 0 -2px 4px rgba(0, 0, 0, 0.45);
+  }
   .act-btn.danger { background: linear-gradient(180deg, #e05248 0%, #b52d25 100%); color: #fff; border-color: #ef6f66; }
   .act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .act-btn:active:not(:disabled) { transform: scale(0.97); }
@@ -4543,7 +4548,7 @@
         <div class="menu-hero-title">Emoji Warlords</div>
       </div>
       ${continueBtn}
-      <button class="act-btn primary" id="m-new-game">New Game</button>
+      <button class="act-btn ${continueBtn ? 'bronze' : 'primary'}" id="m-new-game">New Game</button>
       <div class="menu-row-2">
         <button class="act-btn" id="m-hotseat">Hotseat</button>
         <button class="act-btn" id="m-tutorial">${uiIcon('tutorial', '🎓')} Tutorial</button>
