@@ -331,10 +331,12 @@
     color: var(--vellum); border-color: #6b5b45;
     box-shadow: var(--bevel);
   }
-  .fc-swatch {
-    width: 100%; height: 4px; border-radius: 2px; margin-top: 2px;
-    background: var(--fc-terrain, var(--border)); opacity: 0.85;
+  .faction-card::before, .faction-card::after {
+    content: ''; position: absolute; width: 7px; height: 7px; pointer-events: none;
+    border-color: var(--fc-terrain, var(--border)); border-style: solid; opacity: 0.85;
   }
+  .faction-card::before { top: 4px; left: 4px; border-width: 1.5px 0 0 1.5px; border-top-left-radius: 2px; }
+  .faction-card::after { bottom: 4px; right: 4px; border-width: 0 1.5px 1.5px 0; border-bottom-right-radius: 2px; }
   .fc-flavor { font-size: 10px; color: var(--muted); font-weight: 600; line-height: 1.1; }
   .modal.menu-mode .modal-header { border-bottom: none; box-shadow: none; padding-bottom: 0; justify-content: flex-end; }
   .modal.menu-mode #modal-title { display: none; }
@@ -3920,9 +3922,9 @@
     const curSize = (gameState && gameState.mapSize) || 'M';
     const curDiffIdx = Math.max(0, diffOrder.indexOf(curDiff));
     const factionFlavor = {
-      EMPIRE: { terrain: 'linear-gradient(90deg,#6e8b47,#b7a168)', label: 'Plains' },
-      SYLVAN: { terrain: 'linear-gradient(90deg,#2c5e34,#4e8446)', label: 'Woods' },
-      UNDEAD: { terrain: 'linear-gradient(90deg,#5b4a78,#8ea2b8)', label: 'Snow' }
+      EMPIRE: { terrain: '#b7a168', label: 'Plains' },
+      SYLVAN: { terrain: '#4e8446', label: 'Woods' },
+      UNDEAD: { terrain: '#8ea2b8', label: 'Snow' }
     };
     const factionCardsHtml = FACTION_ORDER.map(fId => {
       const f = CONFIG.FACTIONS[fId];
@@ -3938,7 +3940,6 @@
           <span class="fc-emoji">${f.emoji}</span>
           <span class="fc-name">${shortName}</span>
           <span class="fc-flavor">${fl.label}</span>
-          <span class="fc-swatch"></span>
           ${roleTag}
         </label>`;
     }).join('');
