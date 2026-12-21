@@ -3,23 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#12151a">
+<meta name="theme-color" content="#141210">
 <link rel="manifest" href="manifest.json">
 <title>Emoji Warlords</title>
 <style>
   :root {
-    --bg: #12151a;
-    --surface: #1d222b;
-    --surface-2: #272d38;
-    --border: #363e4d;
-    --text: #f0f4f8;
-    --muted: #9aa5b1;
-    --accent: #f59e0b;
+    --bg: #141210;
+    --surface: #1f1b18;
+    --surface-2: #2b251f;
+    --border: #4d4234;
+    --border-hi: rgba(217, 203, 176, 0.16);
+    --vellum: #dfd2b8;
+    --text: #f3ece0;
+    --muted: #a89b87;
+    --accent: #e5a024;
     --empire: #1976d2;
     --sylvan: #2e7d32;
     --undead: #6a1b9a;
-    --danger: #e53935;
+    --danger: #d84339;
     --success: #43a047;
+    --font-display: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+    --bevel: inset 0 1px 0 rgba(255, 244, 214, 0.09), inset 0 -1px 4px rgba(0, 0, 0, 0.5);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -34,36 +38,47 @@
   }
   /* Top Status Bar */
   #topbar {
-    height: 48px; min-height: 48px; flex-shrink: 0; background: var(--surface);
-    border-bottom: 1px solid var(--border);
+    height: 48px; min-height: 48px; flex-shrink: 0;
+    background: linear-gradient(180deg, #27221d 0%, #1b1714 100%);
+    border-bottom: 2px solid var(--border);
+    box-shadow: inset 0 -1px 0 var(--border-hi), 0 2px 8px rgba(0, 0, 0, 0.55);
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 10px; gap: 6px; z-index: 10;
   }
   .faction-pill {
-    display: flex; align-items: center; gap: 6px; padding: 4px 10px;
-    border-radius: 999px; font-weight: 700; font-size: 13px; color: #fff;
-    white-space: nowrap;
+    display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px;
+    border-radius: 5px; font-family: var(--font-display); font-weight: 700; font-size: 13px;
+    letter-spacing: 0.03em; color: #fff; white-space: nowrap;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--fc, #1976d2) 84%, #fff 16%) 0%, var(--fc, #1976d2) 55%, color-mix(in srgb, var(--fc, #1976d2) 68%, #000 32%) 100%);
+    border: 1px solid rgba(223, 210, 184, 0.45);
+    outline: 1px solid rgba(0, 0, 0, 0.4); outline-offset: -2px;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.35), inset 0 -2px 4px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
   }
   .stat-pill {
     display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600;
-    background: var(--surface-2); padding: 4px 8px; border-radius: 8px; white-space: nowrap;
+    background: var(--surface-2); border: 1px solid var(--border);
+    box-shadow: var(--bevel); padding: 4px 8px; border-radius: 5px; white-space: nowrap;
   }
   .icon-btn {
-    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-    border-radius: 8px; height: 34px; min-width: 34px; padding: 0 10px;
+    background: linear-gradient(180deg, #322b24 0%, #241f1a 100%);
+    border: 1px solid var(--border); color: var(--vellum);
+    box-shadow: var(--bevel);
+    border-radius: 5px; height: 34px; min-width: 34px; padding: 0 10px;
     font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center;
   }
   .icon-btn:active { transform: scale(0.95); }
 
   /* Canvas Map */
   #map-wrap {
-    flex: 1 1 0%; min-height: 200px; position: relative; overflow: hidden; background: #0d1014; touch-action: none;
+    flex: 1 1 0%; min-height: 200px; position: relative; overflow: hidden; background: #100e0c; touch-action: none;
   }
   #game-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   #toast {
     position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    background: rgba(18, 21, 26, 0.92); border: 1px solid var(--border);
-    color: var(--text); padding: 6px 14px; border-radius: 999px;
+    background: rgba(24, 20, 17, 0.94); border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 var(--border-hi), 0 4px 14px rgba(0, 0, 0, 0.6);
+    color: var(--vellum); padding: 6px 14px; border-radius: 5px;
     font-size: 13px; font-weight: 600; pointer-events: none;
     opacity: 0; transition: opacity 0.2s; z-index: 15; white-space: nowrap;
   }
@@ -71,8 +86,11 @@
 
   /* Bottom Action Drawer */
   #drawer {
-    flex-shrink: 0; min-height: 132px; background: var(--surface);
-    border-top: 1px solid var(--border); padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    flex-shrink: 0; min-height: 132px;
+    background: linear-gradient(180deg, #25201b 0%, #191613 100%);
+    border-top: 2px solid var(--border);
+    box-shadow: inset 0 1px 0 var(--border-hi), 0 -3px 10px rgba(0, 0, 0, 0.55);
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
     display: flex; flex-direction: column; justify-content: space-between; gap: 6px; z-index: 10;
   }
   .drawer-info {
@@ -82,70 +100,98 @@
   .drawer-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
   .unit-avatar {
     font-size: 30px; width: 48px; height: 48px; background: var(--surface-2);
-    border: 1px solid var(--border); border-radius: 12px;
+    border: 1px solid var(--border); border-radius: 6px;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 244, 214, 0.08);
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .info-lines { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-  .info-title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info-title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
   .info-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stack-strip { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; max-width: 185px; flex-shrink: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .stack-strip::-webkit-scrollbar { display: none; }
   .stack-chip {
     background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-    border-radius: 8px; padding: 4px 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    box-shadow: var(--bevel);
+    border-radius: 5px; padding: 4px 6px; font-size: 12px; font-weight: 700; cursor: pointer;
     display: flex; align-items: center; gap: 3px; flex-shrink: 0;
   }
-  .stack-chip.active { border-color: var(--accent); background: rgba(245, 158, 11, 0.2); }
+  .stack-chip.active { border-color: var(--accent); background: rgba(229, 160, 36, 0.2); }
   .drawer-actions {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
   }
   .act-btn {
-    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-    border-radius: 8px; height: 42px; font-size: 12px; font-weight: 700;
+    background: linear-gradient(180deg, #322b24 0%, #241f1a 100%);
+    border: 1px solid var(--border); color: var(--text);
+    box-shadow: var(--bevel);
+    border-radius: 5px; height: 42px; font-size: 12px; font-weight: 700;
     cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
     padding: 0 4px;
   }
-  .act-btn.primary { background: var(--accent); color: #111; border-color: var(--accent); }
-  .act-btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .act-btn.primary {
+    background: linear-gradient(180deg, #f2b43b 0%, #c98512 100%);
+    color: #18120a; border-color: #f6c967;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.45), inset 0 -2px 3px rgba(92, 54, 0, 0.45);
+  }
+  .act-btn.danger { background: linear-gradient(180deg, #e05248 0%, #b52d25 100%); color: #fff; border-color: #ef6f66; }
   .act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .act-btn:active:not(:disabled) { transform: scale(0.97); }
 
   /* Modals */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(12, 10, 8, 0.58) 0%, rgba(6, 5, 4, 0.88) 100%);
+    backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
     display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999;
   }
   .modal-backdrop.open { display: flex; }
   .modal {
-    background: #1d222b; border: 1px solid var(--border); border-radius: 14px;
+    background-color: var(--surface);
+    background-image:
+      radial-gradient(circle at 8px 8px, rgba(217, 203, 176, 0.55) 1.25px, transparent 1.75px),
+      radial-gradient(circle at calc(100% - 8px) 8px, rgba(217, 203, 176, 0.55) 1.25px, transparent 1.75px),
+      radial-gradient(circle at 8px calc(100% - 8px), rgba(217, 203, 176, 0.55) 1.25px, transparent 1.75px),
+      radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), rgba(217, 203, 176, 0.55) 1.25px, transparent 1.75px),
+      linear-gradient(180deg, #25201b 0%, #1c1815 100%);
+    border: 1px solid #5c4e3d; border-radius: 6px;
+    outline: 1px solid rgba(217, 203, 176, 0.18); outline-offset: -4px;
     width: 100%; max-width: 440px; min-height: 160px; max-height: 85%;
     display: flex; flex-direction: column; flex-shrink: 0;
-    overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.10), inset 0 -2px 8px rgba(0, 0, 0, 0.55), 0 14px 36px rgba(0, 0, 0, 0.72);
   }
   .modal-header {
-    padding: 12px 16px; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 16px;
+    padding: 13px 18px 11px; border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 0 rgba(217, 203, 176, 0.08);
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--font-display); font-weight: 700; font-size: 17px;
+    letter-spacing: 0.04em; color: var(--vellum);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   }
   .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
   .modal-footer {
     padding: 10px 16px; border-top: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(217, 203, 176, 0.08);
     display: flex; justify-content: flex-end; gap: 8px;
   }
   .list-card {
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px;
+    box-shadow: var(--bevel);
     padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
   .list-card-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .list-card-emoji { font-size: 26px; }
   .btn-sm {
-    background: var(--accent); color: #111; border: none; border-radius: 8px;
+    background: linear-gradient(180deg, #f2b43b 0%, #c98512 100%);
+    color: #18120a; border: 1px solid #f6c967; border-radius: 5px;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.4);
     padding: 8px 12px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;
   }
-  .btn-sm.sec { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm.sec { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: var(--bevel); }
   .btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }
   .battle-log {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
-    background: #0d1014; border: 1px solid var(--border); border-radius: 8px;
+    background: #120f0d; border: 1px solid var(--border); border-radius: 5px;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
     padding: 10px; max-height: 240px; overflow-y: auto; line-height: 1.5;
   }
   .test-pass { color: #66bb6a; font-weight: 700; }
@@ -154,38 +200,41 @@
   /* New Game Controls */
   .new-game-box {
     display: flex; flex-direction: column; gap: 12px;
-    background: rgba(13, 16, 20, 0.45); border: 1px solid var(--border);
-    border-radius: 12px; padding: 12px;
+    background: rgba(16, 13, 10, 0.5); border: 1px solid var(--border);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    border-radius: 6px; padding: 12px;
   }
   .field-label {
     font-size: 11px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.06em; color: var(--muted);
+    letter-spacing: 0.08em; color: var(--vellum); opacity: 0.8;
   }
   .faction-grid {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
   }
   .faction-card {
     position: relative; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 4px; padding: 10px 6px; border-radius: 10px;
-    background: var(--surface-2); border: 2px solid var(--border);
+    justify-content: center; gap: 4px; padding: 10px 6px; border-radius: 5px;
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    box-shadow: var(--bevel);
     cursor: pointer; text-align: center; transition: border-color 0.15s, background 0.15s, transform 0.1s;
   }
   .faction-card input { position: absolute; opacity: 0; pointer-events: none; }
   .faction-card:active { transform: scale(0.97); }
   .faction-card .fc-emoji { font-size: 24px; line-height: 1; }
-  .faction-card .fc-name { font-size: 12px; font-weight: 700; color: var(--text); }
+  .faction-card .fc-name { font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--vellum); }
   .faction-card.selected {
     border-color: var(--fc-color, var(--accent));
-    background: color-mix(in srgb, var(--fc-color, var(--accent)) 22%, var(--surface-2));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc-color, var(--accent)) 45%, transparent);
+    background: color-mix(in srgb, var(--fc-color, var(--accent)) 16%, var(--surface-2));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc-color, var(--accent)) 40%, transparent), var(--bevel);
   }
   .size-grid {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
   }
   .size-pill {
     position: relative; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 2px; padding: 8px 4px; border-radius: 10px;
-    background: var(--surface-2); border: 2px solid var(--border);
+    justify-content: center; gap: 2px; padding: 8px 4px; border-radius: 5px;
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    box-shadow: var(--bevel);
     cursor: pointer; text-align: center; transition: border-color 0.15s, background 0.15s;
   }
   .size-pill input { position: absolute; opacity: 0; pointer-events: none; }
@@ -193,14 +242,16 @@
   .size-pill .sp-dim { font-size: 10px; color: var(--muted); font-weight: 600; }
   .size-pill.selected {
     border-color: var(--accent);
-    background: rgba(245, 158, 11, 0.16);
+    background: rgba(229, 160, 36, 0.20);
+    box-shadow: 0 0 0 1px rgba(229, 160, 36, 0.42), var(--bevel);
   }
+  .new-game-box .act-btn.primary { margin-top: 6px; }
   .diff-wrap { display: flex; flex-direction: column; gap: 6px; }
   .diff-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .diff-badge {
-    font-size: 12px; font-weight: 700; color: var(--accent);
-    background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35);
-    padding: 2px 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; color: var(--vellum);
+    background: rgba(217, 203, 176, 0.12); border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 4px;
   }
   .diff-slider {
     -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
@@ -209,80 +260,135 @@
   }
   .diff-slider::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 20px; height: 20px;
-    border-radius: 50%; background: var(--accent); border: 2px solid #111;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.45); cursor: pointer;
+    border-radius: 50%; background: var(--accent); border: 2px solid #18120a;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.55); cursor: pointer;
   }
   .diff-slider::-moz-range-thumb {
     width: 20px; height: 20px; border-radius: 50%; background: var(--accent);
-    border: 2px solid #111; box-shadow: 0 2px 6px rgba(0,0,0,0.45); cursor: pointer;
+    border: 2px solid #18120a; box-shadow: 0 2px 6px rgba(0,0,0,0.55); cursor: pointer;
   }
   .diff-ticks {
     display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 600;
   }
   .diff-desc { font-size: 12px; color: var(--muted); min-height: 16px; }
   .town-status {
-    background: rgba(13, 16, 20, 0.55); border: 1px solid var(--border);
-    border-radius: 10px; padding: 9px 12px; font-size: 12px; font-weight: 600;
+    background: rgba(16, 13, 10, 0.6); border: 1px solid var(--border);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+    border-radius: 5px; padding: 9px 12px; font-size: 12px; font-weight: 600;
     color: var(--text); display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
   .status-pill {
-    font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 8px;
-    background: rgba(245, 158, 11, 0.16); color: var(--accent);
-    border: 1px solid rgba(245, 158, 11, 0.4); white-space: nowrap;
+    font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 4px;
+    background: rgba(217, 203, 176, 0.14); color: var(--vellum);
+    border: 1px solid var(--border); white-space: nowrap;
   }
   .menu-hero {
     display: flex; flex-direction: column; align-items: center; text-align: center;
     padding: 8px 0 6px; gap: 6px;
   }
   .menu-hero-icon { font-size: 46px; line-height: 1; }
-  .menu-hero-title { font-size: 24px; font-weight: 800; letter-spacing: 0.02em; color: var(--text); }
-  .modal.menu-mode .modal-header { border-bottom: none; padding-bottom: 0; justify-content: flex-end; }
+  .menu-hero-title {
+    font-family: var(--font-display); font-size: 25px; font-weight: 700;
+    letter-spacing: 0.06em; font-variant: small-caps; color: var(--vellum);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+  }
+  .menu-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .menu-divider { height: 1px; background: var(--border); opacity: 0.6; margin: 2px 0; }
+  .opt-card {
+    background: rgba(16, 13, 10, 0.45); border: 1px solid var(--border);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.4);
+    border-radius: 6px; padding: 11px 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .toggle-row {
+    width: 100%; justify-content: space-between; padding: 0 12px;
+  }
+  .state-chip {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.06em; padding: 3px 8px;
+    border-radius: 4px; text-transform: uppercase;
+  }
+  .state-chip.on {
+    background: rgba(67, 160, 71, 0.24); color: #8be08f; border: 1px solid rgba(102, 187, 106, 0.55);
+  }
+  .state-chip.off {
+    background: rgba(255, 255, 255, 0.05); color: var(--muted); border: 1px solid var(--border);
+  }
+  .seg-ctrl {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    background: #14110e; border: 1px solid var(--border); border-radius: 5px; padding: 3px;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+  }
+  .seg-btn {
+    height: 34px; border-radius: 4px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .seg-btn.active {
+    background: linear-gradient(180deg, #3b3228 0%, #2a231c 100%);
+    color: var(--vellum); border-color: #6b5b45;
+    box-shadow: var(--bevel);
+  }
+  .faction-card::before, .faction-card::after {
+    content: ''; position: absolute; width: 7px; height: 7px; pointer-events: none;
+    border-color: var(--fc-terrain, var(--border)); border-style: solid; opacity: 0.85;
+  }
+  .faction-card::before { top: 4px; left: 4px; border-width: 1.5px 0 0 1.5px; border-top-left-radius: 2px; }
+  .faction-card::after { bottom: 4px; right: 4px; border-width: 0 1.5px 1.5px 0; border-bottom-right-radius: 2px; }
+  .fc-flavor { font-size: 10px; color: var(--muted); font-weight: 600; line-height: 1.1; }
+  .modal.menu-mode .modal-header { border-bottom: none; box-shadow: none; padding-bottom: 0; justify-content: flex-end; }
   .modal.menu-mode #modal-title { display: none; }
   .faction-pill { cursor: pointer; }
   .faction-pill:active { transform: scale(0.96); }
   .info-dropdown {
     position: absolute; top: 52px; left: 10px; right: 10px; max-width: 340px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    padding: 12px; box-shadow: 0 12px 28px rgba(0,0,0,0.55); z-index: 30;
+    background: linear-gradient(180deg, #25201b 0%, #1c1815 100%);
+    border: 1px solid #5c4e3d; border-radius: 6px;
+    outline: 1px solid rgba(217, 203, 176, 0.16); outline-offset: -3px;
+    padding: 12px; box-shadow: inset 0 1px 0 var(--border-hi), 0 12px 28px rgba(0,0,0,0.65); z-index: 30;
     display: none; flex-direction: column; gap: 10px; font-size: 12px;
   }
   .info-dropdown.open { display: flex; }
   .info-meta {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    padding-bottom: 8px; border-bottom: 1px solid var(--border); font-weight: 700; color: var(--text);
+    padding-bottom: 8px; border-bottom: 1px solid var(--border); font-weight: 700; color: var(--vellum);
   }
   .info-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 5px 8px; border-radius: 8px; background: var(--surface-2);
+    padding: 5px 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid rgba(77, 66, 52, 0.6);
   }
   .info-row.dead { opacity: 0.45; text-decoration: line-through; }
-  .info-row-left { display: flex; align-items: center; gap: 6px; font-weight: 700; min-width: 0; }
+  .info-row-left { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 700; min-width: 0; color: var(--vellum); }
   .info-row-stats { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; flex-shrink: 0; }
   .info-econ {
     display: flex; justify-content: space-between; padding-top: 6px;
     border-top: 1px solid var(--border); color: var(--muted); font-weight: 600;
   }
   .tutorial-banner {
-    display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    width: min(92%, 440px); z-index: 15;
-    background: rgba(15, 23, 42, 0.94); border: 1.5px solid #fbbf24;
-    border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-    color: var(--text); font-size: 13px; line-height: 1.4;
-    align-items: flex-start; gap: 10px;
+    display: none; position: absolute; bottom: 8px; left: 8px; right: 8px;
+    max-width: 520px; margin: 0 auto; z-index: 15;
+    background: rgba(24, 20, 17, 0.93); border: 1px solid #5c4e3d;
+    border-left: 3px solid var(--accent); border-radius: 5px; padding: 7px 10px;
+    box-shadow: inset 0 1px 0 var(--border-hi), 0 4px 16px rgba(0, 0, 0, 0.65);
+    color: var(--text); font-size: 12px; line-height: 1.35;
+    align-items: center; gap: 8px;
   }
   .tutorial-banner.visible { display: flex; }
   .tutorial-step-tag {
-    font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;
-    letter-spacing: 0.4px; margin-bottom: 2px;
+    font-family: var(--font-display); font-size: 10px; font-weight: 700; color: var(--accent);
+    background: rgba(229, 160, 36, 0.14); border: 1px solid rgba(229, 160, 36, 0.35);
+    border-radius: 3px; padding: 1px 5px; letter-spacing: 0.04em;
+    flex-shrink: 0; white-space: nowrap;
   }
-  .tutorial-close {
-    background: none; border: none; color: var(--muted); font-size: 15px;
-    cursor: pointer; padding: 0 2px; line-height: 1; flex-shrink: 0;
+  .tutorial-skip {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--vellum);
+    border-radius: 4px; font-size: 11px; font-weight: 700; padding: 4px 7px;
+    cursor: pointer; flex-shrink: 0; white-space: nowrap;
   }
+  .tutorial-skip:active { transform: scale(0.96); }
   .minimap-toggle {
     position: absolute; top: 10px; right: 10px; z-index: 12;
-    width: 34px; height: 34px; border-radius: 10px;
-    background: rgba(15, 23, 42, 0.86); border: 1px solid var(--border);
+    width: 34px; height: 34px; border-radius: 5px;
+    background: rgba(31, 27, 24, 0.9); border: 1px solid var(--border);
+    box-shadow: var(--bevel);
     color: var(--text); font-size: 16px; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 4px 12px rgba(0,0,0,0.35);
@@ -2545,7 +2651,7 @@
   };
   document.addEventListener('pointerdown', (e) => {
     if (!infoDropdown.classList.contains('open')) return;
-    if (!infoDropdown.contains(e.target) && e.target.id !== 'faction-badge') {
+    if (!infoDropdown.contains(e.target) && !e.target.closest('#faction-badge')) {
       infoDropdown.classList.remove('open');
     }
   });
@@ -2555,8 +2661,8 @@
     if (!gameState) return;
     const fId = gameState.humanFaction, f = CONFIG.FACTIONS[fId];
     const badge = document.getElementById('faction-badge');
-    badge.textContent = `${f.emoji} ${f.name.split(' ')[0]} ▾`;
-    badge.style.background = f.color;
+    badge.innerHTML = `<span>${f.emoji}</span><span>${f.name.split(' ')[0]}</span><span style="opacity:0.75;font-size:10px">▾</span>`;
+    badge.style.setProperty('--fc', f.color);
 
     const ownedTowns = gameState.towns.filter(t => t.owner === fId);
     const income = ownedTowns.reduce((s, t) => s + t.income, 0);
@@ -2973,12 +3079,11 @@
     }
     const step = TutorialScenario.STEPS[gameState.tutorialStep];
     if (!step) { tutorialBannerEl.classList.remove('visible'); return; }
+    const idx = gameState.tutorialStep + 1, total = TutorialScenario.STEPS.length;
     tutorialBannerEl.innerHTML = `
-      <div style="flex:1;min-width:0;">
-        <div class="tutorial-step-tag">${step.title}</div>
-        <div>${step.text}</div>
-      </div>
-      <button class="tutorial-close" id="tut-dismiss" aria-label="Hide hint">✕</button>
+      <span class="tutorial-step-tag">${idx}/${total}</span>
+      <div style="flex:1;min-width:0;">${step.text}</div>
+      <button class="tutorial-skip" id="tut-dismiss" aria-label="Skip tutorial">Skip ›</button>
     `;
     tutorialBannerEl.classList.add('visible');
     const dis = document.getElementById('tut-dismiss');
@@ -3812,18 +3917,25 @@
     const curDiff = (gameState && gameState.difficulty) || 'normal';
     const curSize = (gameState && gameState.mapSize) || 'M';
     const curDiffIdx = Math.max(0, diffOrder.indexOf(curDiff));
+    const factionFlavor = {
+      EMPIRE: { terrain: '#b7a168', label: 'Plains' },
+      SYLVAN: { terrain: '#4e8446', label: 'Woods' },
+      UNDEAD: { terrain: '#8ea2b8', label: 'Snow' }
+    };
     const factionCardsHtml = FACTION_ORDER.map(fId => {
       const f = CONFIG.FACTIONS[fId];
+      const fl = factionFlavor[fId] || { terrain: f.color, label: '' };
       const shortName = f.name.split(' ')[0];
       const checked = hotseat ? curHumans.includes(fId) : (fId === curFaction);
       const roleTag = hotseat
         ? `<span class="fc-role" style="font-size:11px;opacity:0.85;margin-top:2px;">${checked ? '👤 Human' : '🤖 AI'}</span>`
         : '';
       return `
-        <label class="faction-card${checked ? ' selected' : ''}" style="--fc-color:${f.color}" data-faction="${fId}">
+        <label class="faction-card${checked ? ' selected' : ''}" style="--fc-color:${f.color};--fc-terrain:${fl.terrain}" data-faction="${fId}">
           <input type="${hotseat ? 'checkbox' : 'radio'}" name="new-faction" value="${fId}" ${checked ? 'checked' : ''}>
           <span class="fc-emoji">${f.emoji}</span>
           <span class="fc-name">${shortName}</span>
+          <span class="fc-flavor">${fl.label}</span>
           ${roleTag}
         </label>`;
     }).join('');
@@ -4309,35 +4421,40 @@
   function showOptionsModal() {
     const mVol = MusicEngine.getVolume();
     const sVol = SfxEngine.getVolume();
-    const offlineInitLabel = OfflineCache.isLocalFile()
-      ? '✈️ Offline Mode: Local File'
-      : (OfflineCache.isSupported() ? '✈️ Offline Mode: Checking…' : '✈️ Offline Mode: Unsupported');
+    const chipHtml = (on, label = null) => `<span class="state-chip ${on ? 'on' : 'off'}">${label || (on ? 'ON' : 'OFF')}</span>`;
+    const offlineInitChip = OfflineCache.isLocalFile()
+      ? chipHtml(true, 'LOCAL')
+      : (OfflineCache.isSupported() ? chipHtml(false, '…') : chipHtml(false, 'N/A'));
     const offlineHint = OfflineCache.isLocalFile()
       ? 'Already running from a local file — works offline.'
       : 'Caches the game in your browser so it reloads without internet (e.g. on a flight).';
     openModal('⚙️ Options', `
-      <div style="display:flex;flex-direction:column;gap:14px;padding:4px 0">
-        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
-          <button class="act-btn" id="opt-music-toggle" style="margin-bottom:10px">Music: ${MusicEngine.isEnabled() ? 'On' : 'Off'}</button>
-          <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:4px">
-            <span>Music Volume</span>
+      <div style="display:flex;flex-direction:column;gap:12px;padding:2px 0">
+        <div class="opt-card">
+          <button class="act-btn toggle-row" id="opt-music-toggle"><span>🎵 Music</span>${chipHtml(MusicEngine.isEnabled())}</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)">
+            <span>Volume</span>
             <span id="opt-music-vol-val">${mVol}%</span>
           </div>
-          <input type="range" id="opt-music-vol" min="0" max="100" value="${mVol}" style="width:100%;accent-color:#f59e0b">
+          <input type="range" id="opt-music-vol" min="0" max="100" value="${mVol}" style="width:100%;accent-color:var(--accent)">
         </div>
-        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
-          <button class="act-btn" id="opt-sfx-toggle" style="margin-bottom:10px">SFX: ${SfxEngine.isEnabled() ? 'On' : 'Off'}</button>
-          <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:4px">
-            <span>SFX Volume</span>
+        <div class="opt-card">
+          <button class="act-btn toggle-row" id="opt-sfx-toggle"><span>🔊 Sound Effects</span>${chipHtml(SfxEngine.isEnabled())}</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)">
+            <span>Volume</span>
             <span id="opt-sfx-vol-val">${sVol}%</span>
           </div>
-          <input type="range" id="opt-sfx-vol" min="0" max="100" value="${sVol}" style="width:100%;accent-color:#f59e0b">
+          <input type="range" id="opt-sfx-vol" min="0" max="100" value="${sVol}" style="width:100%;accent-color:var(--accent)">
         </div>
-        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
-          <button class="act-btn" id="opt-visual-toggle" style="margin-bottom:0">Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}</button>
+        <div class="opt-card">
+          <div class="field-label">Visual Mode</div>
+          <div class="seg-ctrl" id="opt-visual-seg">
+            <button type="button" class="seg-btn${pixelArtMode ? ' active' : ''}" data-visual="pixel">Pixel</button>
+            <button type="button" class="seg-btn${!pixelArtMode ? ' active' : ''}" data-visual="emoji">Emoji</button>
+          </div>
         </div>
-        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px">
-          <button class="act-btn" id="opt-offline-toggle" ${OfflineCache.isSupported() ? '' : 'disabled'} style="margin-bottom:8px">${offlineInitLabel}</button>
+        <div class="opt-card">
+          <button class="act-btn toggle-row" id="opt-offline-toggle" ${OfflineCache.isSupported() ? '' : 'disabled'}><span>✈️ Offline Mode</span>${offlineInitChip}</button>
           <div style="font-size:12px;color:var(--muted);line-height:1.35">${offlineHint}</div>
         </div>
       </div>
@@ -4345,7 +4462,7 @@
 
     document.getElementById('opt-music-toggle').onclick = () => {
       const on = MusicEngine.toggle();
-      document.getElementById('opt-music-toggle').textContent = `Music: ${on ? 'On' : 'Off'}`;
+      document.getElementById('opt-music-toggle').innerHTML = `<span>🎵 Music</span>${chipHtml(on)}`;
       showToast(on ? 'Music enabled' : 'Music muted');
     };
     document.getElementById('opt-music-vol').oninput = (e) => {
@@ -4354,46 +4471,49 @@
     };
     document.getElementById('opt-sfx-toggle').onclick = () => {
       const on = SfxEngine.toggle();
-      document.getElementById('opt-sfx-toggle').textContent = `SFX: ${on ? 'On' : 'Off'}`;
+      document.getElementById('opt-sfx-toggle').innerHTML = `<span>🔊 Sound Effects</span>${chipHtml(on)}`;
       showToast(on ? 'SFX enabled' : 'SFX muted');
     };
     document.getElementById('opt-sfx-vol').oninput = (e) => {
       const v = SfxEngine.setVolume(Number(e.target.value));
       document.getElementById('opt-sfx-vol-val').textContent = `${v}%`;
     };
-    document.getElementById('opt-visual-toggle').onclick = () => {
-      pixelArtMode = !pixelArtMode;
-      try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
-      document.getElementById('opt-visual-toggle').textContent = `Visual Mode: ${pixelArtMode ? 'Pixel Art' : 'Emoji'}`;
-      render();
-      showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
-    };
+    document.querySelectorAll('#opt-visual-seg .seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        const nextPixel = btn.dataset.visual === 'pixel';
+        if (nextPixel === pixelArtMode) return;
+        pixelArtMode = nextPixel;
+        try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
+        document.querySelectorAll('#opt-visual-seg .seg-btn').forEach(b => b.classList.toggle('active', (b.dataset.visual === 'pixel') === pixelArtMode));
+        render();
+        showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
+      };
+    });
     if (OfflineCache.isSupported()) {
       const offBtn = document.getElementById('opt-offline-toggle');
       let offlineOn = false;
+      const setOffChip = (on, label = null) => { if (offBtn) offBtn.innerHTML = `<span>✈️ Offline Mode</span>${chipHtml(on, label)}`; };
       OfflineCache.isEnabled().then((on) => {
         offlineOn = on;
-        if (offBtn) offBtn.textContent = `✈️ Offline Mode: ${on ? 'On' : 'Off'}`;
-      }).catch(() => {
-        if (offBtn) offBtn.textContent = '✈️ Offline Mode: Off';
-      });
+        setOffChip(on);
+      }).catch(() => setOffChip(false));
       offBtn.onclick = async () => {
         offBtn.disabled = true;
         try {
           if (offlineOn) {
             await OfflineCache.disable();
             offlineOn = false;
-            offBtn.textContent = '✈️ Offline Mode: Off';
+            setOffChip(false);
             showToast('Offline cache cleared');
           } else {
-            offBtn.textContent = '✈️ Offline Mode: Caching…';
+            setOffChip(false, '…');
             await OfflineCache.enable();
             offlineOn = true;
-            offBtn.textContent = '✈️ Offline Mode: On';
+            setOffChip(true);
             showToast('Offline mode enabled — ready for offline play');
           }
         } catch (e) {
-          offBtn.textContent = `✈️ Offline Mode: ${offlineOn ? 'On' : 'Off'}`;
+          setOffChip(offlineOn);
           showToast('Could not update offline cache');
         } finally {
           offBtn.disabled = false;
@@ -4406,21 +4526,26 @@
   function showMenuModal() {
     const hasAutosave = !gameState && !!StorageSystem.load('autosave');
     const continueBtn = gameState
-      ? `<button class="act-btn" id="m-continue">Resume Game</button>`
-      : (hasAutosave ? `<button class="act-btn" id="m-continue">Continue Autosave</button>` : '');
+      ? `<button class="act-btn primary" id="m-continue">Resume Game</button>`
+      : (hasAutosave ? `<button class="act-btn primary" id="m-continue">Continue Autosave</button>` : '');
 
     openModal('', `
       <div class="menu-hero">
         <div class="menu-hero-icon">⚔️</div>
         <div class="menu-hero-title">Emoji Warlords</div>
       </div>
-      <button class="act-btn primary" id="m-new-game">New Game</button>
-      <button class="act-btn" id="m-hotseat">Hotseat Game</button>
-      <button class="act-btn" id="m-tutorial">🎓 Tutorial</button>
       ${continueBtn}
+      <button class="act-btn primary" id="m-new-game">New Game</button>
+      <div class="menu-row-2">
+        <button class="act-btn" id="m-hotseat">Hotseat</button>
+        <button class="act-btn" id="m-tutorial">🎓 Tutorial</button>
+      </div>
+      <div class="menu-divider"></div>
       <button class="act-btn" id="m-options">⚙️ Options</button>
-      <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>Save Slot 1</button>
-      <button class="act-btn" id="m-load">Load Slot 1</button>
+      <div class="menu-row-2">
+        <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>💾 Save Slot 1</button>
+        <button class="act-btn" id="m-load">📂 Load Slot 1</button>
+      </div>
       <button class="act-btn" id="m-tests" style="${devTestsUnlocked ? '' : 'display:none'}">Run Unit Tests</button>
       <button class="act-btn" id="m-sim" style="${devTestsUnlocked ? '' : 'display:none'}">Run Balance Simulation</button>
       <button class="act-btn" id="m-showcase" style="${devTestsUnlocked ? '' : 'display:none'}">Load Sprite Showcase</button>
