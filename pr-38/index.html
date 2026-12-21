@@ -3513,7 +3513,7 @@
     const playNewDay = () => {
       if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
       if (!init()) return;
-      const t0 = ac.currentTime + 0.01, sc = 1 / 0.85, g = 0.25;
+      const t0 = ac.currentTime + 0.01, sc = 1 / 0.60, g = 0.25;
       // Approved Heroes Dawn (harp): rising D-major harp arpeggio + soft morning flute fifth
       const notes = [293.66, 369.99, 440, 587.33, 659.25, 880];
       notes.forEach((f, i) => {
