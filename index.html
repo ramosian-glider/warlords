@@ -1057,7 +1057,7 @@
   // =========================================================================
   const AIController = {
     async runTurn(state, factionId, delayMs = 0, onStep = null) {
-      if (!state.factions[factionId].alive || state.winner) return;
+      if (!state.factions[factionId].alive || state.winner || state.isTutorial) return;
       const diff = getDifficulty(state);
       const pause = () => delayMs > 0 ? new Promise(r => setTimeout(r, delayMs)) : null;
       const myTowns = state.towns.filter(t => t.owner === factionId);
@@ -1492,6 +1492,11 @@
       TestRunner.assert(s.isTutorial && s.tutorialStep === 0, 'Tutorial starts at step 0');
       TestRunner.assert(s.map.width === 10 && s.map.height === 10 && s.towns.length === 3, 'Tutorial has 10x10 map and 3 towns');
       TestRunner.assert(s.factions.EMPIRE.alive && s.factions.UNDEAD.alive && !s.factions.SYLVAN.alive, 'Tutorial is 1v1 Empire vs Undead');
+      AIController.runTurn(s, 'UNDEAD', 0);
+      const bonehold = s.towns.find(t => t.id === 'tut_und');
+      const skelFront = s.units.find(u => u.owner === 'UNDEAD' && u.x === 6 && u.y === 3);
+      TestRunner.assert(bonehold && bonehold.prodUnit === null, 'Bonehold does not produce units during tutorial');
+      TestRunner.assert(!!skelFront, 'Front Undead skeleton stays at (6,3) during tutorial');
     },
     test_music_engine_delay_and_toggle() {
       if (typeof MusicEngine === 'undefined') return;
