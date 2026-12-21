@@ -136,7 +136,9 @@
 
   /* Modals */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(10, 8, 6, 0.78);
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(12, 10, 8, 0.58) 0%, rgba(6, 5, 4, 0.88) 100%);
+    backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
     display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999;
   }
   .modal-backdrop.open { display: flex; }
@@ -3907,18 +3909,26 @@
     const curDiff = (gameState && gameState.difficulty) || 'normal';
     const curSize = (gameState && gameState.mapSize) || 'M';
     const curDiffIdx = Math.max(0, diffOrder.indexOf(curDiff));
+    const factionFlavor = {
+      EMPIRE: { terrain: 'linear-gradient(90deg,#6e8b47,#b7a168)', label: 'Plains' },
+      SYLVAN: { terrain: 'linear-gradient(90deg,#2c5e34,#4e8446)', label: 'Woods' },
+      UNDEAD: { terrain: 'linear-gradient(90deg,#5b4a78,#8ea2b8)', label: 'Snow' }
+    };
     const factionCardsHtml = FACTION_ORDER.map(fId => {
       const f = CONFIG.FACTIONS[fId];
+      const fl = factionFlavor[fId] || { terrain: f.color, label: '' };
       const shortName = f.name.split(' ')[0];
       const checked = hotseat ? curHumans.includes(fId) : (fId === curFaction);
       const roleTag = hotseat
         ? `<span class="fc-role" style="font-size:11px;opacity:0.85;margin-top:2px;">${checked ? '👤 Human' : '🤖 AI'}</span>`
         : '';
       return `
-        <label class="faction-card${checked ? ' selected' : ''}" style="--fc-color:${f.color}" data-faction="${fId}">
+        <label class="faction-card${checked ? ' selected' : ''}" style="--fc-color:${f.color};--fc-terrain:${fl.terrain}" data-faction="${fId}">
           <input type="${hotseat ? 'checkbox' : 'radio'}" name="new-faction" value="${fId}" ${checked ? 'checked' : ''}>
           <span class="fc-emoji">${f.emoji}</span>
           <span class="fc-name">${shortName}</span>
+          <span class="fc-flavor">${fl.label}</span>
+          <span class="fc-swatch"></span>
           ${roleTag}
         </label>`;
     }).join('');
