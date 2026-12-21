@@ -379,12 +379,6 @@
     border-radius: 3px; padding: 1px 5px; letter-spacing: 0.04em;
     flex-shrink: 0; white-space: nowrap;
   }
-  .tutorial-skip {
-    background: var(--surface-2); border: 1px solid var(--border); color: var(--vellum);
-    border-radius: 4px; font-size: 11px; font-weight: 700; padding: 4px 7px;
-    cursor: pointer; flex-shrink: 0; white-space: nowrap;
-  }
-  .tutorial-skip:active { transform: scale(0.96); }
   .minimap-toggle {
     position: absolute; top: 10px; right: 10px; z-index: 12;
     width: 34px; height: 34px; border-radius: 5px;
@@ -3084,11 +3078,8 @@
     tutorialBannerEl.innerHTML = `
       <span class="tutorial-step-tag">${idx}/${total}</span>
       <div style="flex:1;min-width:0;">${step.text}</div>
-      <button class="tutorial-skip" id="tut-dismiss" aria-label="Skip tutorial">Skip ›</button>
     `;
     tutorialBannerEl.classList.add('visible');
-    const dis = document.getElementById('tut-dismiss');
-    if (dis) dis.onclick = () => { gameState.tutorialDismissed = true; updateTutorialBanner(); };
   }
   function advanceTutorialTo(stepIdx) {
     if (!gameState || !gameState.isTutorial || gameState.tutorialStep >= stepIdx) return;
