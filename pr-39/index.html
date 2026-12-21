@@ -1265,7 +1265,8 @@
         ['test_music_engine_delay_and_toggle', this.test_music_engine_delay_and_toggle],
         ['test_audio_options_and_sfx', this.test_audio_options_and_sfx],
         ['test_straight_attack_approach', this.test_straight_attack_approach],
-        ['test_turn_phase_machine', this.test_turn_phase_machine]
+        ['test_turn_phase_machine', this.test_turn_phase_machine],
+        ['test_completed_anim_included_in_stack_render', this.test_completed_anim_included_in_stack_render]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1563,6 +1564,36 @@
       } finally {
         unsub();
         TurnPhaseMachine.transition(prevPhase, Object.assign({}, prevMeta, { silent: true }));
+      }
+    },
+    test_completed_anim_included_in_stack_render() {
+      if (typeof ctx === 'undefined' || typeof render !== 'function') return;
+      const origState = gameState;
+      const origFillText = ctx.fillText;
+      const texts = [];
+      try {
+        const s = MapGen.generate('EMPIRE', 777, 'normal', 'small');
+        s.units = [
+          createUnit('EMP_GUARD', 'EMPIRE', 2, 2),
+          createUnit('EMP_GUARD', 'EMPIRE', 2, 2),
+          createUnit('EMP_GUARD', 'EMPIRE', 2, 2)
+        ];
+        gameState = s;
+        centerCameraOn(2, 2);
+        animatingUnits.clear();
+        animatingUnits.set(s.units[2].id, {
+          fromX: 1, fromY: 2, toX: 2, toY: 2,
+          start: performance.now() - 1000, duration: 200
+        });
+        ctx.fillText = function(txt) { texts.push(String(txt)); return origFillText.apply(this, arguments); };
+        render();
+        TestRunner.assert(animatingUnits.size === 0, 'Completed animation is pruned during render');
+        TestRunner.assert(texts.includes('×3'), `Expected stack count chip "×3" on landing frame, got [${texts.filter(t => t.startsWith('×')).join(',')}]`);
+        TestRunner.assert(!texts.includes('×2'), 'Stale "×2" chip must not be rendered on landing frame');
+      } finally {
+        ctx.fillText = origFillText;
+        animatingUnits.clear();
+        gameState = origState;
       }
     }
   };
