@@ -46,7 +46,7 @@
     padding: 0 10px; gap: 6px; z-index: 10;
   }
   .faction-pill {
-    display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 5px;
+    display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px;
     border-radius: 5px; font-family: var(--font-display); font-weight: 700; font-size: 13px;
     letter-spacing: 0.03em; color: #fff; white-space: nowrap;
     background: linear-gradient(180deg, color-mix(in srgb, var(--fc, #1976d2) 84%, #fff 16%) 0%, var(--fc, #1976d2) 55%, color-mix(in srgb, var(--fc, #1976d2) 68%, #000 32%) 100%);
@@ -54,12 +54,6 @@
     outline: 1px solid rgba(0, 0, 0, 0.4); outline-offset: -2px;
     box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.35), inset 0 -2px 4px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.45);
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
-  }
-  .faction-crest {
-    width: 22px; height: 22px; border-radius: 50%;
-    background: rgba(16, 13, 10, 0.45); border: 1px solid rgba(223, 210, 184, 0.45);
-    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
   }
   .stat-pill {
     display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600;
@@ -2667,7 +2661,7 @@
     if (!gameState) return;
     const fId = gameState.humanFaction, f = CONFIG.FACTIONS[fId];
     const badge = document.getElementById('faction-badge');
-    badge.innerHTML = `<span class="faction-crest">${f.emoji}</span><span>${f.name.split(' ')[0]}</span><span style="opacity:0.75;font-size:10px">▾</span>`;
+    badge.innerHTML = `<span>${f.emoji}</span><span>${f.name.split(' ')[0]}</span><span style="opacity:0.75;font-size:10px">▾</span>`;
     badge.style.setProperty('--fc', f.color);
 
     const ownedTowns = gameState.towns.filter(t => t.owner === fId);
