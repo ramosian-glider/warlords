@@ -2207,6 +2207,14 @@
     ctx.rect(camX, camY, mapW, mapH);
     ctx.clip();
 
+    const renderNow = performance.now();
+    if (animatingUnits.size > 0) {
+      const liveIds = new Set(gameState.units.map(u => u.id));
+      for (const [id, anim] of animatingUnits.entries()) {
+        if (!liveIds.has(id) || (renderNow - anim.start) >= anim.duration) animatingUnits.delete(id);
+      }
+    }
+
     for (let y = 0; y < gameState.map.height; y++) {
       for (let x = 0; x < gameState.map.width; x++) {
         const tile = getTile(gameState, x, y);
@@ -2276,22 +2284,13 @@
         if (!animGroups.has(key)) animGroups.set(key, { anim, units: [] });
         animGroups.get(key).units.push(u);
       }
-      // Clean up any stale animatingUnits entries whose units no longer exist
-      const liveIds = new Set(gameState.units.map(u => u.id));
-      for (const id of animatingUnits.keys()) {
-        if (!liveIds.has(id)) animatingUnits.delete(id);
-      }
-      const now = performance.now();
       for (const { anim, units: aUnits } of animGroups.values()) {
-        const t = Math.min(1, (now - anim.start) / anim.duration);
+        const t = Math.min(1, (renderNow - anim.start) / anim.duration);
         const ease = t * (2 - t);
         let drawX = camX + (anim.fromX + (anim.toX - anim.fromX) * ease) * ts;
         let drawY = camY + (anim.fromY + (anim.toY - anim.fromY) * ease) * ts;
         if (pixelArtMode) { drawX = Math.round(drawX); drawY = Math.round(drawY); }
         drawUnitStack(aUnits, drawX, drawY);
-        if (t >= 1) {
-          for (const u of aUnits) animatingUnits.delete(u.id);
-        }
       }
     }
 
