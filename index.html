@@ -4441,10 +4441,12 @@
       ? 'Already running from a local file — works offline.'
       : 'Caches the game in your browser so it reloads without internet (e.g. on a flight).';
     const lbl = (ico, em, txt) => `<span style="display:inline-flex;align-items:center;gap:7px">${uiIcon(ico, em)}<span>${txt}</span></span>`;
+    const musicChipOn = () => MusicEngine.isEnabled() && MusicEngine.getVolume() > 0;
+    const sfxChipOn = () => SfxEngine.isEnabled() && SfxEngine.getVolume() > 0;
     openModal(`${uiIcon('options', '⚙️')} Options`, `
       <div style="display:flex;flex-direction:column;gap:12px;padding:2px 0">
         <div class="opt-card">
-          <button class="act-btn toggle-row" id="opt-music-toggle">${lbl('music', '🎵', 'Music')}${chipHtml(MusicEngine.isEnabled())}</button>
+          <button class="act-btn toggle-row" id="opt-music-toggle">${lbl('music', '🎵', 'Music')}${chipHtml(musicChipOn())}</button>
           <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)">
             <span>Volume</span>
             <span id="opt-music-vol-val">${mVol}%</span>
@@ -4452,7 +4454,7 @@
           <input type="range" id="opt-music-vol" min="0" max="100" value="${mVol}" style="width:100%;accent-color:var(--accent)">
         </div>
         <div class="opt-card">
-          <button class="act-btn toggle-row" id="opt-sfx-toggle">${lbl('sfx', '🔊', 'Sound Effects')}${chipHtml(SfxEngine.isEnabled())}</button>
+          <button class="act-btn toggle-row" id="opt-sfx-toggle">${lbl('sfx', '🔊', 'Sound Effects')}${chipHtml(sfxChipOn())}</button>
           <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)">
             <span>Volume</span>
             <span id="opt-sfx-vol-val">${sVol}%</span>
@@ -4475,21 +4477,23 @@
 
     document.getElementById('opt-music-toggle').onclick = () => {
       const on = MusicEngine.toggle();
-      document.getElementById('opt-music-toggle').innerHTML = `${lbl('music', '🎵', 'Music')}${chipHtml(on)}`;
+      document.getElementById('opt-music-toggle').innerHTML = `${lbl('music', '🎵', 'Music')}${chipHtml(musicChipOn())}`;
       showToast(on ? 'Music enabled' : 'Music muted');
     };
     document.getElementById('opt-music-vol').oninput = (e) => {
       const v = MusicEngine.setVolume(Number(e.target.value));
       document.getElementById('opt-music-vol-val').textContent = `${v}%`;
+      document.getElementById('opt-music-toggle').innerHTML = `${lbl('music', '🎵', 'Music')}${chipHtml(musicChipOn())}`;
     };
     document.getElementById('opt-sfx-toggle').onclick = () => {
       const on = SfxEngine.toggle();
-      document.getElementById('opt-sfx-toggle').innerHTML = `${lbl('sfx', '🔊', 'Sound Effects')}${chipHtml(on)}`;
+      document.getElementById('opt-sfx-toggle').innerHTML = `${lbl('sfx', '🔊', 'Sound Effects')}${chipHtml(sfxChipOn())}`;
       showToast(on ? 'SFX enabled' : 'SFX muted');
     };
     document.getElementById('opt-sfx-vol').oninput = (e) => {
       const v = SfxEngine.setVolume(Number(e.target.value));
       document.getElementById('opt-sfx-vol-val').textContent = `${v}%`;
+      document.getElementById('opt-sfx-toggle').innerHTML = `${lbl('sfx', '🔊', 'Sound Effects')}${chipHtml(sfxChipOn())}`;
     };
     document.querySelectorAll('#opt-visual-seg .seg-btn').forEach(btn => {
       btn.onclick = () => {
