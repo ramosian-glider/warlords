@@ -1265,7 +1265,8 @@
         ['test_music_engine_delay_and_toggle', this.test_music_engine_delay_and_toggle],
         ['test_audio_options_and_sfx', this.test_audio_options_and_sfx],
         ['test_straight_attack_approach', this.test_straight_attack_approach],
-        ['test_turn_phase_machine', this.test_turn_phase_machine]
+        ['test_turn_phase_machine', this.test_turn_phase_machine],
+        ['test_completed_anim_included_in_stack_render', this.test_completed_anim_included_in_stack_render]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1563,6 +1564,36 @@
       } finally {
         unsub();
         TurnPhaseMachine.transition(prevPhase, Object.assign({}, prevMeta, { silent: true }));
+      }
+    },
+    test_completed_anim_included_in_stack_render() {
+      if (typeof ctx === 'undefined' || typeof render !== 'function') return;
+      const origState = gameState;
+      const origFillText = ctx.fillText;
+      const texts = [];
+      try {
+        const s = MapGen.generate('EMPIRE', 777, 'normal', 'small');
+        s.units = [
+          createUnit('EMP_GUARD', 'EMPIRE', 2, 2),
+          createUnit('EMP_GUARD', 'EMPIRE', 2, 2),
+          createUnit('EMP_GUARD', 'EMPIRE', 2, 2)
+        ];
+        gameState = s;
+        centerCameraOn(2, 2);
+        animatingUnits.clear();
+        animatingUnits.set(s.units[2].id, {
+          fromX: 1, fromY: 2, toX: 2, toY: 2,
+          start: performance.now() - 1000, duration: 200
+        });
+        ctx.fillText = function(txt) { texts.push(String(txt)); return origFillText.apply(this, arguments); };
+        render();
+        TestRunner.assert(animatingUnits.size === 0, 'Completed animation is pruned during render');
+        TestRunner.assert(texts.includes('×3'), `Expected stack count chip "×3" on landing frame, got [${texts.filter(t => t.startsWith('×')).join(',')}]`);
+        TestRunner.assert(!texts.includes('×2'), 'Stale "×2" chip must not be rendered on landing frame');
+      } finally {
+        ctx.fillText = origFillText;
+        animatingUnits.clear();
+        gameState = origState;
       }
     }
   };
@@ -2207,6 +2238,14 @@
     ctx.rect(camX, camY, mapW, mapH);
     ctx.clip();
 
+    const renderNow = performance.now();
+    if (animatingUnits.size > 0) {
+      const liveIds = new Set(gameState.units.map(u => u.id));
+      for (const [id, anim] of animatingUnits.entries()) {
+        if (!liveIds.has(id) || (renderNow - anim.start) >= anim.duration) animatingUnits.delete(id);
+      }
+    }
+
     for (let y = 0; y < gameState.map.height; y++) {
       for (let x = 0; x < gameState.map.width; x++) {
         const tile = getTile(gameState, x, y);
@@ -2276,22 +2315,13 @@
         if (!animGroups.has(key)) animGroups.set(key, { anim, units: [] });
         animGroups.get(key).units.push(u);
       }
-      // Clean up any stale animatingUnits entries whose units no longer exist
-      const liveIds = new Set(gameState.units.map(u => u.id));
-      for (const id of animatingUnits.keys()) {
-        if (!liveIds.has(id)) animatingUnits.delete(id);
-      }
-      const now = performance.now();
       for (const { anim, units: aUnits } of animGroups.values()) {
-        const t = Math.min(1, (now - anim.start) / anim.duration);
+        const t = Math.min(1, (renderNow - anim.start) / anim.duration);
         const ease = t * (2 - t);
         let drawX = camX + (anim.fromX + (anim.toX - anim.fromX) * ease) * ts;
         let drawY = camY + (anim.fromY + (anim.toY - anim.fromY) * ease) * ts;
         if (pixelArtMode) { drawX = Math.round(drawX); drawY = Math.round(drawY); }
         drawUnitStack(aUnits, drawX, drawY);
-        if (t >= 1) {
-          for (const u of aUnits) animatingUnits.delete(u.id);
-        }
       }
     }
 
