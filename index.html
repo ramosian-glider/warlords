@@ -1664,7 +1664,6 @@
       const skelFront = createUnit('UND_SKEL', 'UNDEAD', 6, 3);
       skelFront.hp = 6;
       const skelKeep1 = createUnit('UND_SKEL', 'UNDEAD', 7, 2);
-      const skelKeep2 = createUnit('UND_SKEL', 'UNDEAD', 7, 2);
       return {
         version: 1, turn: 1, activeFaction: 'EMPIRE', humanFaction: 'EMPIRE', humanFactions: ['EMPIRE'],
         difficulty: 'easy', mapSize: 'S', winner: null,
@@ -1676,7 +1675,7 @@
         },
         map: { width: w, height: h, tiles },
         towns,
-        units: [guard, scout, skelFront, skelKeep1, skelKeep2]
+        units: [guard, scout, skelFront, skelKeep1]
       };
     }
   };
