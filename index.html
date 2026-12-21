@@ -292,6 +292,7 @@
     letter-spacing: 0.06em; font-variant: small-caps; color: var(--vellum);
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
   }
+  .ui-ico { width: 15px; height: 15px; display: inline-block; vertical-align: -2px; flex-shrink: 0; }
   .menu-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .menu-divider { height: 1px; background: var(--border); opacity: 0.6; margin: 2px 0; }
   .opt-card {
@@ -2979,7 +2980,7 @@
   const modalFooter = document.getElementById('modal-footer');
 
   function openModal(title, bodyHtml, footerHtml = '', menuMode = false) {
-    modalTitle.textContent = title; modalBody.innerHTML = bodyHtml; modalFooter.innerHTML = footerHtml;
+    modalTitle.innerHTML = title; modalBody.innerHTML = bodyHtml; modalFooter.innerHTML = footerHtml;
     modalBackdrop.querySelector('.modal').classList.toggle('menu-mode', menuMode);
     document.getElementById('modal-close').style.visibility = gameState ? 'visible' : 'hidden';
     modalBackdrop.classList.add('open');
@@ -4418,6 +4419,17 @@
     return { isLocalFile, isSupported, isEnabled, enable, disable };
   })();
 
+  const UI_ICONS = {
+    tutorial: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L1 9l11 6 9-4.9V17h2V9L12 3zm0 14.2L5 13.4V17c0 2.2 3.1 4 7 4s7-1.8 7-4v-3.6l-7 3.8z"/></svg>',
+    options: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M19.4 13a7.9 7.9 0 0 0 0-2l2-1.5-2-3.5-2.3.9a7.7 7.7 0 0 0-1.7-1L15 3.5h-4l-.4 2.4a7.7 7.7 0 0 0-1.7 1L6.6 6l-2 3.5 2 1.5a7.9 7.9 0 0 0 0 2l-2 1.5 2 3.5 2.3-.9a7.7 7.7 0 0 0 1.7 1l.4 2.4h4l.4-2.4a7.7 7.7 0 0 0 1.7-1l2.3.9 2-3.5-2-1.5zM13 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" transform="translate(-1 0)"/></svg>',
+    save: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>',
+    load: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/></svg>',
+    music: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>',
+    sfx: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>',
+    offline: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>'
+  };
+  const uiIcon = (name, emoji) => (pixelArtMode && UI_ICONS[name]) ? UI_ICONS[name] : emoji;
+
   function showOptionsModal() {
     const mVol = MusicEngine.getVolume();
     const sVol = SfxEngine.getVolume();
@@ -4428,10 +4440,11 @@
     const offlineHint = OfflineCache.isLocalFile()
       ? 'Already running from a local file — works offline.'
       : 'Caches the game in your browser so it reloads without internet (e.g. on a flight).';
-    openModal('⚙️ Options', `
+    const lbl = (ico, em, txt) => `<span style="display:inline-flex;align-items:center;gap:7px">${uiIcon(ico, em)}<span>${txt}</span></span>`;
+    openModal(`${uiIcon('options', '⚙️')} Options`, `
       <div style="display:flex;flex-direction:column;gap:12px;padding:2px 0">
         <div class="opt-card">
-          <button class="act-btn toggle-row" id="opt-music-toggle"><span>🎵 Music</span>${chipHtml(MusicEngine.isEnabled())}</button>
+          <button class="act-btn toggle-row" id="opt-music-toggle">${lbl('music', '🎵', 'Music')}${chipHtml(MusicEngine.isEnabled())}</button>
           <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)">
             <span>Volume</span>
             <span id="opt-music-vol-val">${mVol}%</span>
@@ -4439,7 +4452,7 @@
           <input type="range" id="opt-music-vol" min="0" max="100" value="${mVol}" style="width:100%;accent-color:var(--accent)">
         </div>
         <div class="opt-card">
-          <button class="act-btn toggle-row" id="opt-sfx-toggle"><span>🔊 Sound Effects</span>${chipHtml(SfxEngine.isEnabled())}</button>
+          <button class="act-btn toggle-row" id="opt-sfx-toggle">${lbl('sfx', '🔊', 'Sound Effects')}${chipHtml(SfxEngine.isEnabled())}</button>
           <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)">
             <span>Volume</span>
             <span id="opt-sfx-vol-val">${sVol}%</span>
@@ -4454,7 +4467,7 @@
           </div>
         </div>
         <div class="opt-card">
-          <button class="act-btn toggle-row" id="opt-offline-toggle" ${OfflineCache.isSupported() ? '' : 'disabled'}><span>✈️ Offline Mode</span>${offlineInitChip}</button>
+          <button class="act-btn toggle-row" id="opt-offline-toggle" ${OfflineCache.isSupported() ? '' : 'disabled'}>${lbl('offline', '✈️', 'Offline Mode')}${offlineInitChip}</button>
           <div style="font-size:12px;color:var(--muted);line-height:1.35">${offlineHint}</div>
         </div>
       </div>
@@ -4462,7 +4475,7 @@
 
     document.getElementById('opt-music-toggle').onclick = () => {
       const on = MusicEngine.toggle();
-      document.getElementById('opt-music-toggle').innerHTML = `<span>🎵 Music</span>${chipHtml(on)}`;
+      document.getElementById('opt-music-toggle').innerHTML = `${lbl('music', '🎵', 'Music')}${chipHtml(on)}`;
       showToast(on ? 'Music enabled' : 'Music muted');
     };
     document.getElementById('opt-music-vol').oninput = (e) => {
@@ -4471,7 +4484,7 @@
     };
     document.getElementById('opt-sfx-toggle').onclick = () => {
       const on = SfxEngine.toggle();
-      document.getElementById('opt-sfx-toggle').innerHTML = `<span>🔊 Sound Effects</span>${chipHtml(on)}`;
+      document.getElementById('opt-sfx-toggle').innerHTML = `${lbl('sfx', '🔊', 'Sound Effects')}${chipHtml(on)}`;
       showToast(on ? 'SFX enabled' : 'SFX muted');
     };
     document.getElementById('opt-sfx-vol').oninput = (e) => {
@@ -4484,15 +4497,15 @@
         if (nextPixel === pixelArtMode) return;
         pixelArtMode = nextPixel;
         try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
-        document.querySelectorAll('#opt-visual-seg .seg-btn').forEach(b => b.classList.toggle('active', (b.dataset.visual === 'pixel') === pixelArtMode));
         render();
+        showOptionsModal();
         showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
       };
     });
     if (OfflineCache.isSupported()) {
       const offBtn = document.getElementById('opt-offline-toggle');
       let offlineOn = false;
-      const setOffChip = (on, label = null) => { if (offBtn) offBtn.innerHTML = `<span>✈️ Offline Mode</span>${chipHtml(on, label)}`; };
+      const setOffChip = (on, label = null) => { if (offBtn) offBtn.innerHTML = `${lbl('offline', '✈️', 'Offline Mode')}${chipHtml(on, label)}`; };
       OfflineCache.isEnabled().then((on) => {
         offlineOn = on;
         setOffChip(on);
@@ -4538,13 +4551,13 @@
       <button class="act-btn primary" id="m-new-game">New Game</button>
       <div class="menu-row-2">
         <button class="act-btn" id="m-hotseat">Hotseat</button>
-        <button class="act-btn" id="m-tutorial">🎓 Tutorial</button>
+        <button class="act-btn" id="m-tutorial">${uiIcon('tutorial', '🎓')} Tutorial</button>
       </div>
       <div class="menu-divider"></div>
-      <button class="act-btn" id="m-options">⚙️ Options</button>
+      <button class="act-btn" id="m-options">${uiIcon('options', '⚙️')} Options</button>
       <div class="menu-row-2">
-        <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>💾 Save Slot 1</button>
-        <button class="act-btn" id="m-load">📂 Load Slot 1</button>
+        <button class="act-btn" id="m-save" ${!gameState ? 'disabled' : ''}>${uiIcon('save', '💾')} Save Slot 1</button>
+        <button class="act-btn" id="m-load">${uiIcon('load', '📂')} Load Slot 1</button>
       </div>
       <button class="act-btn" id="m-tests" style="${devTestsUnlocked ? '' : 'display:none'}">Run Unit Tests</button>
       <button class="act-btn" id="m-sim" style="${devTestsUnlocked ? '' : 'display:none'}">Run Balance Simulation</button>
