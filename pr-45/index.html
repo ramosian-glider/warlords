@@ -3980,6 +3980,10 @@
     picker.querySelectorAll('input[name="new-faction"]').forEach(input => {
       input.onchange = () => {
         if (hotseat) {
+          if (!input.checked && picker.querySelectorAll('input[name="new-faction"]:checked').length === 0) {
+            input.checked = true;
+            return;
+          }
           const card = input.closest('.faction-card');
           card.classList.toggle('selected', input.checked);
           const roleEl = card.querySelector('.fc-role');
