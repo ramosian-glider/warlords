@@ -46,12 +46,20 @@
     padding: 0 10px; gap: 6px; z-index: 10;
   }
   .faction-pill {
-    display: flex; align-items: center; gap: 6px; padding: 4px 10px;
+    display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 5px;
     border-radius: 5px; font-family: var(--font-display); font-weight: 700; font-size: 13px;
     letter-spacing: 0.03em; color: #fff; white-space: nowrap;
-    border: 1px solid rgba(255, 244, 214, 0.25);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -2px 4px rgba(0, 0, 0, 0.35);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--fc, #1976d2) 84%, #fff 16%) 0%, var(--fc, #1976d2) 55%, color-mix(in srgb, var(--fc, #1976d2) 68%, #000 32%) 100%);
+    border: 1px solid rgba(223, 210, 184, 0.45);
+    outline: 1px solid rgba(0, 0, 0, 0.4); outline-offset: -2px;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.35), inset 0 -2px 4px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  }
+  .faction-crest {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(16, 13, 10, 0.45); border: 1px solid rgba(223, 210, 184, 0.45);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
   }
   .stat-pill {
     display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600;
@@ -357,24 +365,27 @@
     border-top: 1px solid var(--border); color: var(--muted); font-weight: 600;
   }
   .tutorial-banner {
-    display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    width: min(92%, 440px); z-index: 15;
-    background: rgba(28, 24, 20, 0.95); border: 1px solid #6b5b45;
-    outline: 1px solid rgba(217, 203, 176, 0.22); outline-offset: -3px;
-    border-radius: 6px; padding: 10px 12px;
-    box-shadow: inset 0 1px 0 var(--border-hi), 0 8px 24px rgba(0, 0, 0, 0.6);
-    color: var(--text); font-size: 13px; line-height: 1.4;
-    align-items: flex-start; gap: 10px;
+    display: none; position: absolute; bottom: 8px; left: 8px; right: 8px;
+    max-width: 520px; margin: 0 auto; z-index: 15;
+    background: rgba(24, 20, 17, 0.93); border: 1px solid #5c4e3d;
+    border-left: 3px solid var(--accent); border-radius: 5px; padding: 7px 10px;
+    box-shadow: inset 0 1px 0 var(--border-hi), 0 4px 16px rgba(0, 0, 0, 0.65);
+    color: var(--text); font-size: 12px; line-height: 1.35;
+    align-items: center; gap: 8px;
   }
   .tutorial-banner.visible { display: flex; }
   .tutorial-step-tag {
-    font-family: var(--font-display); font-size: 11px; font-weight: 700; color: var(--accent);
-    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px;
+    font-family: var(--font-display); font-size: 10px; font-weight: 700; color: var(--accent);
+    background: rgba(229, 160, 36, 0.14); border: 1px solid rgba(229, 160, 36, 0.35);
+    border-radius: 3px; padding: 1px 5px; letter-spacing: 0.04em;
+    flex-shrink: 0; white-space: nowrap;
   }
-  .tutorial-close {
-    background: none; border: none; color: var(--muted); font-size: 15px;
-    cursor: pointer; padding: 0 2px; line-height: 1; flex-shrink: 0;
+  .tutorial-skip {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--vellum);
+    border-radius: 4px; font-size: 11px; font-weight: 700; padding: 4px 7px;
+    cursor: pointer; flex-shrink: 0; white-space: nowrap;
   }
+  .tutorial-skip:active { transform: scale(0.96); }
   .minimap-toggle {
     position: absolute; top: 10px; right: 10px; z-index: 12;
     width: 34px; height: 34px; border-radius: 5px;
@@ -2642,7 +2653,7 @@
   };
   document.addEventListener('pointerdown', (e) => {
     if (!infoDropdown.classList.contains('open')) return;
-    if (!infoDropdown.contains(e.target) && e.target.id !== 'faction-badge') {
+    if (!infoDropdown.contains(e.target) && !e.target.closest('#faction-badge')) {
       infoDropdown.classList.remove('open');
     }
   });
@@ -2652,8 +2663,8 @@
     if (!gameState) return;
     const fId = gameState.humanFaction, f = CONFIG.FACTIONS[fId];
     const badge = document.getElementById('faction-badge');
-    badge.textContent = `${f.emoji} ${f.name.split(' ')[0]} ▾`;
-    badge.style.background = f.color;
+    badge.innerHTML = `<span class="faction-crest">${f.emoji}</span><span>${f.name.split(' ')[0]}</span><span style="opacity:0.75;font-size:10px">▾</span>`;
+    badge.style.setProperty('--fc', f.color);
 
     const ownedTowns = gameState.towns.filter(t => t.owner === fId);
     const income = ownedTowns.reduce((s, t) => s + t.income, 0);
@@ -3070,12 +3081,11 @@
     }
     const step = TutorialScenario.STEPS[gameState.tutorialStep];
     if (!step) { tutorialBannerEl.classList.remove('visible'); return; }
+    const idx = gameState.tutorialStep + 1, total = TutorialScenario.STEPS.length;
     tutorialBannerEl.innerHTML = `
-      <div style="flex:1;min-width:0;">
-        <div class="tutorial-step-tag">${step.title}</div>
-        <div>${step.text}</div>
-      </div>
-      <button class="tutorial-close" id="tut-dismiss" aria-label="Hide hint">✕</button>
+      <span class="tutorial-step-tag">${idx}/${total}</span>
+      <div style="flex:1;min-width:0;">${step.text}</div>
+      <button class="tutorial-skip" id="tut-dismiss" aria-label="Skip tutorial">Skip ›</button>
     `;
     tutorialBannerEl.classList.add('visible');
     const dis = document.getElementById('tut-dismiss');
