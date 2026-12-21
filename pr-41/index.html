@@ -230,8 +230,8 @@
   .faction-card .fc-name { font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--vellum); }
   .faction-card.selected {
     border-color: var(--fc-color, var(--accent));
-    background: color-mix(in srgb, var(--fc-color, var(--accent)) 22%, var(--surface-2));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc-color, var(--accent)) 45%, transparent), var(--bevel);
+    background: color-mix(in srgb, var(--fc-color, var(--accent)) 16%, var(--surface-2));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc-color, var(--accent)) 40%, transparent), var(--bevel);
   }
   .size-grid {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
@@ -248,8 +248,10 @@
   .size-pill .sp-dim { font-size: 10px; color: var(--muted); font-weight: 600; }
   .size-pill.selected {
     border-color: var(--accent);
-    background: rgba(229, 160, 36, 0.16);
+    background: rgba(229, 160, 36, 0.20);
+    box-shadow: 0 0 0 1px rgba(229, 160, 36, 0.42), var(--bevel);
   }
+  .new-game-box .act-btn.primary { margin-top: 6px; }
   .diff-wrap { display: flex; flex-direction: column; gap: 6px; }
   .diff-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .diff-badge {
