@@ -188,6 +188,14 @@
   }
   .list-card-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .list-card-emoji { font-size: 26px; }
+  .unit-portrait-well {
+    width: 38px; height: 38px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle, rgba(223, 210, 184, 0.34) 0%, rgba(168, 155, 135, 0.16) 100%);
+    border: 1px solid rgba(217, 203, 176, 0.28);
+    border-radius: 5px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.38);
+  }
   .btn-sm {
     background: linear-gradient(180deg, #f2b43b 0%, #c98512 100%);
     color: #18120a; border: 1px solid #f6c967; border-radius: 5px;
@@ -2327,7 +2335,18 @@
       return c;
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, clearCache: () => cache.clear() };
+    const getUnitDataUrl = (type) => {
+      const k = `u_url_${type}`;
+      if (!cache.has(k)) cache.set(k, getUnitSprite(type).toDataURL());
+      return cache.get(k);
+    };
+    const getTownDataUrl = (owner) => {
+      const k = `c_url_${owner || 'NEUTRAL'}`;
+      if (!cache.has(k)) cache.set(k, getTownSprite(owner).toDataURL());
+      return cache.get(k);
+    };
+
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -3030,12 +3049,18 @@
     const unlocked = town.unlockedUnits || [];
     const curDef = town.prodUnit ? CONFIG.UNITS[town.prodUnit] : null;
     const nextDef = town.nextProdUnit ? CONFIG.UNITS[town.nextProdUnit] : null;
+    const unitIco = (u, sz) => pixelArtMode
+      ? `<img src="${PixelArt.getUnitDataUrl(u.id)}" width="${sz}" height="${sz}" style="image-rendering:pixelated;display:inline-block;vertical-align:middle" alt="${u.name}">`
+      : u.emoji;
+    const townIco = pixelArtMode
+      ? `<img src="${PixelArt.getTownDataUrl(town.owner)}" width="22" height="22" style="image-rendering:pixelated;display:inline-block;vertical-align:-4px;margin-right:4px" alt="">`
+      : '🏰 ';
     const statusHtml = curDef
       ? `<div class="town-status">
-           <span>🔨 ${curDef.emoji} ${curDef.name} (${town.turnsLeft}t)${nextDef ? ` → ${nextDef.emoji}` : ''}</span>
-           <button class="btn-sm sec" id="town-pause" style="padding:4px 8px;font-size:11px">⏸️ Pause</button>
+           <span style="display:inline-flex;align-items:center;gap:5px">${uiIcon('hammer', '🔨')} ${unitIco(curDef, 20)} ${curDef.name} (${town.turnsLeft}t)${nextDef ? ` → ${unitIco(nextDef, 20)}` : ''}</span>
+           <button class="btn-sm sec" id="town-pause" style="padding:4px 8px;font-size:11px;display:inline-flex;align-items:center;gap:4px">${uiIcon('pause', '⏸️')} Pause</button>
          </div>`
-      : `<div class="town-status" style="color:var(--muted)">⏸️ Idle — choose a unit to produce</div>`;
+      : `<div class="town-status" style="color:var(--muted);justify-content:flex-start">${uiIcon('pause', '⏸️')} Idle — choose a unit to produce</div>`;
 
     const cards = roster.map(u => {
       const isCurrent = town.prodUnit === u.id;
@@ -3044,18 +3069,18 @@
       const canAfford = isUnlocked || gold >= u.cost;
       let actionHtml;
       if (isCurrent && !town.nextProdUnit) {
-        actionHtml = `<span class="status-pill">🔨 Building</span>`;
+        actionHtml = `<span class="status-pill" style="display:inline-flex;align-items:center;gap:4px">${uiIcon('hammer', '🔨')} Building</span>`;
       } else if (isNext) {
-        actionHtml = `<span class="status-pill">⏭️ Queued</span>`;
+        actionHtml = `<span class="status-pill" style="display:inline-flex;align-items:center;gap:4px">${uiIcon('queue', '⏭️')} Queued</span>`;
       } else if (isUnlocked) {
         actionHtml = `<button class="btn-sm sec" data-buy="${u.id}">Select</button>`;
       } else {
-        actionHtml = `<button class="btn-sm" data-buy="${u.id}" ${!canAfford ? 'disabled' : ''}>💰 ${u.cost}</button>`;
+        actionHtml = `<button class="btn-sm" data-buy="${u.id}" ${!canAfford ? 'disabled' : ''} style="display:inline-flex;align-items:center;gap:4px">${uiIcon('coin', '💰')} ${u.cost}</button>`;
       }
       return `
         <div class="list-card">
           <div class="list-card-left">
-            <div class="list-card-emoji">${u.emoji}</div>
+            <div class="list-card-emoji${pixelArtMode ? ' unit-portrait-well' : ''}"${pixelArtMode ? '' : ' style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex-shrink:0"'}>${unitIco(u, 32)}</div>
             <div>
               <div style="font-weight:700;font-size:13px">${u.name}${isUnlocked ? ' ✓' : ''}</div>
               <div style="font-size:11px;color:var(--muted)">HP ${u.maxHp} • ATK ${u.atk} • DEF ${u.def} • ${u.buildTurns}t • ${u.upkeep}g/t</div>
@@ -3064,7 +3089,7 @@
           ${actionHtml}
         </div>`;
     }).join('');
-    openModal(`🏰 ${town.name}`, statusHtml + cards, `<button class="btn-sm sec" onclick="document.getElementById('modal-close').click()">Close</button>`);
+    openModal(`${townIco}${town.name}`, statusHtml + cards, `<button class="btn-sm sec" onclick="document.getElementById('modal-close').click()">Close</button>`);
     const pauseBtn = document.getElementById('town-pause');
     if (pauseBtn) {
       pauseBtn.onclick = () => {
@@ -4462,7 +4487,11 @@
     load: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/></svg>',
     music: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>',
     sfx: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>',
-    offline: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>'
+    offline: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>',
+    hammer: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path transform="rotate(-38 12 12)" d="M4 4h11l5 2.5v1L15 10H4V4zm5 6h4v10a1.5 1.5 0 0 1-1.5 1.5h-1A1.5 1.5 0 0 1 9 20V10z"/></svg>',
+    pause: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>',
+    queue: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M5 6l8.5 6L5 18V6zm11 0h3v12h-3V6z"/></svg>',
+    coin: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm-1 3h2v8h-2V8z"/></svg>'
   };
   const uiIcon = (name, emoji) => (pixelArtMode && UI_ICONS[name]) ? UI_ICONS[name] : emoji;
 
