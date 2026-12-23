@@ -403,16 +403,19 @@
   }
   .minimap-toggle {
     position: absolute; top: 10px; right: 10px; z-index: 12;
-    width: 34px; height: 34px; border-radius: 5px;
-    background: rgba(31, 27, 24, 0.9); border: 1px solid var(--border);
-    box-shadow: var(--bevel);
-    color: var(--text); font-size: 16px; cursor: pointer;
+    width: 40px; height: 40px; border-radius: 6px;
+    background: rgba(31, 27, 24, 0.92); border: 1px solid var(--border);
+    color: var(--text); font-size: 18px; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    box-shadow: var(--bevel), 0 4px 12px rgba(0,0,0,0.4);
   }
-  .minimap-toggle.active { border-color: var(--accent); background: rgba(30, 41, 59, 0.95); }
+  .minimap-toggle.active {
+    border-color: var(--accent);
+    background: rgba(229, 160, 36, 0.24);
+    box-shadow: 0 0 0 1px rgba(229, 160, 36, 0.35), 0 4px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255, 240, 200, 0.22);
+  }
   .minimap-wrap {
-    display: none; position: absolute; top: 50px; right: 10px; z-index: 12;
+    display: none; position: absolute; top: 56px; right: 10px; z-index: 12;
     background: rgba(15, 23, 42, 0.92); border: 1.5px solid var(--border);
     border-radius: 10px; padding: 4px; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
     touch-action: none; transition: opacity 150ms ease;
@@ -2797,7 +2800,7 @@
     infoDropdown.innerHTML = `
       <div class="info-meta">
         <span>${diff.emoji} ${diff.label}</span>
-        <span>🗺️ ${sizeLabel}</span>
+        <span>${uiIcon('map', '🗺️')} ${sizeLabel}</span>
         <span>⏳ ${gameState.turn}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:5px;">
@@ -2878,9 +2881,15 @@
       if (url) avatar.innerHTML = `<img class="pixel-sprite" src="${url}" width="38" height="38" alt="">`;
       else avatar.textContent = '🏰';
     };
-    const setAvatarEmoji = (emoji) => {
+    if (minimapToggleBtn) {
+      minimapToggleBtn.innerHTML = pixelArtMode
+        ? UI_ICONS.map.replace('class="ui-ico"', 'class="ui-ico" style="width:24px;height:24px"')
+        : '🗺️';
+    }
+    const setAvatarMap = () => {
       avatar.classList.remove('pixel-well');
-      avatar.textContent = emoji;
+      if (pixelArtMode) avatar.innerHTML = UI_ICONS.map.replace('class="ui-ico"', 'class="ui-ico" style="width:28px;height:28px"');
+      else avatar.textContent = '🗺️';
     };
 
     const selUnit = gameState.units.find(u => u.id === selectedUnitId);
@@ -2919,11 +2928,11 @@
         }
       } else {
         const tDef = CONFIG.TERRAIN[selectedTile.terrain];
-        setAvatarEmoji('🗺️'); title.textContent = tDef.name; sub.textContent = `Move Cost: ${tDef.moveCost} MP`;
+        setAvatarMap(); title.textContent = tDef.name; sub.textContent = `Move Cost: ${tDef.moveCost} MP`;
       }
       btnBand.disabled = true; btnWait.disabled = true;
     } else {
-      setAvatarEmoji('🗺️'); title.textContent = 'Tap a unit or town';
+      setAvatarMap(); title.textContent = 'Tap a unit or town';
       sub.textContent = 'Pan with 1 finger • Pinch or scroll to zoom';
       btnBand.disabled = true; btnWait.disabled = true;
     }
@@ -4645,7 +4654,8 @@
     band: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path stroke="#90a4ae" d="M10.5 13.5l3-3"/><path stroke="#cfd8dc" d="M13.5 6.5l1.8-1.8a3.8 3.8 0 0 1 5.4 5.4l-1.8 1.8"/><path stroke="#e5a024" d="M10.5 17.5l-1.8 1.8a3.8 3.8 0 0 1-5.4-5.4l1.8-1.8"/></svg>',
     disband: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path stroke="#cfd8dc" d="M14.5 5.5l1.5-1.5a3.5 3.5 0 0 1 5 5L19.5 10.5"/><path stroke="#e5a024" d="M9.5 18.5L8 20a3.5 3.5 0 0 1-5-5l1.5-1.5"/><path stroke="#ef5350" d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>',
     wait: '<svg class="ui-ico" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.2" fill="#e5a024"/><rect x="14" y="4" width="5" height="16" rx="1.2" fill="#f5c76b"/></svg>',
-    next: '<svg class="ui-ico" viewBox="0 0 24 24"><path d="M4 5.5l9.5 6.5L4 18.5V5.5z" fill="#f2b43b"/><rect x="16" y="5.5" width="3.5" height="13" rx="1" fill="#dfd2b8"/></svg>'
+    next: '<svg class="ui-ico" viewBox="0 0 24 24"><path d="M4 5.5l9.5 6.5L4 18.5V5.5z" fill="#f2b43b"/><rect x="16" y="5.5" width="3.5" height="13" rx="1" fill="#dfd2b8"/></svg>',
+    map: '<svg class="ui-ico" viewBox="0 0 24 24"><path d="M3 5.5L9 3.5V18.5L3 20.5Z" fill="#dfd2b8" stroke="#2b251f" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 3.5L15 5.5V20.5L9 18.5Z" fill="#c7b696" stroke="#2b251f" stroke-width="1.4" stroke-linejoin="round"/><path d="M15 5.5L21 3.5V18.5L15 20.5Z" fill="#dfd2b8" stroke="#2b251f" stroke-width="1.4" stroke-linejoin="round"/><path d="M4.5 9.5l3-1v4.5l-3 1z" fill="#5b8c51"/><path d="M10.5 7.5l3 1v3.5l-3-1z" fill="#4a82a8"/><path d="M16.5 11.5l3-1v4.5l-3 1z" fill="#5b8c51"/><circle cx="12" cy="15.5" r="1.3" fill="#c62828"/></svg>'
   };
   const uiIcon = (name, emoji) => (pixelArtMode && UI_ICONS[name]) ? UI_ICONS[name] : emoji;
 
