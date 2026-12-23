@@ -1390,7 +1390,8 @@
         ['test_turn_phase_machine', this.test_turn_phase_machine],
         ['test_completed_anim_included_in_stack_render', this.test_completed_anim_included_in_stack_render],
         ['test_pixel_art_ui_portraits', this.test_pixel_art_ui_portraits],
-        ['test_camera_pan_clamping', this.test_camera_pan_clamping]
+        ['test_camera_pan_clamping', this.test_camera_pan_clamping],
+        ['test_hotseat_min_one_human_guard', this.test_hotseat_min_one_human_guard]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1814,6 +1815,25 @@
       } finally {
         camera.x = origCam.x; camera.y = origCam.y; camera.zoom = origCam.zoom;
         gameState = origState;
+      }
+    },
+
+    test_hotseat_min_one_human_guard() {
+      if (typeof showNewGameModal !== 'function' || typeof document === 'undefined') return;
+      try {
+        showNewGameModal(true);
+        const inputs = Array.from(document.querySelectorAll('#faction-picker input[name="new-faction"]'));
+        TestRunner.assert(inputs.length === 3, 'Hotseat modal renders 3 faction checkboxes');
+        for (const inp of inputs) {
+          if (inp.checked) {
+            inp.checked = false;
+            inp.onchange();
+          }
+        }
+        const remaining = inputs.filter(inp => inp.checked).length;
+        TestRunner.assert(remaining === 1, `Expected 1 human faction to remain checked, got ${remaining}`);
+      } finally {
+        closeModal();
       }
     }
   };
