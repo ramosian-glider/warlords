@@ -1388,7 +1388,10 @@
         ['test_audio_options_and_sfx', this.test_audio_options_and_sfx],
         ['test_straight_attack_approach', this.test_straight_attack_approach],
         ['test_turn_phase_machine', this.test_turn_phase_machine],
-        ['test_completed_anim_included_in_stack_render', this.test_completed_anim_included_in_stack_render]
+        ['test_completed_anim_included_in_stack_render', this.test_completed_anim_included_in_stack_render],
+        ['test_pixel_art_ui_portraits', this.test_pixel_art_ui_portraits],
+        ['test_camera_pan_clamping', this.test_camera_pan_clamping],
+        ['test_hotseat_min_one_human_guard', this.test_hotseat_min_one_human_guard]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1721,6 +1724,116 @@
         ctx.fillText = origFillText;
         animatingUnits.clear();
         gameState = origState;
+      }
+    },
+
+    test_pixel_art_ui_portraits() {
+      if (typeof PixelArt === 'undefined' || typeof document === 'undefined') return;
+      for (const uId of Object.keys(CONFIG.UNITS)) {
+        const url = PixelArt.getUnitDataUrl(uId);
+        TestRunner.assert(typeof url === 'string' && url.startsWith('data:image/png'), `getUnitDataUrl(${uId}) returns PNG data URL`);
+      }
+      for (const owner of ['EMPIRE', 'SYLVAN', 'UNDEAD', null]) {
+        const url = PixelArt.getTownDataUrl(owner);
+        TestRunner.assert(typeof url === 'string' && url.startsWith('data:image/png'), `getTownDataUrl(${owner}) returns PNG data URL`);
+      }
+
+      const origState = gameState;
+      const origSelUnit = selectedUnitId;
+      const origSelTile = selectedTile;
+      const origPixel = pixelArtMode;
+      try {
+        const s = MapGen.generate('EMPIRE', 321, 'normal', 'small');
+        const town = s.towns.find(t => t.owner === 'EMPIRE');
+        const u1 = createUnit('EMP_GUARD', 'EMPIRE', town.x, town.y);
+        const u2 = createUnit('EMP_SCOUT', 'EMPIRE', town.x, town.y);
+        s.units = [u1, u2];
+        gameState = s;
+        selectedUnitId = u1.id;
+        selectedTile = getTile(s, town.x, town.y);
+
+        pixelArtMode = true;
+        updateHUD();
+        const avatar = document.getElementById('drawer-avatar');
+        const strip = document.getElementById('stack-strip');
+        TestRunner.assert(avatar.classList.contains('pixel-well'), 'Drawer avatar has pixel-well class in Pixel Art mode');
+        TestRunner.assert(!!avatar.querySelector('img.pixel-sprite'), 'Drawer avatar renders pixel-sprite img in Pixel Art mode');
+        TestRunner.assert(strip.querySelectorAll('img.pixel-sprite').length >= 3, 'Stack strip renders unit and town pixel sprites');
+
+        showTownModal(town, false);
+        const body = document.getElementById('modal-body');
+        TestRunner.assert(body.querySelectorAll('.unit-portrait-well img').length > 0, 'Town modal renders unit sprites in portrait wells');
+
+        pixelArtMode = false;
+        updateHUD();
+        TestRunner.assert(!avatar.classList.contains('pixel-well'), 'Drawer avatar removes pixel-well class in Emoji mode');
+        TestRunner.assert(!avatar.querySelector('img.pixel-sprite'), 'Drawer avatar falls back to emoji in Emoji mode');
+        TestRunner.assert(strip.querySelectorAll('img.pixel-sprite').length === 0, 'Stack strip falls back to emojis in Emoji mode');
+      } finally {
+        closeModal();
+        pixelArtMode = origPixel;
+        selectedUnitId = origSelUnit;
+        selectedTile = origSelTile;
+        gameState = origState;
+        if (gameState) updateHUD();
+      }
+    },
+
+    test_camera_pan_clamping() {
+      if (typeof clampCamera !== 'function' || typeof mapWrap === 'undefined') return;
+      const rect = mapWrap.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const origState = gameState;
+      const origCam = { x: camera.x, y: camera.y, zoom: camera.zoom };
+      try {
+        gameState = MapGen.generate('EMPIRE', 111, 'normal', 'large');
+        camera.zoom = 2.0;
+        const ts = CONFIG.TILE_SIZE * camera.zoom;
+        const mapW = gameState.map.width * ts;
+        const mapH = gameState.map.height * ts;
+        const pad = Math.min(48, ts);
+
+        camera.x = 99999; camera.y = 99999;
+        clampCamera();
+        TestRunner.assert(camera.x <= pad && camera.y <= pad, `Positive pan clamped to pad (${pad})`);
+
+        camera.x = -99999; camera.y = -99999;
+        clampCamera();
+        TestRunner.assert(camera.x >= rect.width - mapW - pad - 0.01, 'Negative X pan clamped to keep map in view');
+        TestRunner.assert(camera.y >= rect.height - mapH - pad - 0.01, 'Negative Y pan clamped to keep map in view');
+
+        camera.zoom = 0.2;
+        const smallTs = CONFIG.TILE_SIZE * camera.zoom;
+        const smallW = gameState.map.width * smallTs;
+        const smallH = gameState.map.height * smallTs;
+        if (smallW <= rect.width && smallH <= rect.height) {
+          camera.x = 5000; camera.y = -5000;
+          clampCamera();
+          TestRunner.assert(Math.abs(camera.x - (rect.width - smallW) / 2) < 0.01, 'Small map centered horizontally');
+          TestRunner.assert(Math.abs(camera.y - (rect.height - smallH) / 2) < 0.01, 'Small map centered vertically');
+        }
+      } finally {
+        camera.x = origCam.x; camera.y = origCam.y; camera.zoom = origCam.zoom;
+        gameState = origState;
+      }
+    },
+
+    test_hotseat_min_one_human_guard() {
+      if (typeof showNewGameModal !== 'function' || typeof document === 'undefined') return;
+      try {
+        showNewGameModal(true);
+        const inputs = Array.from(document.querySelectorAll('#faction-picker input[name="new-faction"]'));
+        TestRunner.assert(inputs.length === 3, 'Hotseat modal renders 3 faction checkboxes');
+        for (const inp of inputs) {
+          if (inp.checked) {
+            inp.checked = false;
+            inp.onchange();
+          }
+        }
+        const remaining = inputs.filter(inp => inp.checked).length;
+        TestRunner.assert(remaining === 1, `Expected 1 human faction to remain checked, got ${remaining}`);
+      } finally {
+        closeModal();
       }
     }
   };
