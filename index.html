@@ -2853,8 +2853,10 @@
     const btnWait = document.getElementById('btn-wait');
     const btnNext = document.getElementById('btn-next');
     const movableCount = gameState.units.filter(u => u.owner === fId && u.mp > 0 && !u.waited).length;
-    btnNext.textContent = movableCount > 0 ? `⏭️ Next (${movableCount})` : '⏭️ Next';
+    btnNext.innerHTML = movableCount > 0 ? `${uiIcon('next', '⏭️')} Next (${movableCount})` : `${uiIcon('next', '⏭️')} Next`;
     btnNext.disabled = movableCount === 0;
+    btnWait.innerHTML = `${uiIcon('wait', '⏸')} Wait`;
+    btnBand.innerHTML = `${uiIcon('band', '🔗')} Band`;
 
     const unitSpriteHtml = (type, emoji, size, vAlign = false) => {
       const url = pixelArtMode ? PixelArt.getUnitDataUrl(type) : null;
@@ -2893,7 +2895,7 @@
       sub.textContent = `ATK ${def.atk + lvl.atk} • DEF ${def.def + lvl.def} • MP ${selUnit.mp}/${def.maxMp} • XP ${selUnit.xp}`;
       const coLocated = getUnitsAt(gameState, selUnit.x, selUnit.y).filter(u => u.owner === fId);
       btnBand.disabled = coLocated.length < 2 && !selUnit.bandId;
-      btnBand.textContent = selUnit.bandId ? '🔓 Disband' : '🔗 Band';
+      btnBand.innerHTML = selUnit.bandId ? `${uiIcon('disband', '🔓')} Disband` : `${uiIcon('band', '🔗')} Band`;
       btnWait.disabled = group.every(u => u.waited || u.mp <= 0);
     } else if (selectedTile) {
       const unitsHere = getUnitsAt(gameState, selectedTile.x, selectedTile.y).filter(u => u.type !== 'NEU_MILITIA' || u.revealed);
@@ -4639,7 +4641,11 @@
     hammer: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path transform="rotate(-38 12 12)" d="M4 4h11l5 2.5v1L15 10H4V4zm5 6h4v10a1.5 1.5 0 0 1-1.5 1.5h-1A1.5 1.5 0 0 1 9 20V10z"/></svg>',
     pause: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>',
     queue: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M5 6l8.5 6L5 18V6zm11 0h3v12h-3V6z"/></svg>',
-    coin: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm-1 3h2v8h-2V8z"/></svg>'
+    coin: '<svg class="ui-ico" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm-1 3h2v8h-2V8z"/></svg>',
+    band: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path stroke="#90a4ae" d="M10.5 13.5l3-3"/><path stroke="#cfd8dc" d="M13.5 6.5l1.8-1.8a3.8 3.8 0 0 1 5.4 5.4l-1.8 1.8"/><path stroke="#e5a024" d="M10.5 17.5l-1.8 1.8a3.8 3.8 0 0 1-5.4-5.4l1.8-1.8"/></svg>',
+    disband: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path stroke="#cfd8dc" d="M14.5 5.5l1.5-1.5a3.5 3.5 0 0 1 5 5L19.5 10.5"/><path stroke="#e5a024" d="M9.5 18.5L8 20a3.5 3.5 0 0 1-5-5l1.5-1.5"/><path stroke="#ef5350" d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>',
+    wait: '<svg class="ui-ico" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.2" fill="#e5a024"/><rect x="14" y="4" width="5" height="16" rx="1.2" fill="#f5c76b"/></svg>',
+    next: '<svg class="ui-ico" viewBox="0 0 24 24"><path d="M4 5.5l9.5 6.5L4 18.5V5.5z" fill="#f2b43b"/><rect x="16" y="5.5" width="3.5" height="13" rx="1" fill="#dfd2b8"/></svg>'
   };
   const uiIcon = (name, emoji) => (pixelArtMode && UI_ICONS[name]) ? UI_ICONS[name] : emoji;
 
