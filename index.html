@@ -2129,14 +2129,15 @@
           }
           break;
         }
-        case 'SYL_PIXIE': // Forest Pixie: high compact wings clearly separated from two distinct arms & green leaf dress
-          // Compact translucent wings high behind shoulders (clear of top-left button and both arms)
-          r(6, 6, 3, 2, '#80deea'); p(6, 6, '#e0f7fa'); p(8, 8, '#b2ebf2');
-          r(15, 6, 3, 2, '#80deea'); p(17, 6, '#e0f7fa'); p(15, 8, '#b2ebf2');
-          // Clear face & pink hair
-          r(9, 4, 5, 2, '#f06292'); p(9, 6, '#f06292'); r(10, 6, 4, 2, '#ffe0b2');
-          // Stronger green leaf dress
-          r(10, 8, 4, 4, '#2e7d32'); r(9, 12, 6, 3, '#81c784'); r(10, 12, 4, 2, '#2e7d32');
+        case 'SYL_PIXIE': // Forest Pixie: high compact wings with near-white edge, warm pink hair & highlighted green leaf dress
+          // Compact translucent wings with crisp 1px near-white top/outer edge highlight
+          r(6, 6, 3, 2, '#80deea'); r(6, 6, 2, 1, '#f4fdff'); p(6, 7, '#e0f7fa'); p(8, 8, '#b2ebf2');
+          r(15, 6, 3, 2, '#80deea'); r(16, 6, 2, 1, '#f4fdff'); p(17, 7, '#e0f7fa'); p(15, 8, '#b2ebf2');
+          // Clear face & fuller pink hair with warm crown highlight
+          r(9, 4, 6, 2, '#f06292'); r(10, 4, 3, 1, '#ff94c2'); p(11, 4, '#ffd1e6'); p(9, 6, '#f06292'); r(10, 6, 4, 2, '#ffe0b2');
+          // Green leaf dress with 1px lighter shoulder & hem highlights so it pops over grass/forest
+          r(10, 8, 4, 4, '#2e7d32'); p(10, 8, '#a5d6a7'); p(13, 8, '#a5d6a7');
+          r(9, 12, 6, 3, '#81c784'); r(10, 12, 4, 2, '#2e7d32'); r(9, 14, 6, 1, '#c8e6c9');
           // Two clearly readable arms separated from wings
           line(9, 9, 7, 11, '#ffe0b2'); // left arm angled down-left
           line(14, 9, 16, 10, '#ffe0b2'); // right arm reaching forward
