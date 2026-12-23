@@ -1389,7 +1389,8 @@
         ['test_straight_attack_approach', this.test_straight_attack_approach],
         ['test_turn_phase_machine', this.test_turn_phase_machine],
         ['test_completed_anim_included_in_stack_render', this.test_completed_anim_included_in_stack_render],
-        ['test_pixel_art_ui_portraits', this.test_pixel_art_ui_portraits]
+        ['test_pixel_art_ui_portraits', this.test_pixel_art_ui_portraits],
+        ['test_camera_pan_clamping', this.test_camera_pan_clamping]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1774,6 +1775,45 @@
         selectedTile = origSelTile;
         gameState = origState;
         if (gameState) updateHUD();
+      }
+    },
+
+    test_camera_pan_clamping() {
+      if (typeof clampCamera !== 'function' || typeof mapWrap === 'undefined') return;
+      const rect = mapWrap.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const origState = gameState;
+      const origCam = { x: camera.x, y: camera.y, zoom: camera.zoom };
+      try {
+        gameState = MapGen.generate('EMPIRE', 111, 'normal', 'large');
+        camera.zoom = 2.0;
+        const ts = CONFIG.TILE_SIZE * camera.zoom;
+        const mapW = gameState.map.width * ts;
+        const mapH = gameState.map.height * ts;
+        const pad = Math.min(48, ts);
+
+        camera.x = 99999; camera.y = 99999;
+        clampCamera();
+        TestRunner.assert(camera.x <= pad && camera.y <= pad, `Positive pan clamped to pad (${pad})`);
+
+        camera.x = -99999; camera.y = -99999;
+        clampCamera();
+        TestRunner.assert(camera.x >= rect.width - mapW - pad - 0.01, 'Negative X pan clamped to keep map in view');
+        TestRunner.assert(camera.y >= rect.height - mapH - pad - 0.01, 'Negative Y pan clamped to keep map in view');
+
+        camera.zoom = 0.2;
+        const smallTs = CONFIG.TILE_SIZE * camera.zoom;
+        const smallW = gameState.map.width * smallTs;
+        const smallH = gameState.map.height * smallTs;
+        if (smallW <= rect.width && smallH <= rect.height) {
+          camera.x = 5000; camera.y = -5000;
+          clampCamera();
+          TestRunner.assert(Math.abs(camera.x - (rect.width - smallW) / 2) < 0.01, 'Small map centered horizontally');
+          TestRunner.assert(Math.abs(camera.y - (rect.height - smallH) / 2) < 0.01, 'Small map centered vertically');
+        }
+      } finally {
+        camera.x = origCam.x; camera.y = origCam.y; camera.zoom = origCam.zoom;
+        gameState = origState;
       }
     }
   };
