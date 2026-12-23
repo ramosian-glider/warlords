@@ -97,20 +97,26 @@
     display: flex; flex-direction: column; justify-content: space-between; gap: 6px; z-index: 10;
   }
   .drawer-info {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    min-height: 68px;
+    display: flex; flex-direction: column; justify-content: center; gap: 6px;
+    min-height: 54px;
   }
-  .drawer-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .drawer-left { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; }
   .unit-avatar {
     font-size: 30px; width: 48px; height: 48px; background: var(--surface-2);
     border: 1px solid var(--border); border-radius: 6px;
     box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 244, 214, 0.08);
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
+  .unit-avatar.pixel-well {
+    background: radial-gradient(circle, rgba(223, 210, 184, 0.34) 0%, rgba(168, 155, 135, 0.16) 100%);
+    border-color: rgba(217, 203, 176, 0.28);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 244, 214, 0.08);
+  }
   .info-lines { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
   .info-title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
   .info-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .stack-strip { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; max-width: 185px; flex-shrink: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .stack-strip { display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto; width: 100%; flex-shrink: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .stack-strip:empty { display: none; }
   .stack-strip::-webkit-scrollbar { display: none; }
   .stack-chip {
     background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
@@ -522,8 +528,8 @@
     },
     XP_LEVELS: [
       { level: 1, xp: 0,   atk: 0, def: 0, hp: 0, badge: '' },
-      { level: 2, xp: 25,  atk: 1, def: 1, hp: 2, badge: '•' },
-      { level: 3, xp: 60,  atk: 2, def: 2, hp: 4, badge: '••' },
+      { level: 2, xp: 25,  atk: 1, def: 1, hp: 2, badge: 'Lv2' },
+      { level: 3, xp: 60,  atk: 2, def: 2, hp: 4, badge: 'Lv3' },
       { level: 4, xp: 110, atk: 3, def: 3, hp: 6, badge: '★' }
     ],
     DIFFICULTIES: {
@@ -1383,7 +1389,10 @@
         ['test_audio_options_and_sfx', this.test_audio_options_and_sfx],
         ['test_straight_attack_approach', this.test_straight_attack_approach],
         ['test_turn_phase_machine', this.test_turn_phase_machine],
-        ['test_completed_anim_included_in_stack_render', this.test_completed_anim_included_in_stack_render]
+        ['test_completed_anim_included_in_stack_render', this.test_completed_anim_included_in_stack_render],
+        ['test_pixel_art_ui_portraits', this.test_pixel_art_ui_portraits],
+        ['test_camera_pan_clamping', this.test_camera_pan_clamping],
+        ['test_hotseat_min_one_human_guard', this.test_hotseat_min_one_human_guard]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1716,6 +1725,116 @@
         ctx.fillText = origFillText;
         animatingUnits.clear();
         gameState = origState;
+      }
+    },
+
+    test_pixel_art_ui_portraits() {
+      if (typeof PixelArt === 'undefined' || typeof document === 'undefined') return;
+      for (const uId of Object.keys(CONFIG.UNITS)) {
+        const url = PixelArt.getUnitDataUrl(uId);
+        TestRunner.assert(typeof url === 'string' && url.startsWith('data:image/png'), `getUnitDataUrl(${uId}) returns PNG data URL`);
+      }
+      for (const owner of ['EMPIRE', 'SYLVAN', 'UNDEAD', null]) {
+        const url = PixelArt.getTownDataUrl(owner);
+        TestRunner.assert(typeof url === 'string' && url.startsWith('data:image/png'), `getTownDataUrl(${owner}) returns PNG data URL`);
+      }
+
+      const origState = gameState;
+      const origSelUnit = selectedUnitId;
+      const origSelTile = selectedTile;
+      const origPixel = pixelArtMode;
+      try {
+        const s = MapGen.generate('EMPIRE', 321, 'normal', 'small');
+        const town = s.towns.find(t => t.owner === 'EMPIRE');
+        const u1 = createUnit('EMP_GUARD', 'EMPIRE', town.x, town.y);
+        const u2 = createUnit('EMP_SCOUT', 'EMPIRE', town.x, town.y);
+        s.units = [u1, u2];
+        gameState = s;
+        selectedUnitId = u1.id;
+        selectedTile = getTile(s, town.x, town.y);
+
+        pixelArtMode = true;
+        updateHUD();
+        const avatar = document.getElementById('drawer-avatar');
+        const strip = document.getElementById('stack-strip');
+        TestRunner.assert(avatar.classList.contains('pixel-well'), 'Drawer avatar has pixel-well class in Pixel Art mode');
+        TestRunner.assert(!!avatar.querySelector('img.pixel-sprite'), 'Drawer avatar renders pixel-sprite img in Pixel Art mode');
+        TestRunner.assert(strip.querySelectorAll('img.pixel-sprite').length >= 3, 'Stack strip renders unit and town pixel sprites');
+
+        showTownModal(town, false);
+        const body = document.getElementById('modal-body');
+        TestRunner.assert(body.querySelectorAll('.unit-portrait-well img').length > 0, 'Town modal renders unit sprites in portrait wells');
+
+        pixelArtMode = false;
+        updateHUD();
+        TestRunner.assert(!avatar.classList.contains('pixel-well'), 'Drawer avatar removes pixel-well class in Emoji mode');
+        TestRunner.assert(!avatar.querySelector('img.pixel-sprite'), 'Drawer avatar falls back to emoji in Emoji mode');
+        TestRunner.assert(strip.querySelectorAll('img.pixel-sprite').length === 0, 'Stack strip falls back to emojis in Emoji mode');
+      } finally {
+        closeModal();
+        pixelArtMode = origPixel;
+        selectedUnitId = origSelUnit;
+        selectedTile = origSelTile;
+        gameState = origState;
+        if (gameState) updateHUD();
+      }
+    },
+
+    test_camera_pan_clamping() {
+      if (typeof clampCamera !== 'function' || typeof mapWrap === 'undefined') return;
+      const rect = mapWrap.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const origState = gameState;
+      const origCam = { x: camera.x, y: camera.y, zoom: camera.zoom };
+      try {
+        gameState = MapGen.generate('EMPIRE', 111, 'normal', 'large');
+        camera.zoom = 2.0;
+        const ts = CONFIG.TILE_SIZE * camera.zoom;
+        const mapW = gameState.map.width * ts;
+        const mapH = gameState.map.height * ts;
+        const pad = Math.min(48, ts);
+
+        camera.x = 99999; camera.y = 99999;
+        clampCamera();
+        TestRunner.assert(camera.x <= pad && camera.y <= pad, `Positive pan clamped to pad (${pad})`);
+
+        camera.x = -99999; camera.y = -99999;
+        clampCamera();
+        TestRunner.assert(camera.x >= rect.width - mapW - pad - 0.01, 'Negative X pan clamped to keep map in view');
+        TestRunner.assert(camera.y >= rect.height - mapH - pad - 0.01, 'Negative Y pan clamped to keep map in view');
+
+        camera.zoom = 0.2;
+        const smallTs = CONFIG.TILE_SIZE * camera.zoom;
+        const smallW = gameState.map.width * smallTs;
+        const smallH = gameState.map.height * smallTs;
+        if (smallW <= rect.width && smallH <= rect.height) {
+          camera.x = 5000; camera.y = -5000;
+          clampCamera();
+          TestRunner.assert(Math.abs(camera.x - (rect.width - smallW) / 2) < 0.01, 'Small map centered horizontally');
+          TestRunner.assert(Math.abs(camera.y - (rect.height - smallH) / 2) < 0.01, 'Small map centered vertically');
+        }
+      } finally {
+        camera.x = origCam.x; camera.y = origCam.y; camera.zoom = origCam.zoom;
+        gameState = origState;
+      }
+    },
+
+    test_hotseat_min_one_human_guard() {
+      if (typeof showNewGameModal !== 'function' || typeof document === 'undefined') return;
+      try {
+        showNewGameModal(true);
+        const inputs = Array.from(document.querySelectorAll('#faction-picker input[name="new-faction"]'));
+        TestRunner.assert(inputs.length === 3, 'Hotseat modal renders 3 faction checkboxes');
+        for (const inp of inputs) {
+          if (inp.checked) {
+            inp.checked = false;
+            inp.onchange();
+          }
+        }
+        const remaining = inputs.filter(inp => inp.checked).length;
+        TestRunner.assert(remaining === 1, `Expected 1 human faction to remain checked, got ${remaining}`);
+      } finally {
+        closeModal();
       }
     }
   };
@@ -2737,12 +2856,37 @@
     btnNext.textContent = movableCount > 0 ? `⏭️ Next (${movableCount})` : '⏭️ Next';
     btnNext.disabled = movableCount === 0;
 
+    const unitSpriteHtml = (type, emoji, size, vAlign = false) => {
+      const url = pixelArtMode ? PixelArt.getUnitDataUrl(type) : null;
+      return url ? `<img class="pixel-sprite" src="${url}" width="${size}" height="${size}" alt="" style="flex-shrink:0${vAlign ? ';vertical-align:-3px' : ''}">` : emoji;
+    };
+    const townSpriteHtml = (owner, size) => {
+      const url = pixelArtMode ? PixelArt.getTownDataUrl(owner) : null;
+      return url ? `<img class="pixel-sprite" src="${url}" width="${size}" height="${size}" alt="" style="flex-shrink:0">` : '🏰';
+    };
+    const setAvatarUnit = (type, emoji) => {
+      const url = pixelArtMode ? PixelArt.getUnitDataUrl(type) : null;
+      avatar.classList.toggle('pixel-well', !!url);
+      if (url) avatar.innerHTML = `<img class="pixel-sprite" src="${url}" width="38" height="38" alt="">`;
+      else avatar.textContent = emoji;
+    };
+    const setAvatarTown = (owner) => {
+      const url = pixelArtMode ? PixelArt.getTownDataUrl(owner) : null;
+      avatar.classList.toggle('pixel-well', !!url);
+      if (url) avatar.innerHTML = `<img class="pixel-sprite" src="${url}" width="38" height="38" alt="">`;
+      else avatar.textContent = '🏰';
+    };
+    const setAvatarEmoji = (emoji) => {
+      avatar.classList.remove('pixel-well');
+      avatar.textContent = emoji;
+    };
+
     const selUnit = gameState.units.find(u => u.id === selectedUnitId);
     if (selUnit) {
       const group = MovementSystem.getMoveGroup(gameState, selUnit);
       const def = CONFIG.UNITS[selUnit.type];
       const lvl = getUnitLevelInfo(selUnit);
-      avatar.textContent = def.emoji;
+      setAvatarUnit(selUnit.type, def.emoji);
       title.textContent = group.length > 1
         ? `Band (${group.length} units) • MP ${MovementSystem.getGroupMp(group)}`
         : `${def.name} ${lvl.badge} • HP ${selUnit.hp}/${getUnitMaxHp(selUnit)}`;
@@ -2757,23 +2901,27 @@
       if (unitsHere.length > 0) {
         const top = unitsHere[0], def = CONFIG.UNITS[top.type], lvl = getUnitLevelInfo(top);
         const ownerName = top.owner === 'NEUTRAL' ? 'Neutral' : CONFIG.FACTIONS[top.owner].name;
-        avatar.textContent = def.emoji;
+        setAvatarUnit(top.type, def.emoji);
         title.textContent = `${def.name}${unitsHere.length > 1 ? ` (×${unitsHere.length})` : ''} • HP ${top.hp}/${getUnitMaxHp(top)}`;
         sub.textContent = `${ownerName} • ATK ${def.atk + lvl.atk} • DEF ${def.def + lvl.def}`;
       } else if (town) {
-        avatar.textContent = '🏰';
+        setAvatarTown(town.owner);
         title.textContent = `${town.name} (${town.owner ? CONFIG.FACTIONS[town.owner].name : 'Neutral'})`;
-        const nextSuffix = town.nextProdUnit ? ` → ${CONFIG.UNITS[town.nextProdUnit].emoji}` : '';
-        sub.textContent = town.prodUnit
-          ? `Producing ${CONFIG.UNITS[town.prodUnit].emoji} ${CONFIG.UNITS[town.prodUnit].name} (${town.turnsLeft}t)${nextSuffix}`
-          : `+${town.income} Gold/turn • Tap to manage`;
+        if (town.prodUnit) {
+          const curDef = CONFIG.UNITS[town.prodUnit];
+          const nextDef = town.nextProdUnit ? CONFIG.UNITS[town.nextProdUnit] : null;
+          const nextSuffix = nextDef ? ` → ${unitSpriteHtml(nextDef.id, nextDef.emoji, 15, true)}` : '';
+          sub.innerHTML = `Producing ${unitSpriteHtml(curDef.id, curDef.emoji, 15, true)} ${curDef.name} (${town.turnsLeft}t)${nextSuffix}`;
+        } else {
+          sub.textContent = `+${town.income} Gold/turn • Tap to manage`;
+        }
       } else {
         const tDef = CONFIG.TERRAIN[selectedTile.terrain];
-        avatar.textContent = '🗺️'; title.textContent = tDef.name; sub.textContent = `Move Cost: ${tDef.moveCost} MP`;
+        setAvatarEmoji('🗺️'); title.textContent = tDef.name; sub.textContent = `Move Cost: ${tDef.moveCost} MP`;
       }
       btnBand.disabled = true; btnWait.disabled = true;
     } else {
-      avatar.textContent = '🗺️'; title.textContent = 'Tap a unit or town';
+      setAvatarEmoji('🗺️'); title.textContent = 'Tap a unit or town';
       sub.textContent = 'Pan with 1 finger • Pinch or scroll to zoom';
       btnBand.disabled = true; btnWait.disabled = true;
     }
@@ -2789,7 +2937,7 @@
         friendlyOnTile.forEach(u => {
           const btn = document.createElement('button');
           btn.className = `stack-chip${u.id === selectedUnitId ? ' active' : ''}`;
-          btn.textContent = `${CONFIG.UNITS[u.type].emoji}${u.hp}`;
+          btn.innerHTML = `${unitSpriteHtml(u.type, CONFIG.UNITS[u.type].emoji, 20)}<span>${u.hp}</span>`;
           btn.onclick = () => {
             selectedUnitId = u.id;
             const grp = MovementSystem.getMoveGroup(gameState, u);
@@ -2802,7 +2950,7 @@
         if (townOnTile && townOnTile.owner === fId) {
           const tBtn = document.createElement('button');
           tBtn.className = 'stack-chip';
-          tBtn.textContent = '🏰';
+          tBtn.innerHTML = townSpriteHtml(townOnTile.owner, 20);
           tBtn.onclick = () => showTownModal(townOnTile);
           stackStrip.appendChild(tBtn);
         }
@@ -2811,11 +2959,11 @@
           otherOnTile.forEach(u => {
             const btn = document.createElement('button');
             btn.className = 'stack-chip';
-            btn.textContent = `${CONFIG.UNITS[u.type].emoji}${u.hp}`;
+            btn.innerHTML = `${unitSpriteHtml(u.type, CONFIG.UNITS[u.type].emoji, 20)}<span>${u.hp}</span>`;
             btn.onclick = () => {
               const def = CONFIG.UNITS[u.type], lvl = getUnitLevelInfo(u);
               const ownerName = u.owner === 'NEUTRAL' ? 'Neutral' : CONFIG.FACTIONS[u.owner].name;
-              avatar.textContent = def.emoji;
+              setAvatarUnit(u.type, def.emoji);
               title.textContent = `${def.name} ${lvl.badge} • HP ${u.hp}/${getUnitMaxHp(u)}`;
               sub.textContent = `${ownerName} • ATK ${def.atk + lvl.atk} • DEF ${def.def + lvl.def}`;
             };
@@ -2824,9 +2972,9 @@
           if (townOnTile) {
             const tBtn = document.createElement('button');
             tBtn.className = 'stack-chip';
-            tBtn.textContent = '🏰';
+            tBtn.innerHTML = townSpriteHtml(townOnTile.owner, 20);
             tBtn.onclick = () => {
-              avatar.textContent = '🏰';
+              setAvatarTown(townOnTile.owner);
               title.textContent = `${townOnTile.name} (${townOnTile.owner ? CONFIG.FACTIONS[townOnTile.owner].name : 'Neutral'})`;
               sub.textContent = `+${townOnTile.income} Gold/turn • +2 DEF & First Strike`;
             };
