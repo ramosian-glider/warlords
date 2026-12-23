@@ -188,6 +188,14 @@
   }
   .list-card-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .list-card-emoji { font-size: 26px; }
+  .unit-portrait-well {
+    width: 38px; height: 38px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle, rgba(223, 210, 184, 0.34) 0%, rgba(168, 155, 135, 0.16) 100%);
+    border: 1px solid rgba(217, 203, 176, 0.28);
+    border-radius: 5px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.38);
+  }
   .btn-sm {
     background: linear-gradient(180deg, #f2b43b 0%, #c98512 100%);
     color: #18120a; border: 1px solid #f6c967; border-radius: 5px;
@@ -2327,7 +2335,18 @@
       return c;
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, clearCache: () => cache.clear() };
+    const getUnitDataUrl = (type) => {
+      const k = `u_url_${type}`;
+      if (!cache.has(k)) cache.set(k, getUnitSprite(type).toDataURL());
+      return cache.get(k);
+    };
+    const getTownDataUrl = (owner) => {
+      const k = `c_url_${owner || 'NEUTRAL'}`;
+      if (!cache.has(k)) cache.set(k, getTownSprite(owner).toDataURL());
+      return cache.get(k);
+    };
+
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -3030,9 +3049,15 @@
     const unlocked = town.unlockedUnits || [];
     const curDef = town.prodUnit ? CONFIG.UNITS[town.prodUnit] : null;
     const nextDef = town.nextProdUnit ? CONFIG.UNITS[town.nextProdUnit] : null;
+    const unitIco = (u, sz) => pixelArtMode
+      ? `<img src="${PixelArt.getUnitDataUrl(u.id)}" width="${sz}" height="${sz}" style="image-rendering:pixelated;display:inline-block;vertical-align:middle" alt="${u.name}">`
+      : u.emoji;
+    const townIco = pixelArtMode
+      ? `<img src="${PixelArt.getTownDataUrl(town.owner)}" width="22" height="22" style="image-rendering:pixelated;display:inline-block;vertical-align:-4px;margin-right:4px" alt="">`
+      : '🏰 ';
     const statusHtml = curDef
       ? `<div class="town-status">
-           <span>🔨 ${curDef.emoji} ${curDef.name} (${town.turnsLeft}t)${nextDef ? ` → ${nextDef.emoji}` : ''}</span>
+           <span style="display:inline-flex;align-items:center;gap:5px">🔨 ${unitIco(curDef, 20)} ${curDef.name} (${town.turnsLeft}t)${nextDef ? ` → ${unitIco(nextDef, 20)}` : ''}</span>
            <button class="btn-sm sec" id="town-pause" style="padding:4px 8px;font-size:11px">⏸️ Pause</button>
          </div>`
       : `<div class="town-status" style="color:var(--muted)">⏸️ Idle — choose a unit to produce</div>`;
@@ -3055,7 +3080,7 @@
       return `
         <div class="list-card">
           <div class="list-card-left">
-            <div class="list-card-emoji">${u.emoji}</div>
+            <div class="list-card-emoji${pixelArtMode ? ' unit-portrait-well' : ''}"${pixelArtMode ? '' : ' style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex-shrink:0"'}>${unitIco(u, 32)}</div>
             <div>
               <div style="font-weight:700;font-size:13px">${u.name}${isUnlocked ? ' ✓' : ''}</div>
               <div style="font-size:11px;color:var(--muted)">HP ${u.maxHp} • ATK ${u.atk} • DEF ${u.def} • ${u.buildTurns}t • ${u.upkeep}g/t</div>
@@ -3064,7 +3089,7 @@
           ${actionHtml}
         </div>`;
     }).join('');
-    openModal(`🏰 ${town.name}`, statusHtml + cards, `<button class="btn-sm sec" onclick="document.getElementById('modal-close').click()">Close</button>`);
+    openModal(`${townIco}${town.name}`, statusHtml + cards, `<button class="btn-sm sec" onclick="document.getElementById('modal-close').click()">Close</button>`);
     const pauseBtn = document.getElementById('town-pause');
     if (pauseBtn) {
       pauseBtn.onclick = () => {
