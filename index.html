@@ -4424,7 +4424,7 @@
       'EMP_SCOUT', 'EMP_GUARD', 'EMP_PALADIN', 'EMP_KNIGHT', 'EMP_EAGLE',
       'SYL_PIXIE', 'SYL_ELF', 'SYL_TROLL', 'SYL_UNICORN', 'SYL_DRAGON',
       'UND_BAT', 'UND_SKEL', 'UND_GHOUL', 'UND_WOLF', 'UND_DEMON',
-      'NEU_MILITIA'
+      'NEU_MILITIA', 'TOWN'
     ];
     const TERRAINS = [
       { id: 'PLAINS', label: '🌿', title: 'Plains' },
@@ -4441,9 +4441,10 @@
     let selectedColor = '#14121c';
     const hex2 = (n) => n.toString(16).padStart(2, '0');
 
-    const unitPickerHtml = UNIT_KEYS.map(k =>
-      `<button class="ed-unit" data-unit="${k}" title="${CONFIG.UNITS[k].name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${CONFIG.UNITS[k].emoji}</button>`
-    ).join('');
+    const unitPickerHtml = UNIT_KEYS.map(k => {
+      const meta = k === 'TOWN' ? { name: 'Town', emoji: '🏰' } : CONFIG.UNITS[k];
+      return `<button class="ed-unit" data-unit="${k}" title="${meta.name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${meta.emoji}</button>`;
+    }).join('');
 
     const terrainPickerHtml = TERRAINS.map(t =>
       `<button class="ed-terrain" data-terrain="${t.id}" title="${t.title}" style="height:26px;padding:0 8px;font-size:13px;border-radius:6px;border:1.5px solid ${t.id === currentTerrain ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${t.id === currentTerrain ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};color:var(--text);cursor:pointer;">${t.label}</button>`
@@ -4497,7 +4498,7 @@
 
     function loadUnit(unitType) {
       currentUnit = unitType;
-      const baseSprite = PixelArt.getUnitSprite(unitType);
+      const baseSprite = unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType);
       const srcData = baseSprite.getContext('2d').getImageData(0, 0, 24, 24).data;
       const paletteSet = new Set();
       initialGrid = Array.from({ length: 24 }, (_, y) =>
