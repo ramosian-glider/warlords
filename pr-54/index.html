@@ -2121,16 +2121,16 @@
       const isOwned = !!owner;
       const flag = isOwned ? CONFIG.FACTIONS[owner].color : '#78909c';
       const flagHi = isOwned ? '#ffffff' : '#b0bec5';
-      const stoneHi = isOwned ? '#b0bec5' : '#9aa9b1';
-      const stoneLit = isOwned ? '#a1b1b9' : '#91a1a9';
-      const stoneMid = isOwned ? '#879aa3' : '#7e8f97';
-      const stoneDk = isOwned ? '#607d8b' : '#5c6f78';
-      const trimDk = '#455a64';
+      const stoneHi = isOwned ? '#90a4ae' : '#80919a';
+      const stoneLit = isOwned ? '#82959f' : '#75868f';
+      const stoneMid = isOwned ? '#6d818b' : '#65767f';
+      const stoneDk = isOwned ? '#52656f' : '#4d5d66';
+      const trimDk = '#37474f';
 
       // Ground shadow & stepped foundation plinth
       r(3, 20, 18, 2, 'rgba(0,0,0,0.35)');
       // Banner & flagpole (richer & wider on owned towns)
-      r(11, 2, 1, 6, '#b0bec5');
+      r(11, 2, 1, 6, '#90a4ae');
       r(12, 2, isOwned ? 7 : 5, 4, flag);
       r(13, 3, isOwned ? 3 : 2, 1, flagHi);
       if (isOwned) r(12, 5, 6, 1, 'rgba(0,0,0,0.22)');
