@@ -2118,21 +2118,74 @@
       if (cache.has(key)) return cache.get(key);
       const c = mkCanvas(24, 24), g = c.getContext('2d');
       const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-      const flag = owner ? CONFIG.FACTIONS[owner].color : '#90a4ae';
-      const flagHi = owner ? '#ffffff' : '#cfd8dc';
+      const isOwned = !!owner;
+      const flag = isOwned ? CONFIG.FACTIONS[owner].color : '#a8a092';
+      const stoneHi = isOwned ? '#90a4ae' : '#80919a';
+      const stoneLit = isOwned ? '#82959f' : '#75868f';
+      const stoneMid = isOwned ? '#6d818b' : '#65767f';
+      const stoneDk = isOwned ? '#52656f' : '#4d5d66';
+      const trimDk = '#37474f';
 
+      // Ground shadow & stepped foundation plinth
       r(3, 20, 18, 2, 'rgba(0,0,0,0.35)');
-      r(11, 2, 1, 7, '#cfd8dc'); r(12, 2, 6, 4, flag); r(13, 3, 2, 1, flagHi);
-      r(8, 7, 8, 13, '#90a4ae'); r(9, 8, 3, 12, '#b0bec5');
-      r(8, 6, 2, 2, '#b0bec5'); r(11, 6, 2, 2, '#b0bec5'); r(14, 6, 2, 2, '#90a4ae');
-      r(3, 9, 5, 11, '#78909c'); r(4, 10, 2, 10, '#b0bec5');
-      r(3, 8, 2, 2, '#b0bec5'); r(6, 8, 2, 2, '#90a4ae');
-      r(16, 9, 5, 11, '#78909c'); r(17, 10, 2, 10, '#90a4ae');
-      r(16, 8, 2, 2, '#b0bec5'); r(19, 8, 2, 2, '#78909c');
-      r(7, 12, 10, 8, '#90a4ae'); r(8, 13, 8, 1, '#cfd8dc');
-      r(5, 12, 1, 2, '#ffd54f'); r(18, 12, 1, 2, '#ffd54f'); r(11, 9, 2, 2, '#ffca28');
-      r(9, 15, 6, 5, '#263238'); r(10, 14, 4, 1, '#263238');
-      r(11, 15, 1, 5, '#455a64'); r(13, 15, 1, 5, '#455a64'); r(9, 17, 6, 1, '#455a64');
+      // Dark iron mast with finial & swallowtail cloth pennant
+      r(11, 1, 1, 6, '#263238');
+      r(11, 1, 1, 1, isOwned ? '#ffd54f' : '#cfd8dc');
+      if (isOwned) {
+        r(12, 2, 6, 1, flag); r(12, 2, 4, 1, 'rgba(255,255,255,0.28)'); // top fold highlight
+        r(12, 3, 5, 1, flag); // swallowtail notch at fly end
+        r(12, 4, 6, 1, flag); // lower tail
+        r(12, 5, 5, 1, flag); r(12, 5, 5, 1, 'rgba(0,0,0,0.34)'); // bottom cloth shadow
+      } else {
+        r(12, 2, 5, 1, flag); r(12, 2, 3, 1, '#d2cabd'); // weathered parchment highlight
+        r(12, 3, 4, 1, flag); // swallowtail notch
+        r(12, 4, 5, 1, '#7d766b'); // bottom cloth shadow
+      }
+
+      // Central keep body with left highlight, right shadow & battlement cornice
+      r(8, 7, 8, 13, stoneMid);
+      r(8, 7, 3, 12, stoneLit);
+      r(15, 7, 1, 13, stoneDk);
+      r(8, 6, 2, 2, stoneHi); r(11, 6, 2, 2, stoneHi); r(14, 6, 2, 2, stoneMid);
+      r(8, 8, 8, 1, trimDk); // 1px shadow cornice under keep battlements
+
+      // Left turret with highlight, mortar shadow & cornice
+      r(3, 9, 5, 11, stoneDk);
+      r(4, 10, 2, 9, stoneLit);
+      r(3, 8, 2, 2, stoneHi); r(6, 8, 2, 2, stoneMid);
+      r(3, 10, 5, 1, trimDk); // cornice shadow
+
+      // Right turret with shaded side & cornice
+      r(16, 9, 5, 11, stoneDk);
+      r(17, 10, 2, 9, stoneMid);
+      r(20, 10, 1, 10, trimDk);
+      r(16, 8, 2, 2, stoneHi); r(19, 8, 2, 2, stoneDk);
+      r(16, 10, 5, 1, trimDk); // cornice shadow
+
+      // Front curtain wall & subtle masonry courses
+      r(7, 12, 10, 8, stoneMid);
+      r(7, 12, 10, 1, trimDk); // shadow under wall rim
+      r(8, 13, 8, 1, stoneHi); // top stone course highlight
+      r(8, 15, 1, 1, stoneDk); r(15, 15, 1, 1, stoneDk); // subtle masonry pips
+      r(4, 15, 2, 1, stoneDk); r(18, 15, 2, 1, trimDk);
+
+      // Stepped stone plinth & threshold
+      r(3, 19, 18, 1, trimDk);
+      r(10, 19, 4, 1, stoneMid);
+
+      // Windows: warm lit amber on owned towns, recessed dark slits on neutral
+      const winCol = isOwned ? '#ffd54f' : '#263238';
+      const winHi = isOwned ? '#fff8e1' : '#37474f';
+      r(5, 12, 1, 2, winCol);
+      r(18, 12, 1, 2, winCol);
+      r(11, 9, 2, 2, isOwned ? '#ffca28' : '#263238');
+      if (isOwned) r(11, 9, 1, 1, winHi);
+
+      // Gatehouse arch, portcullis & subtle arch highlight
+      r(10, 13, 4, 1, stoneHi);
+      r(9, 15, 6, 5, '#1e272c');
+      r(10, 14, 4, 1, '#1e272c');
+      r(11, 15, 1, 4, '#455a64'); r(13, 15, 1, 4, '#455a64'); r(9, 17, 6, 1, '#455a64');
 
       const out = addOutline(c, '#0e1218');
       cache.set(key, out);
@@ -4424,7 +4477,7 @@
       'EMP_SCOUT', 'EMP_GUARD', 'EMP_PALADIN', 'EMP_KNIGHT', 'EMP_EAGLE',
       'SYL_PIXIE', 'SYL_ELF', 'SYL_TROLL', 'SYL_UNICORN', 'SYL_DRAGON',
       'UND_BAT', 'UND_SKEL', 'UND_GHOUL', 'UND_WOLF', 'UND_DEMON',
-      'NEU_MILITIA'
+      'NEU_MILITIA', 'TOWN'
     ];
     const TERRAINS = [
       { id: 'PLAINS', label: '🌿', title: 'Plains' },
@@ -4441,9 +4494,10 @@
     let selectedColor = '#14121c';
     const hex2 = (n) => n.toString(16).padStart(2, '0');
 
-    const unitPickerHtml = UNIT_KEYS.map(k =>
-      `<button class="ed-unit" data-unit="${k}" title="${CONFIG.UNITS[k].name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${CONFIG.UNITS[k].emoji}</button>`
-    ).join('');
+    const unitPickerHtml = UNIT_KEYS.map(k => {
+      const meta = k === 'TOWN' ? { name: 'Town', emoji: '🏰' } : CONFIG.UNITS[k];
+      return `<button class="ed-unit" data-unit="${k}" title="${meta.name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${meta.emoji}</button>`;
+    }).join('');
 
     const terrainPickerHtml = TERRAINS.map(t =>
       `<button class="ed-terrain" data-terrain="${t.id}" title="${t.title}" style="height:26px;padding:0 8px;font-size:13px;border-radius:6px;border:1.5px solid ${t.id === currentTerrain ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${t.id === currentTerrain ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};color:var(--text);cursor:pointer;">${t.label}</button>`
@@ -4497,7 +4551,7 @@
 
     function loadUnit(unitType) {
       currentUnit = unitType;
-      const baseSprite = PixelArt.getUnitSprite(unitType);
+      const baseSprite = unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType);
       const srcData = baseSprite.getContext('2d').getImageData(0, 0, 24, 24).data;
       const paletteSet = new Set();
       initialGrid = Array.from({ length: 24 }, (_, y) =>
