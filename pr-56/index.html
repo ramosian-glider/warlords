@@ -4568,7 +4568,7 @@
       'EMP_SCOUT', 'EMP_GUARD', 'EMP_PALADIN', 'EMP_KNIGHT', 'EMP_EAGLE',
       'SYL_PIXIE', 'SYL_ELF', 'SYL_TROLL', 'SYL_UNICORN', 'SYL_DRAGON',
       'UND_BAT', 'UND_SKEL', 'UND_GHOUL', 'UND_WOLF', 'UND_DEMON',
-      'NEU_MILITIA', 'TOWN'
+      'NEU_MILITIA', 'TOWN', 'FAC_EMPIRE', 'FAC_SYLVAN', 'FAC_UNDEAD'
     ];
     const TERRAINS = [
       { id: 'PLAINS', label: '🌿', title: 'Plains' },
@@ -4579,6 +4579,7 @@
 
     let currentUnit = initialUnitType;
     let currentTerrain = 'PLAINS';
+    let gridSize = 24;
     let initialGrid = [];
     let grid = [];
     let undoStack = [];
@@ -4586,7 +4587,11 @@
     const hex2 = (n) => n.toString(16).padStart(2, '0');
 
     const unitPickerHtml = UNIT_KEYS.map(k => {
-      const meta = k === 'TOWN' ? { name: 'Town', emoji: '🏰' } : CONFIG.UNITS[k];
+      const meta = k === 'TOWN'
+        ? { name: 'Town', emoji: '🏰' }
+        : k.startsWith('FAC_')
+          ? { name: `${CONFIG.FACTIONS[k.slice(4)].name} Emblem`, emoji: CONFIG.FACTIONS[k.slice(4)].emoji }
+          : CONFIG.UNITS[k];
       return `<button class="ed-unit" data-unit="${k}" title="${meta.name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${meta.emoji}</button>`;
     }).join('');
 
@@ -4609,7 +4614,6 @@
 
     const edCanvas = document.getElementById('ed-canvas');
     const ectx = edCanvas.getContext('2d');
-    const cell = 12;
 
     const pushUndo = () => {
       undoStack.push(grid.map(row => [...row]));
@@ -4619,12 +4623,13 @@
     };
 
     function drawEditor() {
+      const cell = 288 / gridSize;
       const bgCanvas = PixelArt.getTerrainTile(currentTerrain, 0);
       ectx.imageSmoothingEnabled = false;
       ectx.clearRect(0, 0, 288, 288);
       ectx.drawImage(bgCanvas, 0, 0, 288, 288);
-      for (let y = 0; y < 24; y++) {
-        for (let x = 0; x < 24; x++) {
+      for (let y = 0; y < gridSize; y++) {
+        for (let x = 0; x < gridSize; x++) {
           if (grid[y][x]) {
             ectx.fillStyle = grid[y][x];
             ectx.fillRect(x * cell, y * cell, cell, cell);
@@ -4633,7 +4638,7 @@
       }
       ectx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
       ectx.lineWidth = 1;
-      for (let i = 1; i < 24; i++) {
+      for (let i = 1; i < gridSize; i++) {
         const p = i * cell + 0.5;
         ectx.beginPath(); ectx.moveTo(p, 0); ectx.lineTo(p, 288); ectx.stroke();
         ectx.beginPath(); ectx.moveTo(0, p); ectx.lineTo(288, p); ectx.stroke();
@@ -4642,12 +4647,18 @@
 
     function loadUnit(unitType) {
       currentUnit = unitType;
-      const baseSprite = unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType);
-      const srcData = baseSprite.getContext('2d').getImageData(0, 0, 24, 24).data;
+      const isFac = unitType.startsWith('FAC_');
+      gridSize = isFac ? 16 : 24;
+      const titleEl = document.getElementById('modal-title');
+      if (titleEl) titleEl.textContent = `Sprite Editor (${gridSize}×${gridSize})`;
+      const baseSprite = isFac
+        ? PixelArt.getFactionSprite(unitType.slice(4))
+        : (unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType));
+      const srcData = baseSprite.getContext('2d').getImageData(0, 0, gridSize, gridSize).data;
       const paletteSet = new Set();
-      initialGrid = Array.from({ length: 24 }, (_, y) =>
-        Array.from({ length: 24 }, (_, x) => {
-          const i = (y * 24 + x) * 4;
+      initialGrid = Array.from({ length: gridSize }, (_, y) =>
+        Array.from({ length: gridSize }, (_, x) => {
+          const i = (y * gridSize + x) * 4;
           if (srcData[i + 3] < 200) return null;
           const col = `#${hex2(srcData[i])}${hex2(srcData[i + 1])}${hex2(srcData[i + 2])}`;
           paletteSet.add(col);
@@ -4704,9 +4715,9 @@
     let painting = false;
     function paintAt(e) {
       const rect = edCanvas.getBoundingClientRect();
-      const x = Math.floor(((e.clientX - rect.left) / rect.width) * 24);
-      const y = Math.floor(((e.clientY - rect.top) / rect.height) * 24);
-      if (x >= 0 && x < 24 && y >= 0 && y < 24) {
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * gridSize);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * gridSize);
+      if (x >= 0 && x < gridSize && y >= 0 && y < gridSize) {
         grid[y][x] = selectedColor || null;
         drawEditor();
       }
@@ -4724,21 +4735,21 @@
     document.getElementById('ed-undo').onclick = () => {
       if (undoStack.length === 0) return;
       const prev = undoStack.pop();
-      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = prev[y][x];
+      for (let y = 0; y < gridSize; y++) for (let x = 0; x < gridSize; x++) grid[y][x] = prev[y][x];
       document.getElementById('ed-undo').disabled = undoStack.length === 0;
       drawEditor();
     };
     document.getElementById('ed-reset').onclick = () => {
       pushUndo();
-      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = initialGrid[y][x];
+      for (let y = 0; y < gridSize; y++) for (let x = 0; x < gridSize; x++) grid[y][x] = initialGrid[y][x];
       drawEditor();
     };
     document.getElementById('ed-export').onclick = () => {
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz';
       const colorToChar = new Map();
       const legend = [];
-      for (let y = 0; y < 24; y++) {
-        for (let x = 0; x < 24; x++) {
+      for (let y = 0; y < gridSize; y++) {
+        for (let x = 0; x < gridSize; x++) {
           const col = grid[y][x];
           if (col && !colorToChar.has(col)) {
             const ch = chars[colorToChar.size] || '#';
@@ -4748,7 +4759,7 @@
         }
       }
       const rows = grid.map(row => row.map(col => col ? colorToChar.get(col) : '.').join(''));
-      const text = `SPRITE ${currentUnit} (24x24)\nPALETTE: ${legend.join(' ')}\n${rows.join('\n')}`;
+      const text = `SPRITE ${currentUnit} (${gridSize}x${gridSize})\nPALETTE: ${legend.join(' ')}\n${rows.join('\n')}`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(
           () => showToast(`Copied ${currentUnit} sprite text`),
