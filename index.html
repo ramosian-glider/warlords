@@ -2854,7 +2854,7 @@
       <div class="info-meta">
         <span>${diff.emoji} ${diff.label}</span>
         <span>${uiIcon('map', '🗺️')} ${sizeLabel}</span>
-        <span>⏳ ${gameState.turn}</span>
+        <span>${uiIcon('hourglass', '⏳')} ${gameState.turn}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:5px;">
         ${rows}
@@ -2896,10 +2896,12 @@
     const upkeep = EconomySystem.getFactionUpkeep(gameState, fId);
     const net = income - upkeep;
     const goldEl = document.getElementById('gold-stat');
-    goldEl.textContent = `💰 ${gameState.factions[fId].gold} (${net >= 0 ? '+' : ''}${net})`;
+    goldEl.innerHTML = `${uiIcon('goldCoin', '💰')}<span>${gameState.factions[fId].gold} (${net >= 0 ? '+' : ''}${net})</span>`;
     goldEl.style.color = net < 0 ? '#ef5350' : '';
-    document.getElementById('town-stat').textContent = `🏰 ${ownedTowns.length}/${gameState.towns.length}`;
-    document.getElementById('turn-stat').textContent = `⏳ ${gameState.turn}`;
+    const townUrl = pixelArtMode ? PixelArt.getTownDataUrl(fId) : null;
+    const townIco = townUrl ? `<img class="pixel-sprite" src="${townUrl}" width="16" height="16" alt="" style="flex-shrink:0">` : '🏰';
+    document.getElementById('town-stat').innerHTML = `${townIco}<span>${ownedTowns.length}/${gameState.towns.length}</span>`;
+    document.getElementById('turn-stat').innerHTML = `${uiIcon('hourglass', '⏳')}<span>${gameState.turn}</span>`;
     renderGameInfoDropdown();
 
     const avatar = document.getElementById('drawer-avatar');
@@ -4709,7 +4711,9 @@
     disband: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path stroke="#cfd8dc" d="M14.5 5.5l1.5-1.5a3.5 3.5 0 0 1 5 5L19.5 10.5"/><path stroke="#e5a024" d="M9.5 18.5L8 20a3.5 3.5 0 0 1-5-5l1.5-1.5"/><path stroke="#ef5350" d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>',
     wait: '<svg class="ui-ico" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.2" fill="#e5a024"/><rect x="14" y="4" width="5" height="16" rx="1.2" fill="#f5c76b"/></svg>',
     next: '<svg class="ui-ico" viewBox="0 0 24 24"><path d="M4 5.5l9.5 6.5L4 18.5V5.5z" fill="#f2b43b"/><rect x="16" y="5.5" width="3.5" height="13" rx="1" fill="#dfd2b8"/></svg>',
-    map: '<svg class="ui-ico" viewBox="0 0 24 24"><path d="M3 5.5L9 3.5V18.5L3 20.5Z" fill="#dfd2b8" stroke="#2b251f" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 3.5L15 5.5V20.5L9 18.5Z" fill="#c7b696" stroke="#2b251f" stroke-width="1.4" stroke-linejoin="round"/><path d="M15 5.5L21 3.5V18.5L15 20.5Z" fill="#dfd2b8" stroke="#2b251f" stroke-width="1.4" stroke-linejoin="round"/><path d="M4.5 9.5l3-1v4.5l-3 1z" fill="#5b8c51"/><path d="M10.5 7.5l3 1v3.5l-3-1z" fill="#4a82a8"/><path d="M16.5 11.5l3-1v4.5l-3 1z" fill="#5b8c51"/><circle cx="12" cy="15.5" r="1.3" fill="#c62828"/></svg>'
+    map: '<svg class="ui-ico" viewBox="0 0 24 24"><path d="M3 5.5L9 3.5V18.5L3 20.5Z" fill="#dfd2b8" stroke="#2b251f" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 3.5L15 5.5V20.5L9 18.5Z" fill="#c7b696" stroke="#2b251f" stroke-width="1.4" stroke-linejoin="round"/><path d="M15 5.5L21 3.5V18.5L15 20.5Z" fill="#dfd2b8" stroke="#2b251f" stroke-width="1.4" stroke-linejoin="round"/><path d="M4.5 9.5l3-1v4.5l-3 1z" fill="#5b8c51"/><path d="M10.5 7.5l3 1v3.5l-3-1z" fill="#4a82a8"/><path d="M16.5 11.5l3-1v4.5l-3 1z" fill="#5b8c51"/><circle cx="12" cy="15.5" r="1.3" fill="#c62828"/></svg>',
+    goldCoin: '<svg class="ui-ico" viewBox="0 0 24 24"><path d="M8.5 3.5h7L14 7h-4z" fill="#d49524" stroke="#5d4037" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.5 8.2C5.2 10 4 13.6 4.4 16.8c.4 2.8 2.6 4.4 7.6 4.4s7.2-1.6 7.6-4.4c.4-3.2-.8-6.8-4.1-8.6z" fill="#e5a024" stroke="#5d4037" stroke-width="1.3" stroke-linejoin="round"/><rect x="8" y="6.6" width="8" height="2" rx="1" fill="#795548"/><path d="M7.5 13.5c.3-1.8 1.2-3 2.5-3.6" fill="none" stroke="#fff0b3" stroke-width="1.6" stroke-linecap="round"/><circle cx="12.2" cy="15.2" r="2.1" fill="#f6c967"/></svg>',
+    hourglass: '<svg class="ui-ico" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="2.4" rx="1" fill="#c9953b"/><rect x="5" y="19.1" width="14" height="2.4" rx="1" fill="#c9953b"/><path d="M7 5h10v2.5L13.2 12 17 16.5V19H7v-2.5L10.8 12 7 7.5Z" fill="rgba(223,210,184,0.22)" stroke="#b0bec5" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.6 7.5h6.8L12 11.2Z" fill="#f2b43b"/><path d="M8.8 18.5h6.4L12 14.5Z" fill="#f2b43b"/></svg>'
   };
   const uiIcon = (name, emoji) => (pixelArtMode && UI_ICONS[name]) ? UI_ICONS[name] : emoji;
 
