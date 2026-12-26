@@ -1962,9 +1962,11 @@
     clampCamera();
   }
 
-  function showToast(msg) {
+  function showToast(msg, isHtml = false) {
     const el = document.getElementById('toast');
-    el.textContent = msg; el.classList.add('show');
+    if (isHtml) el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px">${msg}</span>`;
+    else el.textContent = msg;
+    el.classList.add('show');
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.remove('show'), 2000);
   }
@@ -4291,14 +4293,14 @@
       if (btnEnd) { btnEnd.disabled = true; btnEnd.textContent = 'AI Turn...'; }
       if (!meta.silent && meta.factionId && CONFIG.FACTIONS[meta.factionId]) {
         const f = CONFIG.FACTIONS[meta.factionId];
-        showToast(`${f.emoji} ${f.name} turn`);
+        showToast(`${factionIcon(meta.factionId, 16)}<span>${f.name} turn</span>`, true);
       }
     } else if (phase === TurnPhase.PLAYER_TURN) {
       hideToast();
       if (btnEnd) { btnEnd.disabled = false; btnEnd.textContent = 'End Turn'; }
       if (!meta.silent) {
         SfxEngine.playNewDay();
-        if (meta.toast) showToast(meta.toast);
+        if (meta.toast) showToast(meta.toast, !!meta.toastHtml);
       }
     } else if (phase === TurnPhase.HOTSEAT_HANDOFF) {
       hideToast();
@@ -4494,7 +4496,8 @@
       } else {
         TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, {
           factionId: f,
-          toast: `${CONFIG.FACTIONS[f].emoji} ${CONFIG.DIFFICULTIES[dId].label} • ${sId} map`
+          toast: `${factionIcon(f, 16)}<span>${CONFIG.DIFFICULTIES[dId].label} • ${sId} map</span>`,
+          toastHtml: true
         });
       }
     };
@@ -5167,7 +5170,7 @@
       for (const fId of ['EMPIRE', 'SYLVAN', 'UNDEAD']) {
         if (gameState !== runState) break;
         if (!runState.factions[fId].alive || runState.winner) continue;
-        showToast(`${CONFIG.FACTIONS[fId].emoji} ${CONFIG.FACTIONS[fId].name} turn`);
+        showToast(`${factionIcon(fId, 16)}<span>${CONFIG.FACTIONS[fId].name} turn</span>`, true);
         EconomySystem.processTurnStart(runState, fId);
         await AIController.runTurn(runState, fId, 160, () => {
           if (gameState === runState) { updateHUD(); render(); }
