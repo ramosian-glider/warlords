@@ -2673,7 +2673,41 @@
       return url;
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, clearCache: () => cache.clear() };
+    const getNeutralFlagDataUrl = () => {
+      const k = 'nflag16_url';
+      if (cache.has(k)) return cache.get(k);
+      const pal = { A: '#14121c', M: '#546e7a', F: '#e5c07b', H: '#e6dfd3', B: '#b0a899', S: '#6d675e' };
+      const rows = [
+        '..AA............',
+        '.AFFA...........',
+        '.AMAAAAAAAA.....',
+        '.AMAHHHHHHAAAA..',
+        '.AMASBBBBHHHHHA.',
+        '.AMASBBBBBBBBA..',
+        '.AMASBBBBBBBA...',
+        '.AMASBBBBBBBBA..',
+        '.AMASSSSSBBBBBA.',
+        '.AMAAAAAASSSSSA.',
+        '.AMA....AAAAAA..',
+        '.AMA............',
+        '.AMA............',
+        '.AMA............',
+        '.AAA............',
+        '................'
+      ];
+      const c = mkCanvas(16, 16), g = c.getContext('2d');
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const col = pal[row[x]];
+          if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+        }
+      });
+      const url = c.toDataURL();
+      cache.set(k, url);
+      return url;
+    };
+
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getNeutralFlagDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -3018,7 +3052,7 @@
       <div style="display:flex;flex-direction:column;gap:5px;">
         ${rows}
         <div class="info-row">
-          <div class="info-row-left"><span>🏳️</span><span style="opacity:0.75;">Neutral Towns</span></div>
+          <div class="info-row-left"><span>${pixelArtMode ? `<img class="pixel-sprite" src="${PixelArt.getNeutralFlagDataUrl()}" width="16" height="16" alt="">` : '🏳️'}</span><span style="opacity:0.75;">Neutral Towns</span></div>
           <div class="info-row-stats"><span>${townIco(null)} <span style="opacity:0.75;">${neutralTowns}</span></span></div>
         </div>
       </div>
