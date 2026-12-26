@@ -382,6 +382,10 @@
   .info-row.dead { opacity: 0.45; text-decoration: line-through; }
   .info-row-left { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 700; min-width: 0; color: var(--vellum); }
   .info-row-stats { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; flex-shrink: 0; }
+  .info-row-stats > span, .info-meta > span {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
   .info-econ {
     display: flex; justify-content: space-between; padding-top: 6px;
     border-top: 1px solid var(--border); color: var(--muted); font-weight: 600;
@@ -2976,10 +2980,10 @@
     const neutralTowns = gameState.towns.filter(t => t.owner === null).length;
     const townIco = (owner) => {
       const url = pixelArtMode ? PixelArt.getTownDataUrl(owner) : null;
-      return url ? `<img class="pixel-sprite" src="${url}" width="15" height="15" alt="" style="vertical-align:-2px">` : '🏰';
+      return url ? `<img class="pixel-sprite" src="${url}" width="15" height="15" alt="">` : '🏰';
     };
     const swordIco = pixelArtMode
-      ? `<img class="pixel-sprite" src="${PixelArt.getSwordDataUrl()}" width="15" height="15" alt="" style="vertical-align:-2px">`
+      ? `<img class="pixel-sprite" src="${PixelArt.getSwordDataUrl()}" width="15" height="15" alt="">`
       : '⚔️';
     const rows = ['EMPIRE', 'SYLVAN', 'UNDEAD'].map(id => {
       const f = CONFIG.FACTIONS[id];
