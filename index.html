@@ -3549,9 +3549,19 @@
     const step = TutorialScenario.STEPS[gameState.tutorialStep];
     if (!step) { tutorialBannerEl.classList.remove('visible'); return; }
     const idx = gameState.tutorialStep + 1, total = TutorialScenario.STEPS.length;
+    let textHtml = step.text;
+    if (pixelArtMode) {
+      const ico = (url) => `<img class="pixel-sprite" src="${url}" width="16" height="16" alt="" style="vertical-align:-3px">`;
+      const townOwner = gameState.tutorialStep === 4 ? 'UNDEAD' : (gameState.tutorialStep === 1 ? 'EMPIRE' : null);
+      textHtml = textHtml
+        .replace(/💂/g, ico(PixelArt.getUnitDataUrl('EMP_GUARD')))
+        .replace(/🏰/g, ico(PixelArt.getTownDataUrl(townOwner)))
+        .replace(/🔗/g, UI_ICONS.band)
+        .replace(/💀/g, ico(PixelArt.getUnitDataUrl('UND_SKEL')));
+    }
     tutorialBannerEl.innerHTML = `
       <span class="tutorial-step-tag">${idx}/${total}</span>
-      <div style="flex:1;min-width:0;">${step.text}</div>
+      <div style="flex:1;min-width:0;">${textHtml}</div>
     `;
     tutorialBannerEl.classList.add('visible');
   }
