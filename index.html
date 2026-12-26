@@ -2725,7 +2725,41 @@
       return url;
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getNeutralFlagDataUrl, clearCache: () => cache.clear() };
+    const getBellDataUrl = () => {
+      const k = 'bell16_url';
+      if (cache.has(k)) return cache.get(k);
+      const pal = { A: '#14121c', Y: '#ffe082', G: '#e5a024', D: '#b26a00', C: '#7a4400' };
+      const rows = [
+        '.......AA.......',
+        '......AGGA......',
+        '.....AAYYAA.....',
+        '....AYYGGDDA....',
+        '....AYGGGGDA....',
+        '...AYYGGGGDDA...',
+        '...AYGGGGGGDA...',
+        '...AYGGGGGGDA...',
+        '..AYYGGGGGGDDA..',
+        '..AYGGGGGGGGDA..',
+        '.AYYYYYYYYYYYDA.',
+        '.ADDDDDDDDDDDDA.',
+        '.AAAAACCCCAAAAA.',
+        '......ACCA......',
+        '.......AA.......',
+        '................'
+      ];
+      const c = mkCanvas(16, 16), g = c.getContext('2d');
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const col = pal[row[x]];
+          if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+        }
+      });
+      const url = c.toDataURL();
+      cache.set(k, url);
+      return url;
+    };
+
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getNeutralFlagDataUrl, getBellDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -5268,11 +5302,14 @@
     const turnRes = TurnSystem.beginFactionTurn(gameState, nextHuman);
     StorageSystem.save(gameState, 'autosave');
     const eliminated = pendingEliminations.splice(0);
+    const upkeepIco = pixelArtMode
+      ? `<img class="pixel-sprite" src="${PixelArt.getBellDataUrl()}" width="16" height="16" alt="">`
+      : '⚠️';
     const upkeepToast = (turnRes && turnRes.disbanded > 0)
-      ? `⚠️ Upkeep unpaid! Disbanded ${turnRes.disbanded} unit${turnRes.disbanded > 1 ? 's' : ''}`
+      ? `${upkeepIco}<span>Upkeep unpaid! Disbanded ${turnRes.disbanded} unit${turnRes.disbanded > 1 ? 's' : ''}</span>`
       : null;
     const finishTurnStart = () => {
-      TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: nextHuman, toast: upkeepToast });
+      TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: nextHuman, toast: upkeepToast, toastHtml: !!upkeepToast });
       if (eliminated.length > 0) showEliminatedModal(eliminated[0]);
     };
     if (isHotseat(gameState)) {
