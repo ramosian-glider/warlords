@@ -2940,6 +2940,10 @@
       ? `${gameState.mapSize} (${gameState.map.width}×${gameState.map.height})`
       : `${gameState.map.width}×${gameState.map.height}`;
     const neutralTowns = gameState.towns.filter(t => t.owner === null).length;
+    const townIco = (owner) => {
+      const url = pixelArtMode ? PixelArt.getTownDataUrl(owner) : null;
+      return url ? `<img class="pixel-sprite" src="${url}" width="15" height="15" alt="" style="vertical-align:-2px">` : '🏰';
+    };
     const rows = ['EMPIRE', 'SYLVAN', 'UNDEAD'].map(id => {
       const f = CONFIG.FACTIONS[id];
       const alive = gameState.factions[id].alive;
@@ -2955,7 +2959,7 @@
             <span>${f.name}${tag}</span>
           </div>
           <div class="info-row-stats">
-            <span>🏰 ${towns}</span>
+            <span>${townIco(id)} ${towns}</span>
             <span>⚔️ ${units}</span>
           </div>
         </div>`;
@@ -2966,7 +2970,7 @@
     const net = income - upkeep;
     infoDropdown.innerHTML = `
       <div class="info-meta">
-        <span>${diff.emoji} ${diff.label}</span>
+        <span>${diff.label}</span>
         <span>${uiIcon('map', '🗺️')} ${sizeLabel}</span>
         <span>${uiIcon('hourglass', '⏳')} ${gameState.turn}</span>
       </div>
@@ -2974,7 +2978,7 @@
         ${rows}
         <div class="info-row" style="opacity:0.75;">
           <div class="info-row-left"><span>🏳️</span><span>Neutral Towns</span></div>
-          <div class="info-row-stats"><span>🏰 ${neutralTowns}</span></div>
+          <div class="info-row-stats"><span>${townIco(null)} ${neutralTowns}</span></div>
         </div>
       </div>
       <div class="info-econ">
