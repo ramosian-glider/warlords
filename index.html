@@ -4348,7 +4348,6 @@
         <div class="diff-wrap">
           <div class="diff-header">
             <span class="field-label">Difficulty</span>
-            <span class="diff-badge" id="diff-badge">${initDiff.emoji} ${initDiff.label}</span>
           </div>
           <input type="range" class="diff-slider" id="diff-slider" min="0" max="2" step="1" value="${curDiffIdx}">
           <div class="diff-ticks"><span>Easy</span><span>Normal</span><span>Hard</span></div>
@@ -4388,11 +4387,9 @@
     });
 
     const slider = document.getElementById('diff-slider');
-    const diffBadge = document.getElementById('diff-badge');
     const diffDesc = document.getElementById('diff-desc');
     slider.oninput = () => {
       const d = CONFIG.DIFFICULTIES[diffOrder[Number(slider.value)]];
-      diffBadge.textContent = `${d.emoji} ${d.label}`;
       diffDesc.textContent = d.desc;
     };
 
