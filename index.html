@@ -1746,6 +1746,12 @@
         const url = PixelArt.getTownDataUrl(owner);
         TestRunner.assert(typeof url === 'string' && url.startsWith('data:image/png'), `getTownDataUrl(${owner}) returns PNG data URL`);
       }
+      for (const fId of ['EMPIRE', 'SYLVAN', 'UNDEAD']) {
+        const url = PixelArt.getFactionDataUrl(fId);
+        TestRunner.assert(typeof url === 'string' && url.startsWith('data:image/png'), `getFactionDataUrl(${fId}) returns PNG data URL`);
+      }
+      TestRunner.assert(PixelArt.getSwordDataUrl().startsWith('data:image/png'), 'getSwordDataUrl returns PNG data URL');
+      TestRunner.assert(PixelArt.getNeutralFlagDataUrl().startsWith('data:image/png'), 'getNeutralFlagDataUrl returns PNG data URL');
 
       const origState = gameState;
       const origSelUnit = selectedUnitId;
@@ -1772,8 +1778,18 @@
         showTownModal(town, false);
         const body = document.getElementById('modal-body');
         TestRunner.assert(body.querySelectorAll('.unit-portrait-well img').length > 0, 'Town modal renders unit sprites in portrait wells');
+        closeModal();
+
+        gameState = TutorialScenario.build();
+        updateTutorialBanner();
+        const tutEl = document.getElementById('tutorial-banner');
+        TestRunner.assert(tutEl.querySelectorAll('img.pixel-sprite').length >= 2, 'Tutorial banner renders inline pixel sprites in Pixel Art mode');
+        TestRunner.assert(!!tutEl.querySelector('svg.ui-ico'), 'Tutorial banner renders Band SVG in Pixel Art mode');
 
         pixelArtMode = false;
+        updateTutorialBanner();
+        TestRunner.assert(tutEl.querySelectorAll('img.pixel-sprite').length === 0, 'Tutorial banner falls back to emojis in Emoji mode');
+        gameState = s;
         updateHUD();
         TestRunner.assert(!avatar.classList.contains('pixel-well'), 'Drawer avatar removes pixel-well class in Emoji mode');
         TestRunner.assert(!avatar.querySelector('img.pixel-sprite'), 'Drawer avatar falls back to emoji in Emoji mode');
