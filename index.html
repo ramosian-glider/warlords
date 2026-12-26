@@ -77,6 +77,7 @@
     touch-action: none;
   }
   #game-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .pixel-sprite { image-rendering: pixelated; image-rendering: crisp-edges; }
   #toast {
     position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
     background: rgba(24, 20, 17, 0.94); border: 1px solid var(--border);
@@ -2521,7 +2522,120 @@
       return cache.get(k);
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, clearCache: () => cache.clear() };
+    const FACTION_GRIDS = {
+      EMPIRE: {
+        pal: { A: '#1f1916', B: '#fff8e1', C: '#ffe082', D: '#e5a024', E: '#90caf9', F: '#1e88e5', G: '#b26a00', H: '#7a4400', R: '#e53935', S: '#9e1a1a' },
+        rows: [
+          '........................',
+          '........................',
+          '...........AA...........',
+          '..........ABBA..........',
+          '.AA.......ACCA.......AA.',
+          '.ABA......ACDA......ABA.',
+          '.ACCA.....ACDA.....ACCA.',
+          '.ACDA.....ACDA.....ADCA.',
+          '..ADA....ACCDDA....ADA..',
+          '..ADCA...ABCDDA...ADDA..',
+          '..ADDCAAABCCDDDAAACDDA..',
+          '..ADDDCCBCCFFDDDDCDDDA..',
+          '...ADDDDCCFEFFDDDDDDA...',
+          '..ARSDDBCCFFFFDDCDDSRA..',
+          '..ASSDDGCCCFFDDDGDDSSA..',
+          '...AGDCCBBBCCCCDDDDGA...',
+          '...ADCGGGGGGGGGGGGCDA...',
+          '...AGGDDDCCCDDDDDDGGA...',
+          '...ADDCCBBCCCCCDDDDDA...',
+          '...ADGHHHHHHHHHHHHGDA...',
+          '....AHHGGGGGGGGGHHHA....',
+          '.....AAAAAAAAAAAAAA.....',
+          '........................',
+          '........................'
+        ]
+      },
+      SYLVAN: {
+        pal: { A: '#1f1916', B: '#a5d6a7', C: '#43a047', D: '#1b5e20', E: '#795548' },
+        rows: [
+          '........................',
+          '...........AA...........',
+          '..........ABCA..........',
+          '.........ABCCCA.........',
+          '........ABCCCCCA........',
+          '........ABCCCCCA........',
+          '.......ABCCCCCCCA.......',
+          '.......ABCCCDCCCA.......',
+          '.AAAA..ADCCCDCCDA..AAAA.',
+          'ABBBBAA.ADCCDCDA.AABBBBA',
+          '.ACCCBBA.ADCDDA.ABBCCCA.',
+          '.ACCDCCCA.ADDA.ACCCDCCA.',
+          '..ACCDDCCA.AEAACCCDCCA..',
+          '..ACCCDDCA.AEAACDDCCCA..',
+          '...ADCCCDA.AEAADCCCDA...',
+          '....ADDDDEAAEADDDDDA....',
+          '.....AAAAAEAEAEAAAA.....',
+          '.........AEEEEA.........',
+          '..........AEEA..........',
+          '..........AEA...........',
+          '..........AEA...........',
+          '..........AEA...........',
+          '..........AA............',
+          '........................'
+        ]
+      },
+      UNDEAD: {
+        pal: { A: '#1f1916', B: '#f7f5f0', C: '#d8d3ca' },
+        rows: [
+          '........................',
+          '........AAAAAAAA........',
+          '......AACBBBBBBCAA......',
+          '.....ACBBBBBBBBBBCA.....',
+          '....ACBBBBBBBBBBBBCA....',
+          '....ACBBBBBBBBBBBBCA....',
+          '...ACCBBBBBBBBBBBBCCA...',
+          '...ACCBBBCBBBBCBBBCCA...',
+          '...ACABBBBCBBCBBBBACA...',
+          '...ACBCAACBCCBBAACBCA...',
+          '....ABAAAAABBAAAAABA....',
+          '....ABAAAACBBCAAAABA....',
+          '...ACBCAACBAABCAACBCA...',
+          '...ACBBBBBBAABBBBBBCA...',
+          '....ACCCCBCAACBCCCCA....',
+          '.....AAACBBBBBBCAAA.....',
+          '......ACACBBBBCACA......',
+          '......ACABABBABACA......',
+          '......ACAAAAAAAACA......',
+          '......ACBBABBABBCA......',
+          '.......ACBBBBBBCA.......',
+          '........ACBBBBCA........',
+          '.........AAAAAA.........',
+          '........................'
+        ]
+      }
+    };
+
+    const getFactionSprite = (fId) => {
+      const key = `fac24_${fId}`;
+      if (cache.has(key)) return cache.get(key);
+      const spec = FACTION_GRIDS[fId];
+      const c = mkCanvas(24, 24), g = c.getContext('2d');
+      if (spec) {
+        spec.rows.forEach((row, y) => {
+          for (let x = 0; x < row.length; x++) {
+            const col = spec.pal[row[x]];
+            if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+          }
+        });
+      }
+      cache.set(key, c);
+      return c;
+    };
+
+    const getFactionDataUrl = (fId) => {
+      const k = `f_url_${fId}`;
+      if (!cache.has(k)) cache.set(k, getFactionSprite(fId).toDataURL());
+      return cache.get(k);
+    };
+
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -2837,7 +2951,7 @@
       return `
         <div class="info-row${alive ? '' : ' dead'}">
           <div class="info-row-left">
-            <span>${f.emoji}</span>
+            <span>${factionIcon(f.id, 16)}</span>
             <span>${f.name}${tag}</span>
           </div>
           <div class="info-row-stats">
@@ -2888,7 +3002,7 @@
     if (!gameState) return;
     const fId = gameState.humanFaction, f = CONFIG.FACTIONS[fId];
     const badge = document.getElementById('faction-badge');
-    badge.innerHTML = `<span>${f.emoji}</span><span>${f.name.split(' ')[0]}</span><span style="opacity:0.75;font-size:10px">▾</span>`;
+    badge.innerHTML = `<span style="display:inline-flex;align-items:center">${factionIcon(fId, 16)}</span><span>${f.name.split(' ')[0]}</span><span style="opacity:0.75;font-size:10px">▾</span>`;
     badge.style.setProperty('--fc', f.color);
 
     const ownedTowns = gameState.towns.filter(t => t.owner === fId);
@@ -4135,7 +4249,7 @@
     updateHUD(); render();
     openModal('', `
       <div style="text-align:center;padding:12px 4px 6px;">
-        <div style="font-size:48px;line-height:1.1;">${f.emoji}</div>
+        <div style="font-size:48px;line-height:1.1;">${factionIcon(factionId, 48)}</div>
         <div style="font-size:20px;font-weight:700;margin-top:8px;color:${f.color};">${f.name}'s Turn</div>
         <p style="margin:6px 0 0;opacity:0.8;font-size:14px;">Turn ${gameState.turn} • Pass device to ${f.name}</p>
       </div>
@@ -4156,7 +4270,7 @@
       : `<button class="btn-sm" id="elim-ok">${onClose ? 'Continue' : 'Close'}</button>`;
     openModal(watchAI ? '💀 You Were Eliminated' : '💀 Faction Eliminated',
       `<div style="text-align:center;font-size:16px;padding:12px 0;">
-        <div style="font-size:44px;">${f.emoji}</div>
+        <div style="font-size:44px;">${factionIcon(factionId, 44)}</div>
         <p><strong>${f.name}</strong> has lost its last town and been wiped out!</p>
       </div>`,
       footer);
@@ -4173,7 +4287,7 @@
     const w = CONFIG.FACTIONS[gameState.winner], won = isHumanFaction(gameState, gameState.winner);
     openModal(won ? '🏆 Victory!' : '💀 Defeat',
       `<div style="text-align:center;font-size:18px;padding:12px 0;">
-        <div style="font-size:48px;">${w.emoji}</div>
+        <div style="font-size:48px;">${factionIcon(gameState.winner, 48)}</div>
         <p><strong>${w.name}</strong> has conquered the realm in ${gameState.turn} turns!</p>
       </div>`,
       `<button class="btn-sm" id="vic-new">New Game</button>`);
@@ -4204,7 +4318,7 @@
       return `
         <label class="faction-card${checked ? ' selected' : ''}" style="--fc-color:${f.color};--fc-terrain:${fl.terrain}" data-faction="${fId}">
           <input type="${hotseat ? 'checkbox' : 'radio'}" name="new-faction" value="${fId}" ${checked ? 'checked' : ''}>
-          <span class="fc-emoji">${f.emoji}</span>
+          <span class="fc-emoji" style="display:inline-flex;align-items:center;justify-content:center">${factionIcon(f.id, 32)}</span>
           <span class="fc-name">${shortName}</span>
           <span class="fc-flavor">${fl.label}</span>
           ${roleTag}
@@ -4479,7 +4593,7 @@
       'EMP_SCOUT', 'EMP_GUARD', 'EMP_PALADIN', 'EMP_KNIGHT', 'EMP_EAGLE',
       'SYL_PIXIE', 'SYL_ELF', 'SYL_TROLL', 'SYL_UNICORN', 'SYL_DRAGON',
       'UND_BAT', 'UND_SKEL', 'UND_GHOUL', 'UND_WOLF', 'UND_DEMON',
-      'NEU_MILITIA', 'TOWN'
+      'NEU_MILITIA', 'TOWN', 'FAC_EMPIRE', 'FAC_SYLVAN', 'FAC_UNDEAD'
     ];
     const TERRAINS = [
       { id: 'PLAINS', label: '🌿', title: 'Plains' },
@@ -4490,6 +4604,7 @@
 
     let currentUnit = initialUnitType;
     let currentTerrain = 'PLAINS';
+    let gridSize = 24;
     let initialGrid = [];
     let grid = [];
     let undoStack = [];
@@ -4497,7 +4612,11 @@
     const hex2 = (n) => n.toString(16).padStart(2, '0');
 
     const unitPickerHtml = UNIT_KEYS.map(k => {
-      const meta = k === 'TOWN' ? { name: 'Town', emoji: '🏰' } : CONFIG.UNITS[k];
+      const meta = k === 'TOWN'
+        ? { name: 'Town', emoji: '🏰' }
+        : k.startsWith('FAC_')
+          ? { name: `${CONFIG.FACTIONS[k.slice(4)].name} Emblem`, emoji: CONFIG.FACTIONS[k.slice(4)].emoji }
+          : CONFIG.UNITS[k];
       return `<button class="ed-unit" data-unit="${k}" title="${meta.name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${meta.emoji}</button>`;
     }).join('');
 
@@ -4520,7 +4639,6 @@
 
     const edCanvas = document.getElementById('ed-canvas');
     const ectx = edCanvas.getContext('2d');
-    const cell = 12;
 
     const pushUndo = () => {
       undoStack.push(grid.map(row => [...row]));
@@ -4530,12 +4648,13 @@
     };
 
     function drawEditor() {
+      const cell = 288 / gridSize;
       const bgCanvas = PixelArt.getTerrainTile(currentTerrain, 0);
       ectx.imageSmoothingEnabled = false;
       ectx.clearRect(0, 0, 288, 288);
       ectx.drawImage(bgCanvas, 0, 0, 288, 288);
-      for (let y = 0; y < 24; y++) {
-        for (let x = 0; x < 24; x++) {
+      for (let y = 0; y < gridSize; y++) {
+        for (let x = 0; x < gridSize; x++) {
           if (grid[y][x]) {
             ectx.fillStyle = grid[y][x];
             ectx.fillRect(x * cell, y * cell, cell, cell);
@@ -4544,7 +4663,7 @@
       }
       ectx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
       ectx.lineWidth = 1;
-      for (let i = 1; i < 24; i++) {
+      for (let i = 1; i < gridSize; i++) {
         const p = i * cell + 0.5;
         ectx.beginPath(); ectx.moveTo(p, 0); ectx.lineTo(p, 288); ectx.stroke();
         ectx.beginPath(); ectx.moveTo(0, p); ectx.lineTo(288, p); ectx.stroke();
@@ -4553,12 +4672,18 @@
 
     function loadUnit(unitType) {
       currentUnit = unitType;
-      const baseSprite = unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType);
-      const srcData = baseSprite.getContext('2d').getImageData(0, 0, 24, 24).data;
+      const isFac = unitType.startsWith('FAC_');
+      gridSize = 24;
+      const titleEl = document.getElementById('modal-title');
+      if (titleEl) titleEl.textContent = `Sprite Editor (${gridSize}×${gridSize})`;
+      const baseSprite = isFac
+        ? PixelArt.getFactionSprite(unitType.slice(4))
+        : (unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType));
+      const srcData = baseSprite.getContext('2d').getImageData(0, 0, gridSize, gridSize).data;
       const paletteSet = new Set();
-      initialGrid = Array.from({ length: 24 }, (_, y) =>
-        Array.from({ length: 24 }, (_, x) => {
-          const i = (y * 24 + x) * 4;
+      initialGrid = Array.from({ length: gridSize }, (_, y) =>
+        Array.from({ length: gridSize }, (_, x) => {
+          const i = (y * gridSize + x) * 4;
           if (srcData[i + 3] < 200) return null;
           const col = `#${hex2(srcData[i])}${hex2(srcData[i + 1])}${hex2(srcData[i + 2])}`;
           paletteSet.add(col);
@@ -4615,9 +4740,9 @@
     let painting = false;
     function paintAt(e) {
       const rect = edCanvas.getBoundingClientRect();
-      const x = Math.floor(((e.clientX - rect.left) / rect.width) * 24);
-      const y = Math.floor(((e.clientY - rect.top) / rect.height) * 24);
-      if (x >= 0 && x < 24 && y >= 0 && y < 24) {
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * gridSize);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * gridSize);
+      if (x >= 0 && x < gridSize && y >= 0 && y < gridSize) {
         grid[y][x] = selectedColor || null;
         drawEditor();
       }
@@ -4635,21 +4760,21 @@
     document.getElementById('ed-undo').onclick = () => {
       if (undoStack.length === 0) return;
       const prev = undoStack.pop();
-      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = prev[y][x];
+      for (let y = 0; y < gridSize; y++) for (let x = 0; x < gridSize; x++) grid[y][x] = prev[y][x];
       document.getElementById('ed-undo').disabled = undoStack.length === 0;
       drawEditor();
     };
     document.getElementById('ed-reset').onclick = () => {
       pushUndo();
-      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) grid[y][x] = initialGrid[y][x];
+      for (let y = 0; y < gridSize; y++) for (let x = 0; x < gridSize; x++) grid[y][x] = initialGrid[y][x];
       drawEditor();
     };
     document.getElementById('ed-export').onclick = () => {
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz';
       const colorToChar = new Map();
       const legend = [];
-      for (let y = 0; y < 24; y++) {
-        for (let x = 0; x < 24; x++) {
+      for (let y = 0; y < gridSize; y++) {
+        for (let x = 0; x < gridSize; x++) {
           const col = grid[y][x];
           if (col && !colorToChar.has(col)) {
             const ch = chars[colorToChar.size] || '#';
@@ -4659,7 +4784,7 @@
         }
       }
       const rows = grid.map(row => row.map(col => col ? colorToChar.get(col) : '.').join(''));
-      const text = `SPRITE ${currentUnit} (24x24)\nPALETTE: ${legend.join(' ')}\n${rows.join('\n')}`;
+      const text = `SPRITE ${currentUnit} (${gridSize}x${gridSize})\nPALETTE: ${legend.join(' ')}\n${rows.join('\n')}`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(
           () => showToast(`Copied ${currentUnit} sprite text`),
@@ -4716,6 +4841,12 @@
     hourglass: '<svg class="ui-ico" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="2.4" rx="1" fill="#c9953b"/><rect x="5" y="19.1" width="14" height="2.4" rx="1" fill="#c9953b"/><path d="M7 5h10v2.5L13.2 12 17 16.5V19H7v-2.5L10.8 12 7 7.5Z" fill="rgba(223,210,184,0.22)" stroke="#b0bec5" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.6 7.5h6.8L12 11.2Z" fill="#f2b43b"/><path d="M8.8 18.5h6.4L12 14.5Z" fill="#f2b43b"/></svg>'
   };
   const uiIcon = (name, emoji) => (pixelArtMode && UI_ICONS[name]) ? UI_ICONS[name] : emoji;
+  const factionIcon = (fId, size = 16) => {
+    const f = CONFIG.FACTIONS[fId];
+    if (!f) return '';
+    const url = pixelArtMode ? PixelArt.getFactionDataUrl(fId) : null;
+    return url ? `<img class="pixel-sprite" src="${url}" width="${size}" height="${size}" alt="" style="flex-shrink:0">` : f.emoji;
+  };
 
   function showOptionsModal() {
     const mVol = MusicEngine.getVolume();
