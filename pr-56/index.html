@@ -2526,73 +2526,97 @@
       EMPIRE: {
         pal: { A: '#1f1916', B: '#fff8e1', C: '#ffe082', D: '#e5a024', E: '#90caf9', F: '#1e88e5', G: '#b26a00' },
         rows: [
-          '................',
-          '.A.....AA.....A.',
-          'AA....ABBA....AA',
-          'ABA...ACCA...ABA',
-          'ABCA..ACCA..ACBA',
-          'ACDAA.ADDA.AADCA',
-          '.ADDDAADDAADDDA.',
-          '.ADDDDDEEDDDDDA.',
-          '.ADDCDDFFDDCDDA.',
-          '.ADDDDDDDDDDDDA.',
-          '..ACCCCCCCCCCA..',
-          '..ADDDDDDDDDDA..',
-          '..AGCGGCCGGCGA..',
-          '..AGGGGGGGGGGA..',
-          '..AAAAAAAAAAAA..',
-          '................'
+          '........................',
+          '..........AAAA..........',
+          '..AA.....ABBBBA.....AA..',
+          '.ABBA....ABCCBA....ABBA.',
+          '.ABCA....ACDDCA....ACBA.',
+          '.ACCAA...ADDDDA...AACCA.',
+          '.ACDDAA..ADDDDA..AADDCA.',
+          '..ADDDAA.ADDDDA.AADDDA..',
+          '..ADDDDAAADDDDAAADDDDA..',
+          '..ADDDDDDADDDDADDDDDDA..',
+          '..ADDDDDDDEEEEDDDDDDDA..',
+          '..ADDDCDDDEFFEDDDCDDDA..',
+          '..ADDDCDDDFFFFDDDCDDDA..',
+          '..ADDDDDDDFFFFDDDDDDDA..',
+          '..ADDDDDDDDDDDDDDDDDDA..',
+          '...ACCCCCCCCCCCCCCCCA...',
+          '...ADDDDDDDDDDDDDDDDA...',
+          '...AGGCGGGCCCCGGGCGGA...',
+          '...AGGGGGGGGGGGGGGGGA...',
+          '...AAAAAAAAAAAAAAAAAA...',
+          '........................',
+          '........................',
+          '........................',
+          '........................'
         ]
       },
       SYLVAN: {
         pal: { A: '#1f1916', B: '#a5d6a7', C: '#43a047', D: '#1b5e20', E: '#795548' },
         rows: [
-          '......AAAA......',
-          '.....ABBBBAA....',
-          '....ABCCCCCA....',
-          '....ABCCCCCA....',
-          '....ACCCCCDA....',
-          '.AAAAACCCDAAAAA.',
-          'ABBBCACCCDACBBBA',
-          'ABCCCCDCDDCCCCBA',
-          'AACCCCDDDCCCCAAA',
-          '..AACCDDDDDDAA..',
-          '....AADDDAAA....',
-          '.....AAEAA......',
-          '......AEA.......',
-          '......AEA.......',
-          '......AEA.......',
-          '......AAA.......'
+          '........................',
+          '.........AAAAAA.........',
+          '........ABBBBBAA........',
+          '.......ABCCCCCCAA.......',
+          '......ABCCCCCCCCA.......',
+          '......ABCCCCCCCCDA......',
+          '......ACCCCCCCCCDA......',
+          '......ACCCCCCCCDA.......',
+          '..AAAAA.ACCCCCDA.AAAAA..',
+          '.ABBBBAA.ACCCDAAABBBBBA.',
+          'ABBBCCCA.ACCCDAAACCCBBBA',
+          'ABCCCCCCACCCCCDACCCCCCBA',
+          'ABCCCCCCCDCCCDDCCCCCCCBA',
+          'AACCCCCCCDDCDDDCCCCCCAAA',
+          '.AACCCCCCDDDDDCCCCCCAAA.',
+          '...AACCCCDDDDDDCCCCAA...',
+          '.....AAAADDDDDDAAAA.....',
+          '........AAADDDAA........',
+          '.........AAEEAA.........',
+          '..........AEEA..........',
+          '..........AEEA..........',
+          '..........AEEA..........',
+          '..........AAAA..........',
+          '........................'
         ]
       },
       UNDEAD: {
         pal: { A: '#1f1916', B: '#f7f5f0', C: '#d8d3ca' },
         rows: [
-          '................',
-          '....AAAAAAAA....',
-          '...ABBBBBBBBA...',
-          '..ABBBBBBBBBBA..',
-          '.ABBBBBBBBBBBBA.',
-          '.ABBBBBBBBBBBBA.',
-          '.ABBBBBBBBBBBBA.',
-          '.ABBAAABBAAABBA.',
-          '.ABBAAABBAAABBA.',
-          '.ACBAAABBAAABCA.',
-          '..ACBBBAABBBCA..',
-          '...AACBBBBCAA...',
-          '....ACCCCCCA....',
-          '....ABACCABA....',
-          '....ABACCABA....',
-          '.....AAAAAA.....'
+          '........................',
+          '.......AAAAAAAAAA.......',
+          '.....AABBBBBBBBBBAA.....',
+          '....ABBBBBBBBBBBBBBA....',
+          '...ABBBBBBBBBBBBBBBBA...',
+          '..ABBBBBBBBBBBBBBBBBBA..',
+          '..ABBBBBBBBBBBBBBBBBBA..',
+          '..ABBBBBBBBBBBBBBBBBBA..',
+          '..ABBBBBBBBBBBBBBBBBBA..',
+          '..ABBBAAAABBBBAAAABBBA..',
+          '..ABBBAAAABBBBAAAABBBA..',
+          '..ABBBAAAABBBBAAAABBBA..',
+          '..ACBBAAAABBBBAAAABBCA..',
+          '...ACBBBBBBAABBBBBBCA...',
+          '....AACBBBBAABBBBCAA....',
+          '.....AACCCCCCCCCCAA.....',
+          '......ACCCCCCCCCCA......',
+          '......ABBABBBBABBA......',
+          '......ABBABBBBABBA......',
+          '......ACCACCCCACCA......',
+          '.......AAAAAAAAAA.......',
+          '........................',
+          '........................',
+          '........................'
         ]
       }
     };
 
     const getFactionSprite = (fId) => {
-      const key = `fac16_${fId}`;
+      const key = `fac24_${fId}`;
       if (cache.has(key)) return cache.get(key);
       const spec = FACTION_GRIDS[fId];
-      const c = mkCanvas(16, 16), g = c.getContext('2d');
+      const c = mkCanvas(24, 24), g = c.getContext('2d');
       if (spec) {
         spec.rows.forEach((row, y) => {
           for (let x = 0; x < row.length; x++) {
@@ -4649,7 +4673,7 @@
     function loadUnit(unitType) {
       currentUnit = unitType;
       const isFac = unitType.startsWith('FAC_');
-      gridSize = isFac ? 16 : 24;
+      gridSize = 24;
       const titleEl = document.getElementById('modal-title');
       if (titleEl) titleEl.textContent = `Sprite Editor (${gridSize}×${gridSize})`;
       const baseSprite = isFac
