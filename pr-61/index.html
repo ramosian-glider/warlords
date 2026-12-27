@@ -3821,12 +3821,20 @@
       ? finalStatus()
       : (replay.defenderStrikesFirst ? 'Town Defense • First Strike' : 'Round 1');
 
+    const defBadgeHtml = replay.townName
+      ? (() => {
+          const tUrl = pixelArtMode ? PixelArt.getTownDataUrl(replay.defenderOwner) : null;
+          const tIco = tUrl ? `<img class="pixel-sprite" src="${tUrl}" width="15" height="15" alt="">` : '🏰';
+          return `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--accent)">${tIco}<span>${replay.townName} • 1st Strike</span></span>`;
+        })()
+      : '<span>Defenders</span>';
+
     openModal('Battle', `
       <div class="battle-arena" id="battle-arena" title="Tap to skip animation">
         <div class="battle-side">
           <div class="battle-side-hdr">
             <span class="battle-side-hdr-left">${sideLabel(replay.defenderOwner, 'Neutral Garrison')}</span>
-            <span>Defenders</span>
+            ${defBadgeHtml}
           </div>
           <div class="battle-row" id="battle-def-row">${defRowHtml}</div>
         </div>
