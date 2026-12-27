@@ -217,6 +217,64 @@
     box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
     padding: 10px; max-height: 240px; overflow-y: auto; line-height: 1.5;
   }
+  .battle-arena {
+    display: flex; flex-direction: column; gap: 10px;
+    background: #14110e; border: 1px solid var(--border); border-radius: 6px;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6);
+    padding: 10px; cursor: pointer;
+  }
+  .battle-side { display: flex; flex-direction: column; gap: 5px; }
+  .battle-side-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--vellum); opacity: 0.85;
+  }
+  .battle-side-hdr-left { display: inline-flex; align-items: center; gap: 5px; }
+  .battle-row {
+    display: flex; align-items: stretch; gap: 6px; min-height: 64px;
+    overflow-x: auto; scrollbar-width: none; padding: 2px 0;
+  }
+  .battle-row::-webkit-scrollbar { display: none; }
+  .battle-unit {
+    position: relative; width: 48px; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px;
+    padding: 4px 3px 3px;
+    transition: transform 160ms ease, opacity 220ms ease, width 240ms ease, margin 240ms ease, padding 240ms ease, border-color 160ms ease;
+  }
+  .battle-unit.front { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(229, 160, 36, 0.35); }
+  .battle-unit.lunge-down { transform: translateY(6px); }
+  .battle-unit.lunge-up { transform: translateY(-6px); }
+  .battle-unit.hit { border-color: #ef5350; background: rgba(239, 83, 80, 0.24); }
+  .battle-unit.dying {
+    opacity: 0; transform: scale(0.75);
+    width: 0; padding-left: 0; padding-right: 0; margin-right: -6px; border-width: 0; overflow: hidden;
+  }
+  .battle-sprite-box {
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    border-radius: 4px; font-size: 22px;
+  }
+  .battle-sprite-box.pixel-well {
+    background: radial-gradient(circle, rgba(223, 210, 184, 0.34) 0%, rgba(168, 155, 135, 0.16) 100%);
+    border: 1px solid rgba(217, 203, 176, 0.25);
+  }
+  .battle-hp-bar { width: 100%; height: 4px; background: rgba(0,0,0,0.55); border-radius: 2px; overflow: hidden; }
+  .battle-hp-fill { height: 100%; background: #66bb6a; transition: width 180ms ease; }
+  .battle-hp-txt { font-size: 10px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1; }
+  .battle-dmg {
+    position: absolute; top: 2px; right: 2px;
+    background: #c62828; color: #fff; font-size: 10px; font-weight: 800;
+    padding: 1px 4px; border-radius: 3px; pointer-events: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+  .battle-divider {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 700; color: var(--vellum);
+  }
+  .battle-divider::before, .battle-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .battle-empty { font-size: 12px; color: var(--muted); display: flex; align-items: center; padding: 0 4px; }
   .test-pass { color: #66bb6a; font-weight: 700; }
   .test-fail { color: #ef5350; font-weight: 700; }
 
@@ -976,6 +1034,17 @@
       const D = [...defenders].sort((a, b) => CONFIG.UNITS[a.type].role - CONFIG.UNITS[b.type].role);
       const initCtx = Hooks.emit('onCombatInit', { attackerBand: A, defenderBand: D, defenderTile, defenderStrikesFirst: false });
 
+      const snapUnit = (u) => ({ id: u.id, type: u.type, owner: u.owner, hp: u.hp, maxHp: getUnitMaxHp(u) });
+      const replay = {
+        attackerOwner: A[0] ? A[0].owner : null,
+        defenderOwner: town ? town.owner : (D[0] && CONFIG.FACTIONS[D[0].owner] ? D[0].owner : null),
+        defenderStrikesFirst: !!initCtx.defenderStrikesFirst,
+        townName: town ? town.name : null,
+        attackers: A.map(snapUnit),
+        defenders: D.map(snapUnit),
+        events: []
+      };
+
       const log = [];
       if (initCtx.defenderStrikesFirst) log.push('🏰 Town Defense: Defender strikes first (Round 1)!');
 
@@ -996,6 +1065,12 @@
         const applyStrike = (striker, target, isDefStrike, res) => {
           target.hp = Math.max(0, target.hp - res.dmg);
           log.push(`R${round}: ${CONFIG.UNITS[striker.type].emoji}→${CONFIG.UNITS[target.type].emoji} (${res.atkRoll.hits} hits vs ${res.defRoll.hits} blk) = ${res.dmg} dmg`);
+          replay.events.push({
+            kind: 'strike', round,
+            strikerSide: isDefStrike ? 'defender' : 'attacker',
+            strikerId: striker.id, targetId: target.id,
+            dmg: res.dmg, targetHp: target.hp
+          });
           Hooks.emit('onCombatRound', { round, striker, target, isDefender: isDefStrike, dmg: res.dmg, atkRoll: res.atkRoll, defRoll: res.defRoll });
         };
 
@@ -1012,8 +1087,16 @@
           applyStrike(defUnit, atkUnit, true, defRes);
         }
 
-        if (atkUnit.hp <= 0) { log.push(`💀 ${CONFIG.UNITS[atkUnit.type].name} defeated!`); this.awardXp(defUnit, 15, log); this.removeUnit(state, atkUnit, defUnit, defenderTile); ai++; }
-        if (defUnit.hp <= 0) { log.push(`💀 ${CONFIG.UNITS[defUnit.type].name} defeated!`); this.awardXp(atkUnit, 15, log); this.removeUnit(state, defUnit, atkUnit, defenderTile); di++; }
+        if (atkUnit.hp <= 0) {
+          log.push(`💀 ${CONFIG.UNITS[atkUnit.type].name} defeated!`);
+          replay.events.push({ kind: 'death', side: 'attacker', unitId: atkUnit.id });
+          this.awardXp(defUnit, 15, log); this.removeUnit(state, atkUnit, defUnit, defenderTile); ai++;
+        }
+        if (defUnit.hp <= 0) {
+          log.push(`💀 ${CONFIG.UNITS[defUnit.type].name} defeated!`);
+          replay.events.push({ kind: 'death', side: 'defender', unitId: defUnit.id });
+          this.awardXp(atkUnit, 15, log); this.removeUnit(state, defUnit, atkUnit, defenderTile); di++;
+        }
       }
 
       for (const u of A) if (u.hp > 0) this.awardXp(u, 10, log);
@@ -1037,7 +1120,9 @@
           WinConditionSystem.check(state);
         }
       }
-      return { log, captured, survivingAttackers, remainingDefenders };
+      replay.captured = captured;
+      replay.victory = remainingDefenders.length === 0 && survivingAttackers.length > 0;
+      return { log, captured, survivingAttackers, remainingDefenders, replay };
     },
     awardXp(unit, amount, log) {
       if (unit.owner === 'NEUTRAL') return;
@@ -2141,7 +2226,7 @@
       if (cache.has(key)) return cache.get(key);
       const c = mkCanvas(24, 24), g = c.getContext('2d');
       const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-      const isOwned = !!owner;
+      const isOwned = !!(owner && CONFIG.FACTIONS[owner]);
       const flag = isOwned ? CONFIG.FACTIONS[owner].color : '#a8a092';
       const stoneHi = isOwned ? '#90a4ae' : '#80919a';
       const stoneLit = isOwned ? '#82959f' : '#75868f';
@@ -3452,7 +3537,7 @@
                     onAfterBattle = () => showEliminatedModal(eliminated[0], openTown);
                     btnLabel = 'Continue';
                   }
-                  showBattleModal(res.log, onAfterBattle, btnLabel, res.survivingAttackers.length === 0);
+                  showBattleModal(res.log, onAfterBattle, btnLabel, res.survivingAttackers.length === 0, res.replay);
                   if (res.survivingAttackers.length === 0) {
                     selectedUnitId = null;
                     selectedTile = getTile(gameState, tx, ty);
@@ -3656,14 +3741,200 @@
     });
   }
 
-  function showBattleModal(log, onClose = null, btnLabel = null, defeated = false) {
-    SfxEngine.playBattle(defeated);
+  function showBattleModal(log, onClose = null, btnLabel = null, defeated = false, replay = null) {
     const label = btnLabel || (onClose ? 'Manage Town' : 'Close');
-    openModal('⚔️ Battle Report', `<div class="battle-log">${log.join('<br>')}</div>`, `<button class="btn-sm" id="battle-ok">${label}</button>`);
-    document.getElementById('battle-ok').onclick = () => {
+    if (!replay) {
+      SfxEngine.playBattle(defeated);
+      openModal('Battle', `<div class="battle-log">${log.join('<br>')}</div>`, `<button class="btn-sm" id="battle-ok">${label}</button>`);
+      document.getElementById('battle-ok').onclick = () => { closeModal(); if (onClose) onClose(); };
+      return;
+    }
+
+    const hpColor = (hp, maxHp) => {
+      const pct = maxHp > 0 ? hp / maxHp : 0;
+      return pct > 0.5 ? '#66bb6a' : (pct > 0.25 ? '#ffa726' : '#ef5350');
+    };
+    const renderUnitCard = (u, isFront) => {
+      const def = CONFIG.UNITS[u.type];
+      const url = pixelArtMode ? PixelArt.getUnitDataUrl(u.type) : null;
+      const spriteHtml = url ? `<img class="pixel-sprite" src="${url}" width="32" height="32" alt="">` : def.emoji;
+      const pct = Math.max(0, Math.min(100, Math.round((u.hp / u.maxHp) * 100)));
+      return `
+        <div class="battle-unit${isFront ? ' front' : ''}" data-uid="${u.id}">
+          <div class="battle-sprite-box${url ? ' pixel-well' : ''}">${spriteHtml}</div>
+          <div class="battle-hp-bar"><div class="battle-hp-fill" style="width:${pct}%;background:${hpColor(u.hp, u.maxHp)}"></div></div>
+          <div class="battle-hp-txt">${u.hp}/${u.maxHp}</div>
+        </div>`;
+    };
+    const sideLabel = (owner, fallback) => {
+      if (owner && CONFIG.FACTIONS[owner]) return `${factionIcon(owner, 14)}<span>${CONFIG.FACTIONS[owner].name}</span>`;
+      return `<span>${fallback}</span>`;
+    };
+    const finalStatus = () => {
+      if (replay.captured && replay.townName) return `Victory • ${replay.townName} captured!`;
+      if (replay.victory) return 'Victory!';
+      if (defeated) return 'Defeat';
+      return 'Battle Ended';
+    };
+
+    const defRowHtml = replay.defenders.length
+      ? replay.defenders.map((u, i) => renderUnitCard(u, i === 0)).join('')
+      : '<div class="battle-empty">Undefended</div>';
+    const atkRowHtml = replay.attackers.length
+      ? replay.attackers.map((u, i) => renderUnitCard(u, i === 0)).join('')
+      : '<div class="battle-empty">None</div>';
+    const initStatus = replay.events.length === 0
+      ? finalStatus()
+      : (replay.defenderStrikesFirst ? 'Town Defense • First Strike' : 'Round 1');
+
+    const defBadgeHtml = replay.townName
+      ? (() => {
+          const tUrl = pixelArtMode ? PixelArt.getTownDataUrl(replay.defenderOwner) : null;
+          const tIco = tUrl ? `<img class="pixel-sprite" src="${tUrl}" width="15" height="15" alt="">` : '🏰';
+          return `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--accent)">${tIco}<span>${replay.townName} • 1st Strike</span></span>`;
+        })()
+      : '<span>Defenders</span>';
+
+    const initBtnLabel = replay.events.length === 0 ? label : 'Skip';
+    openModal('Battle', `
+      <div class="battle-arena" id="battle-arena">
+        <div class="battle-side">
+          <div class="battle-side-hdr">
+            <span class="battle-side-hdr-left">${sideLabel(replay.defenderOwner, 'Neutral Garrison')}</span>
+            ${defBadgeHtml}
+          </div>
+          <div class="battle-row" id="battle-def-row">${defRowHtml}</div>
+        </div>
+        <div class="battle-divider" id="battle-status">${initStatus}</div>
+        <div class="battle-side">
+          <div class="battle-side-hdr">
+            <span class="battle-side-hdr-left">${sideLabel(replay.attackerOwner, 'Attackers')}</span>
+            <span>Attackers</span>
+          </div>
+          <div class="battle-row" id="battle-atk-row">${atkRowHtml}</div>
+        </div>
+      </div>
+    `, `<button class="btn-sm" id="battle-ok">${initBtnLabel}</button>`);
+
+    const arenaEl = document.getElementById('battle-arena');
+    const defRow = document.getElementById('battle-def-row');
+    const atkRow = document.getElementById('battle-atk-row');
+    const statusEl = document.getElementById('battle-status');
+    const okBtn = document.getElementById('battle-ok');
+    const timers = [];
+    let cancelled = false;
+    let finished = replay.events.length === 0;
+    let outcomePlayed = false;
+    const playOutcomeHorn = (delaySec = 0.1) => {
+      if (outcomePlayed) return;
+      outcomePlayed = true;
+      if (defeated) SfxEngine.playDefeat(delaySec);
+      else SfxEngine.playVictory(delaySec);
+    };
+
+    const unitMaxHp = new Map();
+    for (const u of [...replay.attackers, ...replay.defenders]) unitMaxHp.set(u.id, u.maxHp);
+
+    const schedule = (fn, ms) => {
+      const id = setTimeout(() => { if (!cancelled) fn(); }, ms);
+      timers.push(id);
+    };
+    const clearTimers = () => {
+      cancelled = true;
+      while (timers.length) clearTimeout(timers.pop());
+    };
+    const updateFront = (row) => {
+      const alive = Array.from(row.querySelectorAll('.battle-unit:not(.dying)'));
+      alive.forEach((el, i) => el.classList.toggle('front', i === 0));
+      if (alive.length === 0 && !row.querySelector('.battle-empty')) {
+        row.innerHTML = '<div class="battle-empty">Defeated</div>';
+      }
+    };
+    const setUnitHp = (el, hp, maxHp) => {
+      const pct = Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)));
+      const fill = el.querySelector('.battle-hp-fill');
+      const txt = el.querySelector('.battle-hp-txt');
+      if (fill) { fill.style.width = `${pct}%`; fill.style.background = hpColor(hp, maxHp); }
+      if (txt) txt.textContent = `${hp}/${maxHp}`;
+    };
+
+    if (finished) {
+      playOutcomeHorn(0.05);
+    } else {
+      const loopClash = () => {
+        if (cancelled || finished) return;
+        SfxEngine.playBattle(defeated, false);
+        schedule(loopClash, 1350);
+      };
+      loopClash();
+
+      let stepIdx = 0;
+      const playNext = () => {
+        if (cancelled || finished) return;
+        if (stepIdx >= replay.events.length) {
+          finished = true;
+          clearTimers();
+          statusEl.textContent = finalStatus();
+          if (okBtn) okBtn.textContent = label;
+          playOutcomeHorn(0.12);
+          return;
+        }
+        const ev = replay.events[stepIdx++];
+        if (ev.kind === 'strike') {
+          statusEl.textContent = `Round ${ev.round}`;
+          const strikerEl = arenaEl.querySelector(`.battle-unit[data-uid="${ev.strikerId}"]`);
+          const targetEl = arenaEl.querySelector(`.battle-unit[data-uid="${ev.targetId}"]`);
+          const lungeCls = ev.strikerSide === 'defender' ? 'lunge-down' : 'lunge-up';
+          if (strikerEl) strikerEl.classList.add(lungeCls);
+          if (targetEl) {
+            targetEl.classList.add('hit');
+            setUnitHp(targetEl, ev.targetHp, unitMaxHp.get(ev.targetId) || 1);
+            const oldDmg = targetEl.querySelector('.battle-dmg');
+            if (oldDmg) oldDmg.remove();
+            const dmgEl = document.createElement('span');
+            dmgEl.className = 'battle-dmg';
+            dmgEl.textContent = `-${ev.dmg}`;
+            targetEl.appendChild(dmgEl);
+          }
+          schedule(() => {
+            if (strikerEl) strikerEl.classList.remove(lungeCls);
+            if (targetEl) {
+              targetEl.classList.remove('hit');
+              const d = targetEl.querySelector('.battle-dmg');
+              if (d) d.remove();
+            }
+            playNext();
+          }, 260);
+        } else if (ev.kind === 'death') {
+          const row = ev.side === 'defender' ? defRow : atkRow;
+          const deadEl = row.querySelector(`.battle-unit[data-uid="${ev.unitId}"]`);
+          if (deadEl) deadEl.classList.add('dying');
+          schedule(() => {
+            if (deadEl && deadEl.parentNode) deadEl.remove();
+            updateFront(row);
+            schedule(playNext, 120);
+          }, 260);
+        } else {
+          playNext();
+        }
+      };
+      schedule(playNext, 240);
+    }
+
+    const dismissBattle = () => {
+      clearTimers();
+      if (!finished) SfxEngine.stopBattle();
       closeModal();
       if (onClose) onClose();
     };
+    const origClose = document.getElementById('modal-close').onclick;
+    document.getElementById('modal-close').onclick = () => {
+      clearTimers();
+      if (!finished) SfxEngine.stopBattle();
+      closeModal();
+      if (origClose) origClose();
+    };
+    okBtn.onclick = dismissBattle;
   }
 
   const pendingEliminations = [];
@@ -4331,13 +4602,27 @@
         }
       });
     };
-    const playBattle = (defeated = false) => {
+    let activeBattleBuses = [];
+    const stopBattle = () => {
+      if (!ac) { activeBattleBuses = []; return; }
+      const now = ac.currentTime;
+      for (const b of activeBattleBuses) {
+        try {
+          b.gain.cancelScheduledValues(now);
+          b.gain.setTargetAtTime(0, now, 0.01);
+        } catch (e) {}
+      }
+      activeBattleBuses = [];
+    };
+    const playBattle = (defeated = false, withOutcome = true) => {
       if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
       if (!init()) return;
       const t0 = ac.currentTime + 0.01, p = R(0.97, 1.03);
       const bBus = ac.createGain();
       bBus.gain.value = 0.07;
       bBus.connect(bus);
+      activeBattleBuses.push(bBus);
+      if (activeBattleBuses.length > 6) activeBattleBuses.shift();
       const whoosh = (t, amp) => {
         const dur = 0.24, src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
         src.buffer = nb; f.type = 'bandpass'; f.Q.value = 2.8;
@@ -4403,8 +4688,10 @@
       whoosh(t0 + 0.84, 0.48);
       shield(t0 + 0.95, 0.76);
       steel(t0 + 0.98, 1.00, 0.95);
-      if (defeated) playDefeat(1.75);
-      else playVictory(1.75);
+      if (withOutcome) {
+        if (defeated) playDefeat(1.75);
+        else playVictory(1.75);
+      }
     };
     return {
       isEnabled: () => enabled,
@@ -4423,6 +4710,7 @@
         return vol;
       },
       playBattle,
+      stopBattle,
       playDefeat,
       playVictory,
       playNewDay,
