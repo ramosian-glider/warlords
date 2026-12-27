@@ -951,8 +951,12 @@
       if (!info) return false;
       const now = typeof performance !== 'undefined' ? performance.now() : 0;
       const dist = group.length ? (Math.abs(destX - group[0].x) + Math.abs(destY - group[0].y)) : 1;
+      const owner = group.length ? group[0].owner : null;
+      const isHumanMover = owner && (Array.isArray(state.humanFactions) ? state.humanFactions.includes(owner) : owner === state.humanFaction);
       const stepCount = dist <= 2 ? 1 : Math.min(4, dist - 1);
-      const duration = stepCount === 1 ? 240 : Math.round((stepCount - 1) * (260 / 0.6) + 50);
+      const duration = isHumanMover
+        ? (stepCount === 1 ? 240 : Math.round((stepCount - 1) * (260 / 0.6) + 50))
+        : Math.min(280, 160 + dist * 25);
       for (const u of group) {
         if (typeof animatingUnits !== 'undefined') {
           animatingUnits.set(u.id, { fromX: u.x, fromY: u.y, toX: destX, toY: destY, start: now, duration });
@@ -1288,12 +1292,17 @@
     async runTurn(state, factionId, delayMs = 0, onStep = null) {
       if (!state.factions[factionId].alive || state.winner || state.isTutorial) return;
       const diff = getDifficulty(state);
-      const pause = async () => {
+      const pause = async (ms = delayMs) => {
         if (delayMs > 0) {
           await waitWhilePaused();
-          await new Promise(r => setTimeout(r, delayMs));
+          await new Promise(r => setTimeout(r, ms));
           await waitWhilePaused();
         }
+      };
+      const waitMoveAnim = async (group) => {
+        if (delayMs <= 0) return;
+        const anim = typeof animatingUnits !== 'undefined' && group.length ? animatingUnits.get(group[0].id) : null;
+        await pause(anim ? Math.max(delayMs, anim.duration + 60) : delayMs);
       };
       const myTowns = state.towns.filter(t => t.owner === factionId);
       const capital = myTowns[0] || null;
@@ -1372,7 +1381,7 @@
           if (bestMove && bestStrike) {
             MovementSystem.moveGroup(state, group, bestMove.x, bestMove.y);
             if (onStep) onStep();
-            if (delayMs > 0) await pause();
+            await waitMoveAnim(group);
             CombatSystem.resolveCombat(state, group, bestStrike.x, bestStrike.y);
             if (onStep) onStep();
             if (delayMs > 0) await pause();
@@ -1390,7 +1399,7 @@
         if (bestTile) {
           MovementSystem.moveGroup(state, group, bestTile.x, bestTile.y);
           if (onStep) onStep();
-          if (delayMs > 0) await pause();
+          await waitMoveAnim(group);
           const adjAfter = diff.aiTacticalStrike
             ? this.findBestAdjacentTarget(state, bestTile.x, bestTile.y, factionId, group)
             : this.findAdjacentTarget(state, bestTile.x, bestTile.y, factionId);
