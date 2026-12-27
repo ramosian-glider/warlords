@@ -956,7 +956,7 @@
       const stepCount = dist <= 2 ? 1 : Math.min(4, dist - 1);
       const duration = isHumanMover
         ? (stepCount === 1 ? 240 : Math.round((stepCount - 1) * (260 / 0.6) + 50))
-        : Math.min(280, 160 + dist * 25);
+        : Math.min(340, 192 + dist * 30);
       for (const u of group) {
         if (typeof animatingUnits !== 'undefined') {
           animatingUnits.set(u.id, { fromX: u.x, fromY: u.y, toX: destX, toY: destY, start: now, duration });
