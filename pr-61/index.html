@@ -1965,18 +1965,20 @@
       TestRunner.assert(res.replay.events.some(e => e.kind === 'death'), 'Replay records death events');
 
       if (typeof showBattleModal === 'function' && typeof document !== 'undefined') {
+        let closed = false;
         try {
-          showBattleModal(res.log, null, 'Close', res.survivingAttackers.length === 0, res.replay);
+          showBattleModal(res.log, () => { closed = true; }, 'Manage Town', res.survivingAttackers.length === 0, res.replay);
           const defRow = document.getElementById('battle-def-row');
           const atkRow = document.getElementById('battle-atk-row');
+          const okBtn = document.getElementById('battle-ok');
           TestRunner.assert(!!defRow && !!atkRow, 'Battle modal renders top defender row and bottom attacker row');
           TestRunner.assert(!!defRow.querySelector('.battle-unit.front'), 'Leftmost defender is marked front');
           TestRunner.assert(!!atkRow.querySelector('.battle-unit.front'), 'Leftmost attacker is marked front');
-          document.getElementById('battle-arena').onclick();
-          TestRunner.assert(atkRow.querySelectorAll('.battle-unit').length === res.survivingAttackers.length, 'Skip shows exact surviving attacker count');
-          TestRunner.assert(defRow.querySelectorAll('.battle-unit').length === res.remainingDefenders.length, 'Skip shows exact surviving defender count');
+          TestRunner.assert(okBtn && okBtn.textContent === 'Skip', 'Button shows Skip during battle without revealing outcome');
+          okBtn.onclick();
+          TestRunner.assert(closed, 'Pressing Skip closes battle modal and invokes onClose callback');
         } finally {
-          document.getElementById('battle-ok').onclick();
+          closeModal();
         }
 
         // Also verify attacking a neutral town with NEU_MILITIA renders without crashing
@@ -3845,8 +3847,9 @@
         })()
       : '<span>Defenders</span>';
 
+    const initBtnLabel = replay.events.length === 0 ? label : 'Skip';
     openModal('Battle', `
-      <div class="battle-arena" id="battle-arena" title="Tap to skip animation">
+      <div class="battle-arena" id="battle-arena">
         <div class="battle-side">
           <div class="battle-side-hdr">
             <span class="battle-side-hdr-left">${sideLabel(replay.defenderOwner, 'Neutral Garrison')}</span>
@@ -3863,12 +3866,13 @@
           <div class="battle-row" id="battle-atk-row">${atkRowHtml}</div>
         </div>
       </div>
-    `, `<button class="btn-sm" id="battle-ok">${label}</button>`);
+    `, `<button class="btn-sm" id="battle-ok">${initBtnLabel}</button>`);
 
     const arenaEl = document.getElementById('battle-arena');
     const defRow = document.getElementById('battle-def-row');
     const atkRow = document.getElementById('battle-atk-row');
     const statusEl = document.getElementById('battle-status');
+    const okBtn = document.getElementById('battle-ok');
     const timers = [];
     let cancelled = false;
     let finished = replay.events.length === 0;
@@ -3906,25 +3910,6 @@
       if (txt) txt.textContent = `${hp}/${maxHp}`;
     };
 
-    const finishImmediately = () => {
-      if (finished) return;
-      finished = true;
-      clearTimers();
-      const hpMap = new Map();
-      const deadIds = new Set();
-      for (const u of [...replay.attackers, ...replay.defenders]) hpMap.set(u.id, u.hp);
-      for (const ev of replay.events) {
-        if (ev.kind === 'strike') hpMap.set(ev.targetId, ev.targetHp);
-        else if (ev.kind === 'death') deadIds.add(ev.unitId);
-      }
-      const remDef = replay.defenders.filter(u => !deadIds.has(u.id)).map(u => ({ ...u, hp: hpMap.get(u.id) }));
-      const remAtk = replay.attackers.filter(u => !deadIds.has(u.id)).map(u => ({ ...u, hp: hpMap.get(u.id) }));
-      defRow.innerHTML = remDef.length ? remDef.map((u, i) => renderUnitCard(u, i === 0)).join('') : '<div class="battle-empty">Defeated</div>';
-      atkRow.innerHTML = remAtk.length ? remAtk.map((u, i) => renderUnitCard(u, i === 0)).join('') : '<div class="battle-empty">Defeated</div>';
-      statusEl.textContent = finalStatus();
-      playOutcomeHorn(0.05);
-    };
-
     if (finished) {
       playOutcomeHorn(0.05);
     } else {
@@ -3942,6 +3927,7 @@
           finished = true;
           clearTimers();
           statusEl.textContent = finalStatus();
+          if (okBtn) okBtn.textContent = label;
           playOutcomeHorn(0.12);
           return;
         }
@@ -3987,18 +3973,20 @@
       schedule(playNext, 240);
     }
 
-    arenaEl.onclick = finishImmediately;
-    const origClose = document.getElementById('modal-close').onclick;
-    document.getElementById('modal-close').onclick = () => {
+    const dismissBattle = () => {
       clearTimers();
-      closeModal();
-      if (origClose) origClose();
-    };
-    document.getElementById('battle-ok').onclick = () => {
-      clearTimers();
+      if (!finished) SfxEngine.stopBattle();
       closeModal();
       if (onClose) onClose();
     };
+    const origClose = document.getElementById('modal-close').onclick;
+    document.getElementById('modal-close').onclick = () => {
+      clearTimers();
+      if (!finished) SfxEngine.stopBattle();
+      closeModal();
+      if (origClose) origClose();
+    };
+    okBtn.onclick = dismissBattle;
   }
 
   const pendingEliminations = [];
@@ -4666,6 +4654,18 @@
         }
       });
     };
+    let activeBattleBuses = [];
+    const stopBattle = () => {
+      if (!ac) { activeBattleBuses = []; return; }
+      const now = ac.currentTime;
+      for (const b of activeBattleBuses) {
+        try {
+          b.gain.cancelScheduledValues(now);
+          b.gain.setTargetAtTime(0, now, 0.01);
+        } catch (e) {}
+      }
+      activeBattleBuses = [];
+    };
     const playBattle = (defeated = false, withOutcome = true) => {
       if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
       if (!init()) return;
@@ -4673,6 +4673,8 @@
       const bBus = ac.createGain();
       bBus.gain.value = 0.07;
       bBus.connect(bus);
+      activeBattleBuses.push(bBus);
+      if (activeBattleBuses.length > 6) activeBattleBuses.shift();
       const whoosh = (t, amp) => {
         const dur = 0.24, src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
         src.buffer = nb; f.type = 'bandpass'; f.Q.value = 2.8;
@@ -4760,6 +4762,7 @@
         return vol;
       },
       playBattle,
+      stopBattle,
       playDefeat,
       playVictory,
       playNewDay,
