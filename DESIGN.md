@@ -222,9 +222,9 @@ Designed for one-handed portrait play (`100dvh` viewport, no page bounce):
 ---
 
 ## 8. Embedded Unit Test Suite (`TestRunner`)
-Accessible from the main menu after unlocking with the 4-corner gesture (`BL → TL → TR → BR`), rendering a pass/fail diagnostic overlay inside the single HTML file without external test frameworks.
+Accessible from the main menu after unlocking with the 4-corner gesture (`BL → TL → TR → BR`), rendering a pass/fail diagnostic overlay inside the single HTML file without external test frameworks. The same suite also runs automatically in headless Chrome via `node scripts/run-tests.mjs` locally and in GitHub Actions CI.
 
-### Test Cases (14):
+### Test Cases (26):
 1. **`test_map_generation_connectivity`:** Generates a map, verifies 3 distinct starting towns, verifies minimum spacing between towns, and confirms all towns are reachable.
 2. **`test_terrain_movement_and_traits`:** Verifies base MP deduction across terrains and trait hooks (`FLYING`, `WOODS_STRIDE`, `NO_MOUNTAIN`).
 3. **`test_banding_and_disbanding`:** Bands 3 units with different MPs (`10`, `14`, `16`), verifies band MP equals `10`, moves 1 tile, disbands, and verifies unspent individual MP.
@@ -239,6 +239,18 @@ Accessible from the main menu after unlocking with the 4-corner gesture (`BL →
 12. **`test_town_blueprints_and_queued_switch`:** Verifies immediate switching from 1-turn units, free switching to unlocked blueprints, and queued switching for mid-production multi-turn units.
 13. **`test_upkeep_and_bankruptcy`:** Verifies `pauseProduction` and bankruptcy disbanding when upkeep exceeds income at `0` gold.
 14. **`test_neutral_militia_no_respawn`:** Verifies neutral towns spawn `1` `NEU_MILITIA` at map gen and do not respawn militia after a mutual kill.
+15. **`test_map_sizes`:** Verifies `S`, `M`, `L`, and `XL` map presets generate valid dimensions and town counts.
+16. **`test_turn_order_and_turn1_symmetry`:** Verifies cyclic turn order and Turn 1 starting-resource symmetry across factions.
+17. **`test_hard_ai_tactical_strike`:** Verifies Hard AI executes reachable tactical strikes on enemy targets.
+18. **`test_tutorial_scenario`:** Verifies `TutorialScenario.build()` layout, passive Undead AI in tutorial, and step progression hooks.
+19. **`test_music_engine_delay_and_toggle`:** Verifies `MusicEngine` 20s startup delay and mute/unmute toggle state.
+20. **`test_audio_options_and_sfx`:** Verifies independent Music/SFX toggles, volume persistence, and `SfxEngine` triggers.
+21. **`test_straight_attack_approach`:** Verifies attackers pick the straightest adjacent approach tile when charging a target.
+22. **`test_turn_phase_machine`:** Verifies `TurnPhaseMachine` transitions (`IDLE`, `PLAYER_TURN`, `AI_TURN`, `HOTSEAT_HANDOFF`, `SPECTATING`, `GAME_OVER`) and toast/SFX signaling.
+23. **`test_completed_anim_included_in_stack_render`:** Verifies completed movement animations are pruned before tile rendering so stack count chips (`×N`) never show stale counts.
+24. **`test_pixel_art_ui_portraits`:** Verifies `PixelArt` PNG data URLs (`getUnitDataUrl`, `getTownDataUrl`, `getFactionDataUrl`, `getSwordDataUrl`, `getNeutralFlagDataUrl`) and Pixel Art vs. Emoji fallback in the bottom drawer, Town modal, and Tutorial banner.
+25. **`test_camera_pan_clamping`:** Verifies `clampCamera()` keeps zoomed maps within viewport bounds and centers small maps.
+26. **`test_hotseat_min_one_human_guard`:** Verifies Hotseat setup prevents unchecking the last remaining human faction.
 
 ---
 
@@ -273,5 +285,18 @@ Accessible from the main menu after unlocking with the 4-corner gesture (`BL →
   - **Keep playing uninterrupted (do NOT pause or restart):** Opening or closing the in-game Menu, Options modal, Town modal, or Battle modal during an active game.
   - **Pause in place (no click, no restart):** Switching to another app or hiding the browser tab (`visibilitychange` / `pagehide`) fades master gain out over `25 ms` and suspends `AudioContext`; returning resumes from the exact same beat with a `35 ms` fade-in (or stays silent if in a 20s gap).
   - **Immediate start/stop:** Toggling `Music: On/Off` while a game is active starts or stops immediately.
+  - **SFX Mix & Chapel Toll:** Opening the Town modal plays a procedural **Chapel Toll** church bell (`playTownOpen`). In-game SFX volumes are balanced so footsteps remain clear alongside battle clashes, horns, and dawn chimes.
+
+---
+
+## 11. Visual Modes, Pixel Art UI & Offline Support
+- **Dual Visual Modes (`Options → Visual Mode`):** Segmented toggle between **Pixel Art** (default) and **Emoji** mode, persisted in `localStorage`. All UI and HUD surfaces preserve clean Emoji fallback when toggled back.
+- **Procedural Pixel Art (`PixelArt`) & Inline SVGs (`UI_ICONS`):**
+  - `24×24` unit sprites, neutral/owned Town castle sprites (with masonry trim, stepped plinth, warm lit windows on owned towns, and swallowtail banners), `24×24` faction crests (`EMPIRE` crown, `SYLVAN` branch, `UNDEAD` skull), and `24×24` Hotseat role icons (`HUMAN` bust, `AI` crystal orb).
+  - `16×16` pixel-art UI icons (tilted broadsword, waving neutral pennant, brass upkeep bell) rendered with `.pixel-sprite { image-rendering: pixelated; }`.
+  - Skeuomorphic warm charcoal-slate, aged iron, and vellum framing; dark-outlined sprites on dark UI cards/drawers sit inside warm-vellum inset wells (`.unit-portrait-well`, `.unit-avatar.pixel-well`).
+  - Bottom HUD drawer places `#stack-strip` on its own full-width row when populated so unit stats and `Lv2`/`Lv3`/`★` level badges never truncate on narrow phones.
+  - Camera panning is bounded via `clampCamera()` so the map remains inside the viewport.
+- **Opt-In Offline Mode (`sw.js`, `manifest.json`):** Toggleable in `Options` to register a Service Worker caching the single-file app for offline/flight play (automatically reports `LOCAL` when opened directly from `file://`).
 
 
