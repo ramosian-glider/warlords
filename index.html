@@ -1505,7 +1505,8 @@
         ['test_pixel_art_ui_portraits', this.test_pixel_art_ui_portraits],
         ['test_camera_pan_clamping', this.test_camera_pan_clamping],
         ['test_hotseat_min_one_human_guard', this.test_hotseat_min_one_human_guard],
-        ['test_combat_replay_events', this.test_combat_replay_events]
+        ['test_combat_replay_events', this.test_combat_replay_events],
+        ['test_ai_turn_locks_controls_and_menu_pause', this.test_ai_turn_locks_controls_and_menu_pause]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -2015,6 +2016,67 @@
             document.getElementById('battle-ok').onclick();
           }
         }
+      }
+    },
+
+    test_ai_turn_locks_controls_and_menu_pause() {
+      if (typeof document === 'undefined') return;
+      const prevState = gameState;
+      const prevSelUnit = selectedUnitId;
+      const prevSelTile = selectedTile;
+      const prevReachable = reachableCache;
+      const prevPhase = TurnPhaseMachine.getPhase();
+      const s = MapGen.generate('EMPIRE', 'normal', 'medium');
+      const empTown = s.towns.find(t => t.owner === 'EMPIRE');
+      // Ensure town has no friendly unit on top so handleTileTap would normally open Town modal
+      s.units = s.units.filter(u => !(u.x === empTown.x && u.y === empTown.y));
+      const ux = empTown.x > 0 ? empTown.x - 1 : empTown.x + 1;
+      const u1 = createUnit('EMP_GUARD', 'EMPIRE', ux, empTown.y);
+      const u2 = createUnit('EMP_SCOUT', 'EMPIRE', ux, empTown.y);
+      s.units.push(u1, u2);
+      try {
+        gameState = s;
+        selectedUnitId = u1.id;
+        selectedTile = getTile(s, u1.x, u1.y);
+
+        // 1. During AI_TURN, all 4 bottom buttons are disabled and tapping own town does not open Town modal
+        TurnPhaseMachine.transition(TurnPhase.AI_TURN, { factionId: 'SYLVAN', silent: true });
+        TestRunner.assert(document.getElementById('btn-band').disabled, 'Band disabled during AI turn');
+        TestRunner.assert(document.getElementById('btn-wait').disabled, 'Wait disabled during AI turn');
+        TestRunner.assert(document.getElementById('btn-next').disabled, 'Next disabled during AI turn');
+        TestRunner.assert(document.getElementById('btn-end').disabled, 'End Turn disabled during AI turn');
+
+        closeModal();
+        handleTileTap(empTown.x, empTown.y);
+        TestRunner.assert(!document.getElementById('modal-backdrop').classList.contains('open'), 'Town modal does not open during AI turn');
+
+        // 2. Restoring PLAYER_TURN re-enables controls
+        selectedUnitId = u1.id;
+        selectedTile = getTile(s, u1.x, u1.y);
+        TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { silent: true });
+        TestRunner.assert(!document.getElementById('btn-end').disabled, 'End Turn restored on player turn');
+        TestRunner.assert(!document.getElementById('btn-next').disabled, 'Next restored on player turn');
+        TestRunner.assert(!document.getElementById('btn-band').disabled, 'Band restored on player turn');
+        TestRunner.assert(!document.getElementById('btn-wait').disabled, 'Wait restored on player turn');
+
+        // 3. Opening menu pauses the game and closing resumes it
+        TestRunner.assert(!isGamePaused(), 'Game is not paused initially');
+        showMenuModal();
+        TestRunner.assert(isGamePaused(), 'Opening menu pauses the game');
+        let resumed = false;
+        const p = waitWhilePaused().then(() => { resumed = true; });
+        TestRunner.assert(!resumed, 'waitWhilePaused stays pending while menu is open');
+        closeModal();
+        TestRunner.assert(!isGamePaused(), 'Closing menu unpauses the game');
+        void p;
+      } finally {
+        closeModal();
+        gameState = prevState;
+        selectedUnitId = prevSelUnit;
+        selectedTile = prevSelTile;
+        reachableCache = prevReachable;
+        TurnPhaseMachine.transition(prevPhase, { silent: true });
+        if (gameState) updateHUD();
       }
     }
   };
