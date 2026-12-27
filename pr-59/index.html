@@ -2673,7 +2673,85 @@
       return url;
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, clearCache: () => cache.clear() };
+    const getRoleDataUrl = (role) => {
+      const k = `role24_${role}`;
+      if (cache.has(k)) return cache.get(k);
+      const specs = {
+        HUMAN: {
+          pal: { A: '#14121c', H: '#6d4c41', D: '#4e342e', S: '#e6cfc0', M: '#c7a794', C: '#78909c', T: '#455a64', G: '#e5a024' },
+          rows: [
+            '........................',
+            '........AAAAAAAA........',
+            '.......AHHHHHHHHA.......',
+            '......AHHDDDDDDHHA......',
+            '......AHDSMMMMDSHA......',
+            '......AHDSSSSSSSHA......',
+            '......AADSSSSSSMSA......',
+            '.......ADSSSSSSMA.......',
+            '.......ADSSMMSSMA.......',
+            '........ASSSSSMA........',
+            '.........AMMMMA.........',
+            '........AAAMMMAA........',
+            '......AACCAGGACCAA......',
+            '.....AACCCAGGACCCAA.....',
+            '....AACCCCAGGGCCCCAA....',
+            '....ACCCCCCTTTTCCCCA....',
+            '...ACCCCCCCTTTTCCCCCA...',
+            '...ACCCCCCCTTTTCCCCCA...',
+            '...ACTTTTCTTTTTCTTTTA...',
+            '...ATTTTTTTTTTTTTTTTA...',
+            '...AAAAAAAAAAAAAAAAAA...',
+            '........................',
+            '........................',
+            '........................'
+          ]
+        },
+        AI: {
+          pal: { A: '#14121c', W: '#ffffff', L: '#b3e5fc', C: '#4fc3f7', B: '#0288d1', I: '#283593', Y: '#ffe082', G: '#e5a024', D: '#b26a00' },
+          rows: [
+            '........................',
+            '........AAAAAAAA........',
+            '......AALLLLLLLLAA......',
+            '.....ALLLCCCCCCLLLA.....',
+            '....ALLWWLCCCCCCCCLA....',
+            '...ALLWWLCCCCCCCCCCBA...',
+            '...ALLLCCCCCCCCCCCCBA...',
+            '..ALLCCCCCCCCCCCCBBBBA..',
+            '..ALCCCCCCCCCCBBBBBBBA..',
+            '..ACCCCCCCCCBBBBBBBBBA..',
+            '..ACCCCCCCBBBBBBBBBBIA..',
+            '..ACCCCCCBBBBBBBBBBIIA..',
+            '...ACCCCBBBBBBBBBBIIA...',
+            '...ABBBBBBBBBBBBBIIIA...',
+            '....ABBBBBBBBBBBIIIA....',
+            '.....AABBBBBBBBIIAA.....',
+            '......AAAYYYYYYAAA......',
+            '......AGGGGGGGGGGA......',
+            '.....AAGDDDDDDDDGAA.....',
+            '....AAYYYYYYYYYYYYAA....',
+            '....AGGGGGGGGGGGGGGA....',
+            '....ADDDDDDDDDDDDDDA....',
+            '....AAAAAAAAAAAAAAAA....',
+            '........................'
+          ]
+        }
+      };
+      const spec = specs[role];
+      const c = mkCanvas(24, 24), g = c.getContext('2d');
+      if (spec) {
+        spec.rows.forEach((row, y) => {
+          for (let x = 0; x < row.length; x++) {
+            const col = spec.pal[row[x]];
+            if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+          }
+        });
+      }
+      const url = c.toDataURL();
+      cache.set(k, url);
+      return url;
+    };
+
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getRoleDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -4352,13 +4430,18 @@
       SYLVAN: { terrain: '#4e8446', label: 'Woods' },
       UNDEAD: { terrain: '#8ea2b8', label: 'Snow' }
     };
+    const roleLabelHtml = (isHuman) => {
+      if (!pixelArtMode) return isHuman ? '👤 Human' : '🤖 AI';
+      const url = PixelArt.getRoleDataUrl(isHuman ? 'HUMAN' : 'AI');
+      return `<img class="pixel-sprite" src="${url}" width="16" height="16" alt=""><span>${isHuman ? 'Human' : 'AI'}</span>`;
+    };
     const factionCardsHtml = FACTION_ORDER.map(fId => {
       const f = CONFIG.FACTIONS[fId];
       const fl = factionFlavor[fId] || { terrain: f.color, label: '' };
       const shortName = f.name.split(' ')[0];
       const checked = hotseat ? curHumans.includes(fId) : (fId === curFaction);
       const roleTag = hotseat
-        ? `<span class="fc-role" style="font-size:11px;opacity:0.85;margin-top:2px;">${checked ? '👤 Human' : '🤖 AI'}</span>`
+        ? `<span class="fc-role" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;opacity:0.9;margin-top:2px;">${roleLabelHtml(checked)}</span>`
         : '';
       return `
         <label class="faction-card${checked ? ' selected' : ''}" style="--fc-color:${f.color};--fc-terrain:${fl.terrain}" data-faction="${fId}">
@@ -4413,7 +4496,7 @@
           const card = input.closest('.faction-card');
           card.classList.toggle('selected', input.checked);
           const roleEl = card.querySelector('.fc-role');
-          if (roleEl) roleEl.textContent = input.checked ? '👤 Human' : '🤖 AI';
+          if (roleEl) roleEl.innerHTML = roleLabelHtml(input.checked);
         } else {
           picker.querySelectorAll('.faction-card').forEach(card => {
             card.classList.toggle('selected', card.dataset.faction === input.value);
