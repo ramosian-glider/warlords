@@ -1485,7 +1485,8 @@
         ['test_completed_anim_included_in_stack_render', this.test_completed_anim_included_in_stack_render],
         ['test_pixel_art_ui_portraits', this.test_pixel_art_ui_portraits],
         ['test_camera_pan_clamping', this.test_camera_pan_clamping],
-        ['test_hotseat_min_one_human_guard', this.test_hotseat_min_one_human_guard]
+        ['test_hotseat_min_one_human_guard', this.test_hotseat_min_one_human_guard],
+        ['test_combat_replay_events', this.test_combat_replay_events]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -1944,6 +1945,57 @@
         TestRunner.assert(remaining === 1, `Expected 1 human faction to remain checked, got ${remaining}`);
       } finally {
         closeModal();
+      }
+    },
+
+    test_combat_replay_events() {
+      const s = MapGen.generate('EMPIRE', 909, 'normal', 'small');
+      const tile = s.map.tiles.find(t => !t.hasTown && t.terrain === 'PLAINS' && (t.x !== 0 || t.y !== 0));
+      const a1 = createUnit('EMP_KNIGHT', 'EMPIRE', 0, 0);
+      const a2 = createUnit('EMP_SCOUT', 'EMPIRE', 0, 0);
+      const d1 = createUnit('UND_BAT', 'UNDEAD', tile.x, tile.y);
+      const d2 = createUnit('UND_SKEL', 'UNDEAD', tile.x, tile.y);
+      d1.hp = 2;
+      s.units = [a1, a2, d1, d2];
+      const res = CombatSystem.resolveCombat(s, [a1, a2], tile.x, tile.y);
+      TestRunner.assert(res && res.replay, 'resolveCombat returns replay object');
+      TestRunner.assert(CONFIG.UNITS[res.replay.attackers[0].type].role <= CONFIG.UNITS[res.replay.attackers[1].type].role, 'Replay attackers ordered by combat role');
+      TestRunner.assert(CONFIG.UNITS[res.replay.defenders[0].type].role <= CONFIG.UNITS[res.replay.defenders[1].type].role, 'Replay defenders ordered by combat role');
+      TestRunner.assert(res.replay.events.some(e => e.kind === 'strike' && e.dmg >= 1), 'Replay records strike events');
+      TestRunner.assert(res.replay.events.some(e => e.kind === 'death'), 'Replay records death events');
+
+      if (typeof showBattleModal === 'function' && typeof document !== 'undefined') {
+        let closed = false;
+        try {
+          showBattleModal(res.log, () => { closed = true; }, 'Manage Town', res.survivingAttackers.length === 0, res.replay);
+          const defRow = document.getElementById('battle-def-row');
+          const atkRow = document.getElementById('battle-atk-row');
+          const okBtn = document.getElementById('battle-ok');
+          TestRunner.assert(!!defRow && !!atkRow, 'Battle modal renders top defender row and bottom attacker row');
+          TestRunner.assert(!!defRow.querySelector('.battle-unit.front'), 'Leftmost defender is marked front');
+          TestRunner.assert(!!atkRow.querySelector('.battle-unit.front'), 'Leftmost attacker is marked front');
+          TestRunner.assert(okBtn && okBtn.textContent === 'Skip', 'Button shows Skip during battle without revealing outcome');
+          okBtn.onclick();
+          TestRunner.assert(closed, 'Pressing Skip closes battle modal and invokes onClose callback');
+        } finally {
+          closeModal();
+        }
+
+        // Also verify attacking a neutral town with NEU_MILITIA renders without crashing
+        const neuTown = s.towns.find(t => t.owner === null);
+        if (neuTown) {
+          const atk = createUnit('EMP_KNIGHT', 'EMPIRE', 0, 0);
+          const mil = createUnit('NEU_MILITIA', 'NEUTRAL', neuTown.x, neuTown.y);
+          s.units = [atk, mil];
+          const nRes = CombatSystem.resolveCombat(s, [atk], neuTown.x, neuTown.y);
+          TestRunner.assert(nRes.replay.defenderOwner === null, 'Neutral town replay sets defenderOwner to null');
+          try {
+            showBattleModal(nRes.log, null, 'Close', nRes.survivingAttackers.length === 0, nRes.replay);
+            TestRunner.assert(!!document.getElementById('battle-arena'), 'Neutral town battle modal opens cleanly');
+          } finally {
+            document.getElementById('battle-ok').onclick();
+          }
+        }
       }
     }
   };
