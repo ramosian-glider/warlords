@@ -72,9 +72,9 @@ Units gain XP for surviving combat (`+10 XP` per battle participated, `+15 XP` b
 | Level | XP Threshold | Stat Bonus | Badge Indicator |
 | :--- | :--- | :--- | :--- |
 | `1` | `0` | Base Stats | None |
-| `2` | `25` | `+1 ATK`, `+1 DEF`, `+2 MaxHP` | `•` |
-| `3` | `60` | `+2 ATK`, `+2 DEF`, `+4 MaxHP` | `••` |
-| `4` | `110` | `+3 ATK`, `+3 DEF`, `+6 MaxHP` | `★` |
+| `2` | `25` | `+1 ATK`, `+1 DEF`, `+2 MaxHP` | `Lv2` |
+| `3` | `60` | `+2 ATK`, `+2 DEF`, `+4 MaxHP` | `Lv3` |
+| `4` | `110` | `+3 ATK`, `+3 DEF`, `+6 MaxHP` | `Lv4` |
 
 ---
 
@@ -299,7 +299,7 @@ Accessible from the main menu after unlocking with the 4-corner gesture (`BL →
   - `24×24` unit sprites, neutral/owned Town castle sprites (with masonry trim, stepped plinth, warm lit windows on owned towns, and swallowtail banners), `24×24` faction crests (`EMPIRE` crown, `SYLVAN` branch, `UNDEAD` skull), and `24×24` Hotseat role icons (`HUMAN` bust, `AI` crystal orb).
   - `16×16` pixel-art UI icons (tilted broadsword, waving neutral pennant, brass upkeep bell) rendered with `.pixel-sprite { image-rendering: pixelated; }`.
   - Skeuomorphic warm charcoal-slate, aged iron, and vellum framing; dark-outlined sprites on dark UI cards/drawers sit inside warm-vellum inset wells (`.unit-portrait-well`, `.unit-avatar.pixel-well`).
-  - Bottom HUD drawer places `#stack-strip` on its own full-width row when populated so unit stats and `Lv2`/`Lv3`/`★` level badges never truncate on narrow phones.
+  - Bottom HUD drawer places `#stack-strip` on its own full-width row when populated so unit stats and `Lv2`/`Lv3`/`Lv4` level badges never truncate on narrow phones.
   - Camera panning is bounded via `clampCamera()` so the map remains inside the viewport.
 - **Opt-In Offline Mode (`sw.js`, `manifest.json`):** Toggleable in `Options` to register a Service Worker caching the single-file app for offline/flight play (automatically reports `LOCAL` when opened directly from `file://`).
 
