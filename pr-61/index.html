@@ -3776,9 +3776,9 @@
   }
 
   function showBattleModal(log, onClose = null, btnLabel = null, defeated = false, replay = null) {
-    SfxEngine.playBattle(defeated);
     const label = btnLabel || (onClose ? 'Manage Town' : 'Close');
     if (!replay) {
+      SfxEngine.playBattle(defeated);
       openModal('Battle', `<div class="battle-log">${log.join('<br>')}</div>`, `<button class="btn-sm" id="battle-ok">${label}</button>`);
       document.getElementById('battle-ok').onclick = () => { closeModal(); if (onClose) onClose(); };
       return;
@@ -3856,6 +3856,13 @@
     const timers = [];
     let cancelled = false;
     let finished = replay.events.length === 0;
+    let outcomePlayed = false;
+    const playOutcomeHorn = (delaySec = 0.1) => {
+      if (outcomePlayed) return;
+      outcomePlayed = true;
+      if (defeated) SfxEngine.playDefeat(delaySec);
+      else SfxEngine.playVictory(delaySec);
+    };
 
     const unitMaxHp = new Map();
     for (const u of [...replay.attackers, ...replay.defenders]) unitMaxHp.set(u.id, u.maxHp);
@@ -3899,15 +3906,27 @@
       defRow.innerHTML = remDef.length ? remDef.map((u, i) => renderUnitCard(u, i === 0)).join('') : '<div class="battle-empty">Defeated</div>';
       atkRow.innerHTML = remAtk.length ? remAtk.map((u, i) => renderUnitCard(u, i === 0)).join('') : '<div class="battle-empty">Defeated</div>';
       statusEl.textContent = finalStatus();
+      playOutcomeHorn(0.05);
     };
 
-    if (!finished) {
+    if (finished) {
+      playOutcomeHorn(0.05);
+    } else {
+      const loopClash = () => {
+        if (cancelled || finished) return;
+        SfxEngine.playBattle(defeated, false);
+        schedule(loopClash, 1350);
+      };
+      loopClash();
+
       let stepIdx = 0;
       const playNext = () => {
         if (cancelled || finished) return;
         if (stepIdx >= replay.events.length) {
           finished = true;
+          clearTimers();
           statusEl.textContent = finalStatus();
+          playOutcomeHorn(0.12);
           return;
         }
         const ev = replay.events[stepIdx++];
@@ -4631,7 +4650,7 @@
         }
       });
     };
-    const playBattle = (defeated = false) => {
+    const playBattle = (defeated = false, withOutcome = true) => {
       if (!enabled || (typeof document !== 'undefined' && document.hidden)) return;
       if (!init()) return;
       const t0 = ac.currentTime + 0.01, p = R(0.97, 1.03);
@@ -4703,8 +4722,10 @@
       whoosh(t0 + 0.84, 0.48);
       shield(t0 + 0.95, 0.76);
       steel(t0 + 0.98, 1.00, 0.95);
-      if (defeated) playDefeat(1.75);
-      else playVictory(1.75);
+      if (withOutcome) {
+        if (defeated) playDefeat(1.75);
+        else playVictory(1.75);
+      }
     };
     return {
       isEnabled: () => enabled,
