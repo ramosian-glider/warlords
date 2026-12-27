@@ -1037,7 +1037,7 @@
       const snapUnit = (u) => ({ id: u.id, type: u.type, owner: u.owner, hp: u.hp, maxHp: getUnitMaxHp(u) });
       const replay = {
         attackerOwner: A[0] ? A[0].owner : null,
-        defenderOwner: D[0] ? D[0].owner : (town ? town.owner : null),
+        defenderOwner: town ? town.owner : (D[0] && CONFIG.FACTIONS[D[0].owner] ? D[0].owner : null),
         defenderStrikesFirst: !!initCtx.defenderStrikesFirst,
         townName: town ? town.name : null,
         attackers: A.map(snapUnit),
@@ -2260,7 +2260,7 @@
       if (cache.has(key)) return cache.get(key);
       const c = mkCanvas(24, 24), g = c.getContext('2d');
       const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-      const isOwned = !!owner;
+      const isOwned = !!(owner && CONFIG.FACTIONS[owner]);
       const flag = isOwned ? CONFIG.FACTIONS[owner].color : '#a8a092';
       const stoneHi = isOwned ? '#90a4ae' : '#80919a';
       const stoneLit = isOwned ? '#82959f' : '#75868f';
