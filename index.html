@@ -1267,6 +1267,20 @@
     }
   };
 
+  let gamePaused = false;
+  let pauseResolvers = [];
+  function isGamePaused() { return gamePaused; }
+  function setGamePaused(paused) {
+    gamePaused = !!paused;
+    if (!gamePaused && pauseResolvers.length > 0) {
+      const list = pauseResolvers.splice(0);
+      list.forEach(r => r());
+    }
+  }
+  function waitWhilePaused() {
+    return gamePaused ? new Promise(r => pauseResolvers.push(r)) : Promise.resolve();
+  }
+
   // =========================================================================
   // 8. AI CONTROLLER
   // =========================================================================
@@ -1274,7 +1288,13 @@
     async runTurn(state, factionId, delayMs = 0, onStep = null) {
       if (!state.factions[factionId].alive || state.winner || state.isTutorial) return;
       const diff = getDifficulty(state);
-      const pause = () => delayMs > 0 ? new Promise(r => setTimeout(r, delayMs)) : null;
+      const pause = async () => {
+        if (delayMs > 0) {
+          await waitWhilePaused();
+          await new Promise(r => setTimeout(r, delayMs));
+          await waitWhilePaused();
+        }
+      };
       const myTowns = state.towns.filter(t => t.owner === factionId);
       const capital = myTowns[0] || null;
       const netIncome = EconomySystem.getFactionNetIncome(state, factionId);
@@ -3368,17 +3388,20 @@
     document.getElementById('turn-stat').innerHTML = `${uiIcon('hourglass', '⏳')}<span>${gameState.turn}</span>`;
     renderGameInfoDropdown();
 
+    const canAct = isPlayerActionAllowed();
     const avatar = document.getElementById('drawer-avatar');
     const title = document.getElementById('drawer-title');
     const sub = document.getElementById('drawer-sub');
     const btnBand = document.getElementById('btn-band');
     const btnWait = document.getElementById('btn-wait');
     const btnNext = document.getElementById('btn-next');
+    const btnEnd = document.getElementById('btn-end');
     const movableCount = gameState.units.filter(u => u.owner === fId && u.mp > 0 && !u.waited).length;
     btnNext.innerHTML = movableCount > 0 ? `${uiIcon('next', '⏭️')} Next (${movableCount})` : `${uiIcon('next', '⏭️')} Next`;
-    btnNext.disabled = movableCount === 0;
+    btnNext.disabled = !canAct || movableCount === 0;
     btnWait.innerHTML = `${uiIcon('wait', '⏸')} Wait`;
     btnBand.innerHTML = `${uiIcon('band', '🔗')} Band`;
+    if (!canAct && btnEnd) btnEnd.disabled = true;
 
     const unitSpriteHtml = (type, emoji, size, vAlign = false) => {
       const url = pixelArtMode ? PixelArt.getUnitDataUrl(type) : null;
@@ -3422,9 +3445,9 @@
         : `${def.name} ${lvl.badge} • HP ${selUnit.hp}/${getUnitMaxHp(selUnit)}`;
       sub.textContent = `ATK ${def.atk + lvl.atk} • DEF ${def.def + lvl.def} • MP ${selUnit.mp}/${def.maxMp} • XP ${selUnit.xp}`;
       const coLocated = getUnitsAt(gameState, selUnit.x, selUnit.y).filter(u => u.owner === fId);
-      btnBand.disabled = coLocated.length < 2 && !selUnit.bandId;
+      btnBand.disabled = !canAct || (coLocated.length < 2 && !selUnit.bandId);
       btnBand.innerHTML = selUnit.bandId ? `${uiIcon('disband', '🔓')} Disband` : `${uiIcon('band', '🔗')} Band`;
-      btnWait.disabled = group.every(u => u.waited || u.mp <= 0);
+      btnWait.disabled = !canAct || group.every(u => u.waited || u.mp <= 0);
     } else if (selectedTile) {
       const unitsHere = getUnitsAt(gameState, selectedTile.x, selectedTile.y).filter(u => u.type !== 'NEU_MILITIA' || u.revealed);
       const town = getTownAt(gameState, selectedTile.x, selectedTile.y);
@@ -3471,7 +3494,7 @@
           btn.onclick = () => {
             selectedUnitId = u.id;
             const grp = MovementSystem.getMoveGroup(gameState, u);
-            reachableCache = MovementSystem.getGroupMp(grp) > 0
+            reachableCache = (isPlayerActionAllowed() && MovementSystem.getGroupMp(grp) > 0)
               ? MovementSystem.getReachableTiles(gameState, grp).reachable : null;
             updateHUD(); render();
           };
@@ -3480,8 +3503,9 @@
         if (townOnTile && townOnTile.owner === fId) {
           const tBtn = document.createElement('button');
           tBtn.className = 'stack-chip';
+          tBtn.disabled = !canAct;
           tBtn.innerHTML = townSpriteHtml(townOnTile.owner, 20);
-          tBtn.onclick = () => showTownModal(townOnTile);
+          tBtn.onclick = () => { if (isPlayerActionAllowed()) showTownModal(townOnTile); };
           stackStrip.appendChild(tBtn);
         }
       } else if (otherOnTile.length > 0 && !selUnit) {
@@ -3515,22 +3539,27 @@
     }
   }
 
+  function isPlayerActionAllowed() {
+    return TurnPhaseMachine.getPhase() === TurnPhase.PLAYER_TURN && !gameState?.winner;
+  }
+
   function handleTileTap(tx, ty) {
     if (gameState.winner) return;
     const tile = getTile(gameState, tx, ty);
     if (!tile) return;
 
+    const canAct = isPlayerActionAllowed();
     selectedTile = tile;
     const unitsHere = getUnitsAt(gameState, tx, ty).filter(u => u.owner === gameState.humanFaction);
     if (unitsHere.length > 0) {
       selectedUnitId = unitsHere[0].id;
       const group = MovementSystem.getMoveGroup(gameState, unitsHere[0]);
-      reachableCache = MovementSystem.getGroupMp(group) > 0
+      reachableCache = (canAct && MovementSystem.getGroupMp(group) > 0)
         ? MovementSystem.getReachableTiles(gameState, group).reachable : null;
     } else {
       selectedUnitId = null; reachableCache = null;
       const town = getTownAt(gameState, tx, ty);
-      if (town && town.owner === gameState.humanFaction) showTownModal(town);
+      if (canAct && town && town.owner === gameState.humanFaction) showTownModal(town);
     }
     updateHUD(); render();
   }
@@ -3547,6 +3576,7 @@
       clearTimeout(longPressTimer);
       longPressTimer = setTimeout(() => {
         if (!moved && pointers.size === 1) {
+          if (!isPlayerActionAllowed()) return;
           longPressed = true;
           const { tx, ty } = screenToTile(e.clientX, e.clientY);
           const selUnit = gameState.units.find(u => u.id === selectedUnitId);
@@ -3716,7 +3746,7 @@
     modalBackdrop.classList.add('open');
     updateTutorialBanner();
   }
-  function closeModal() { modalBackdrop.classList.remove('open'); updateTutorialBanner(); if (gameState && !gameState.winner) MusicEngine.setActive(true); }
+  function closeModal() { modalBackdrop.classList.remove('open'); setGamePaused(false); updateTutorialBanner(); if (gameState && !gameState.winner) MusicEngine.setActive(true); }
 
   function showTownModal(town, playSfx = true) {
     if (playSfx) SfxEngine.playTownBell();
@@ -4785,6 +4815,7 @@
       hideToast();
       if (btnEnd) { btnEnd.disabled = false; btnEnd.textContent = 'End Turn'; }
     }
+    if (gameState) updateHUD();
   });
 
   const FACTION_ORDER = TurnSystem.FACTION_ORDER;
@@ -5523,6 +5554,7 @@
   }
 
   function showMenuModal() {
+    setGamePaused(true);
     const hasAutosave = !gameState && !!StorageSystem.load('autosave');
     const continueBtn = gameState
       ? `<button class="act-btn primary" id="m-continue">Resume Game</button>`
@@ -5612,6 +5644,7 @@
   document.getElementById('menu-btn').onclick = showMenuModal;
 
   document.getElementById('btn-band').onclick = () => {
+    if (!isPlayerActionAllowed()) return;
     const sel = gameState.units.find(u => u.id === selectedUnitId);
     if (!sel) return;
     if (sel.bandId) { MovementSystem.disbandGroup(gameState, MovementSystem.getMoveGroup(gameState, sel)); showToast('Band disbanded'); }
@@ -5622,6 +5655,7 @@
   };
 
   document.getElementById('btn-wait').onclick = () => {
+    if (!isPlayerActionAllowed()) return;
     const sel = gameState.units.find(u => u.id === selectedUnitId);
     if (!sel) return;
     MovementSystem.getMoveGroup(gameState, sel).forEach(u => { u.waited = true; });
@@ -5631,6 +5665,7 @@
   };
 
   document.getElementById('btn-next').onclick = () => {
+    if (!isPlayerActionAllowed()) return;
     const candidates = gameState.units.filter(u => u.owner === gameState.humanFaction && u.mp > 0 && !u.waited);
     if (candidates.length === 0) { showToast('No units with MP remaining'); return; }
     const idx = candidates.findIndex(u => u.id === selectedUnitId);
@@ -5653,6 +5688,7 @@
     while (!runState.winner && gameState === runState) {
       runState.turn++;
       for (const fId of ['EMPIRE', 'SYLVAN', 'UNDEAD']) {
+        await waitWhilePaused();
         if (gameState !== runState) break;
         if (!runState.factions[fId].alive || runState.winner) continue;
         showToast(`${factionIcon(fId, 16)}<span>${CONFIG.FACTIONS[fId].name} turn</span>`, true);
@@ -5688,6 +5724,7 @@
 
     let nextHuman = null;
     for (const step of TurnSystem.getNextTurnOrder(gameState, gameState.humanFaction)) {
+      await waitWhilePaused();
       if (gameState !== runState) return;
       if (step.isNewRound) gameState.turn++;
       const fId = step.factionId;
@@ -5702,6 +5739,7 @@
       await AIController.runTurn(gameState, fId, 240, () => { updateHUD(); render(); });
       const rem = 350 - (performance.now() - aiStart);
       if (rem > 0 && gameState === runState && !gameState.winner) await new Promise(r => setTimeout(r, rem));
+      await waitWhilePaused();
       if (gameState.winner) break;
     }
     if (gameState !== runState) return;
