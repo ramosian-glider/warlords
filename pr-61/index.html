@@ -1978,6 +1978,22 @@
         } finally {
           document.getElementById('battle-ok').onclick();
         }
+
+        // Also verify attacking a neutral town with NEU_MILITIA renders without crashing
+        const neuTown = s.towns.find(t => t.owner === null);
+        if (neuTown) {
+          const atk = createUnit('EMP_KNIGHT', 'EMPIRE', 0, 0);
+          const mil = createUnit('NEU_MILITIA', 'NEUTRAL', neuTown.x, neuTown.y);
+          s.units = [atk, mil];
+          const nRes = CombatSystem.resolveCombat(s, [atk], neuTown.x, neuTown.y);
+          TestRunner.assert(nRes.replay.defenderOwner === null, 'Neutral town replay sets defenderOwner to null');
+          try {
+            showBattleModal(nRes.log, null, 'Close', nRes.survivingAttackers.length === 0, nRes.replay);
+            TestRunner.assert(!!document.getElementById('battle-arena'), 'Neutral town battle modal opens cleanly');
+          } finally {
+            document.getElementById('battle-ok').onclick();
+          }
+        }
       }
     }
   };
