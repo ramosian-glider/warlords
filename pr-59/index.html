@@ -2707,23 +2707,23 @@
           ]
         },
         AI: {
-          pal: { A: '#14121c', W: '#ffffff', L: '#b3e5fc', C: '#4fc3f7', B: '#0288d1', I: '#283593', Y: '#ffe082', G: '#e5a024', D: '#b26a00' },
+          pal: { A: '#1f1916', W: '#ffffff', L: '#b3e5fc', C: '#4fc3f7', B: '#0288d1', I: '#1e4fa3', Y: '#ffe082', G: '#e5a024', D: '#b26a00' },
           rows: [
             '........................',
             '........AAAAAAAA........',
-            '......AALLLLLLLLAA......',
+            '......AAALLLLLLAAA......',
             '.....ALLLCCCCCCLLLA.....',
-            '....ALLWWLCCCCCCCCLA....',
-            '...ALLWWLCCCCCCCCCCBA...',
-            '...ALLLCCCCCCCCCCCCBA...',
-            '..ALLCCCCCCCCCCCCBBBBA..',
-            '..ALCCCCCCCCCCBBBBBBBA..',
-            '..ACCCCCCCCCBBBBBBBBBA..',
+            '....ALWWLCCCCCCCCCCA....',
+            '...ALWWLCCCCCCCCCCBBA...',
+            '...ALLCCCCCCCCCCCCBBA...',
+            '..ALCCCCCCCCCCCCCBBBBA..',
+            '..ACCCCCCCCCCCCBBBBBBA..',
+            '..ACCCCCCCCCCBBBBBBBBA..',
+            '..ACCCCCCCCCBBBBBBBBIA..',
             '..ACCCCCCCBBBBBBBBBBIA..',
-            '..ACCCCCCBBBBBBBBBBIIA..',
-            '...ACCCCBBBBBBBBBBIIA...',
-            '...ABBBBBBBBBBBBBIIIA...',
-            '....ABBBBBBBBBBBIIIA....',
+            '...ACCCCCBBBBBBBBBBIA...',
+            '...ABBBBBBBBBBBBBBIIA...',
+            '....ABBBBBBBBBBBBIIA....',
             '.....AABBBBBBBBIIAA.....',
             '......AAAYYYYYYAAA......',
             '......AGGGGGGGGGGA......',
@@ -4433,7 +4433,7 @@
     const roleLabelHtml = (isHuman) => {
       if (!pixelArtMode) return isHuman ? '👤 Human' : '🤖 AI';
       const url = PixelArt.getRoleDataUrl(isHuman ? 'HUMAN' : 'AI');
-      return `<img class="pixel-sprite" src="${url}" width="24" height="24" alt=""><span>${isHuman ? 'Human' : 'AI'}</span>`;
+      return `<img class="pixel-sprite" src="${url}" width="24" height="24" alt=""><span${isHuman ? '' : ' style="color:var(--muted)"'}>${isHuman ? 'Human' : 'AI'}</span>`;
     };
     const factionCardsHtml = FACTION_ORDER.map(fId => {
       const f = CONFIG.FACTIONS[fId];
