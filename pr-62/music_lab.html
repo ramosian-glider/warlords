@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Warlords Music Lab v3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--bd:#d8d2c4;--tx:#1c1917;--mu:#6b6458;--ac:#b45309;--ac2:#0369a1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--card:#1e293b;--bd:#334155;--tx:#f1f5f9;--mu:#94a3b8;--ac:#fbbf24;--ac2:#38bdf8}}
+:root[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--bd:#334155;--tx:#f1f5f9;--mu:#94a3b8;--ac:#fbbf24;--ac2:#38bdf8}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif;display:flex;justify-content:center}
+.w{width:100%;max-width:560px;display:flex;flex-direction:column;gap:11px}
+h1{margin:0;font-size:18px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.r{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.lb{font-size:12px;font-weight:700;color:var(--mu)}
+button,select,input{font:inherit;color:var(--tx);background:transparent;border:1.5px solid var(--bd);border-radius:9px;padding:7px 10px;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac2);outline-offset:1px}
+.seg{display:flex;gap:0}
+.seg button{flex:1;padding:11px;font-weight:700;border-radius:0}
+.seg button:first-child{border-radius:9px 0 0 9px}.seg button:last-child{border-radius:0 9px 9px 0;border-left:0}
+.on{border-color:var(--ac2)!important;background:rgba(56,140,200,.16)}
+.pl{width:100%;padding:12px;font-weight:700;background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.pl.go{background:#dc2626;border-color:#dc2626;color:#fff}
+.s{display:flex;gap:7px;align-items:center;padding:3px 5px;border-radius:10px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.s.locked{background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.45)}
+.s.locked select,.s.locked input{border-color:var(--ac)}
+.s.locked button[data-l]{border-color:var(--ac);background:rgba(251,191,36,.22)}
+.s span{width:94px;color:var(--mu);font-size:13px}
+.s.locked span{color:var(--tx);font-weight:600}
+.s select,.s input{flex:1;min-width:0}
+.s button{padding:7px 9px}
+.sl{display:flex;gap:10px;align-items:center}.sl span:first-child{width:56px;color:var(--mu)}.sl input{flex:1;padding:0;accent-color:var(--ac)}
+.st{font:12px monospace;color:var(--mu)}
+:root{--c-lead:#f59e0b;--c-pluck:#10b981;--c-drone:#a78bfa;--c-drums:#f43f5e}
+.dots{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mu);margin-top:-2px}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>🎼 Warlords Music Lab v3</h1>
+<div class="c">
+  <div class="seg"><button id="m-auth">🏰 Authentic</button><button id="m-chip">👾 Chiptune</button></div>
+  <button class="pl" id="play">▶ Play</button>
+  <div class="r"><button id="roll">🎲 Roll unlocked</button><button id="plain">Too plain +</button><button id="busy">Too busy −</button><button id="p1" title="Preset 1">1️⃣</button><button id="scopebtn" class="on" style="margin-left:auto">📊 Scope</button></div>
+  <div class="st" id="st">Stopped</div>
+  <div id="scopebox" style="display:flex;flex-direction:column;gap:5px">
+    <canvas id="scope" width="520" height="72" style="width:100%;height:72px;border-radius:8px;background:#0b1120;border:1px solid var(--bd)"></canvas>
+    <div class="r" style="justify-content:space-between;font:11px monospace;color:var(--mu)">
+      <span id="diag-peak">Peak: -- dB</span>
+      <span id="diag-clip">Clips: 0</span>
+      <span id="diag-click">Spikes: 0</span>
+      <span id="diag-gr">Comp GR: 0.0 dB</span>
+      <span id="diag-jit">Late: 0</span>
+      <button id="diag-rst" style="padding:2px 6px;font-size:11px">Reset</button>
+    </div>
+  </div>
+</div>
+<div class="c">
+  <div class="lb">Building blocks (🎲 re-rolls one block, 🔓 locks it)</div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--c-lead)"></i>lead</span>
+    <span><i class="dot" style="background:var(--c-pluck)"></i>pluck</span>
+    <span><i class="dot" style="background:var(--c-drone)"></i>drone</span>
+    <span><i class="dot" style="background:var(--c-drums)"></i>drums</span>
+  </div>
+  <div id="slots"></div>
+</div>
+<div class="c">
+  <div class="lb">Layers</div>
+  <div class="r" id="lay"></div>
+  <div class="sl"><span>Tempo</span><input type="range" id="bpm" min="48" max="140"><span id="bv" style="width:34px"></span></div>
+  <div class="sl"><span>Room</span><input type="range" id="rev" min="0" max="100" value="35"><span id="rv" style="width:34px"></span></div>
+  <div class="sl"><span>Volume</span><input type="range" id="vol" min="20" max="150" value="100"></div>
+</div>
+<div class="c"><div class="r">
+  <button id="sa">Save A</button><button id="la" disabled>Load A</button>
+  <button id="sb">Save B</button><button id="lb" disabled>Load B</button>
+  <button id="lp" style="margin-left:auto">📥 Load recipe</button><button id="cp">📋 Copy recipe</button>
+</div></div>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const D4=293.66;
+const SCALES={
+  dorian:[0,2,3,5,7,9,10],
+  aeolian:[0,2,3,5,7,8,10],
+  phrygian:[0,1,3,5,7,8,10],
+  mixolydian:[0,2,4,5,7,9,10]
+};
+const semi=(s,o=0)=>D4*Math.pow(2,(s+o)/12);
+const curScale=()=>SCALES[HM[S.hm].sc||'dorian'];
+const deg=d=>{const sc=curScale();return semi(12*Math.floor(d/7)+sc[((d%7)+7)%7])};
+
+const FM={
+  loop8:{n:'Loop 8 (A, A′, B, A)',secs:[
+    {id:'A',bars:2,kind:'A',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'A′',bars:2,kind:'A1',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'B',bars:2,kind:'B',L:{drone:1,lead:1,pluck:1,drums:1},arp:1},
+    {id:'A',bars:2,kind:'A',L:{drone:1,lead:1,pluck:1,drums:1}}
+  ]},
+  ballad16:{n:'Ballad 16 (A, A′, B, A″)',secs:[
+    {id:'A',bars:4,kind:'A',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'A′',bars:4,kind:'A1',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'B',bars:4,kind:'B',L:{drone:1,lead:1,pluck:1,drums:1},arp:1,shift:2},
+    {id:'A″',bars:4,kind:'A2',L:{drone:1,lead:1,pluck:1,drums:1}}
+  ]},
+  journey32:{n:'Journey 32 (Intro→A→A′→B→Break→A→Outro)',secs:[
+    {id:'Intro',bars:4,kind:'rest',L:{drone:1,lead:0,pluck:0,drums:1}},
+    {id:'A',bars:4,kind:'A',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'A′',bars:4,kind:'A1',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'B',bars:4,kind:'B',L:{drone:1,lead:1,pluck:1,drums:1},arp:1,shift:2},
+    {id:'Break',bars:4,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:1},arp:1},
+    {id:'A',bars:4,kind:'A',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'A″',bars:4,kind:'A2',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'Outro',bars:4,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0}}
+  ]},
+  wander24:{n:'Wander 24 (Peaceful map, breathing)',secs:[
+    {id:'Intro',bars:2,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0}},
+    {id:'A',bars:4,kind:'A',L:{drone:1,lead:1,pluck:1,drums:0}},
+    {id:'Breath',bars:2,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0}},
+    {id:'A′',bars:4,kind:'A1',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'Breath',bars:2,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0}},
+    {id:'B',bars:4,kind:'B',L:{drone:1,lead:1,pluck:1,drums:0},arp:1,shift:2},
+    {id:'A″',bars:4,kind:'A2',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'Outro',bars:2,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0}}
+  ]},
+  epic48:{n:'Epic 48 (4/4 ~2m, with C)',secs:[
+    {id:'Intro',bars:4,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0}},
+    {id:'A',bars:8,kind:'A',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'A′',bars:8,kind:'A1',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'B',bars:6,kind:'B',L:{drone:1,lead:1,pluck:1,drums:1},arp:1,shift:2},
+    {id:'Break',bars:4,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:1},arp:1},
+    {id:'C',bars:8,kind:'C',L:{drone:1,lead:1,pluck:1,drums:1},rot:2,shift:1},
+    {id:'A″',bars:6,kind:'A2',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'Outro',bars:4,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0}}
+  ]},
+  epic64:{n:'Epic 64 (6/8 ~2m, with C)',secs:[
+    {id:'Intro',bars:4,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0}},
+    {id:'A',bars:8,kind:'A',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'A′',bars:8,kind:'A1',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'B',bars:8,kind:'B',L:{drone:1,lead:1,pluck:1,drums:1},arp:1,shift:2},
+    {id:'Break',bars:8,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:1},arp:1},
+    {id:'C',bars:12,kind:'C',L:{drone:1,lead:1,pluck:1,drums:1},rot:2,shift:1},
+    {id:'A″',bars:8,kind:'A2',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'Outro',bars:8,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0}}
+  ]},
+  ballad48:{n:'Ballad Epic 48 (4-bar arcs + C)',secs:[
+    {id:'A',bars:4,kind:'A',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'A′',bars:4,kind:'A1',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'B',bars:4,kind:'B',L:{drone:1,lead:1,pluck:1,drums:1},arp:1,shift:2},
+    {id:'A″',bars:4,kind:'A2',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'Break',bars:4,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0},arp:1},
+    {id:'C',bars:4,kind:'C',L:{drone:1,lead:1,pluck:1,drums:1},rot:2,shift:1},
+    {id:'C′',bars:4,kind:'C',L:{drone:1,lead:1,pluck:1,drums:1},rot:1,shift:2,arp:1},
+    {id:'B',bars:4,kind:'B',L:{drone:1,lead:1,pluck:1,drums:1},arp:1,shift:2},
+    {id:'A',bars:4,kind:'A',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'A′',bars:4,kind:'A1',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'A″',bars:4,kind:'A2',L:{drone:1,lead:1,pluck:1,drums:1}},
+    {id:'Outro',bars:4,kind:'rest',L:{drone:1,lead:0,pluck:1,drums:0}}
+  ]}
+};
+
+const RH={
+ saltarello:{n:'Saltarello (6/8 lilt)',bar:6,bpm:104,cells:[[3,1,2],[2,1,1,2],[1,1,1,3],[2,1,3]],kick:[0,3],tek:[2,5]},
+ tourdion:{n:'Tourdion (fast 6/8)',bar:6,bpm:116,cells:[[2,1,2,1],[3,3],[1,2,1,2],[2,1,3]],kick:[0,3],tek:[1,2,4,5]},
+ estampie:{n:'Estampie (4/4 dance)',bar:8,bpm:92,cells:[[3,1,2,2],[2,2,1,1,2],[4,2,2],[3,1,4]],kick:[0,4],tek:[2,6,7]},
+ ductia:{n:'Ductia (syncopated 4/4)',bar:8,bpm:100,cells:[[1,2,1,2,2],[2,1,2,1,2],[3,3,2],[2,2,3,1]],kick:[0,3,6],tek:[2,5,7]},
+ march:{n:'Slow march (4/4)',bar:8,bpm:70,cells:[[4,2,2],[2,2,4],[6,2],[3,1,4]],kick:[0,4],tek:[6]},
+ pavane:{n:'Pavane (slow 4/4)',bar:8,bpm:60,cells:[[4,4],[6,2],[4,2,2],[2,2,4]],kick:[0],tek:[4]},
+ galliard:{n:'Galliard (3/4 court dance)',bar:6,div:2,bpm:96,cells:[[2,2,2],[4,2],[3,1,2],[2,4]],kick:[0],tek:[2,4]},
+ minnesang:{n:'Minnesang (3/4 lyrical)',bar:6,div:2,bpm:78,cells:[[4,2],[2,2,2],[3,1,2],[6]],kick:[0],tek:[4]},
+ arp6:{n:'Gentle Arpeggio (6/8, no drums)',bar:6,bpm:84,arpAll:1,cells:[[3,3],[4,2],[2,4],[3,2,1]],kick:[],tek:[]},
+ arp4:{n:'Gentle Arpeggio (4/4, no drums)',bar:8,bpm:78,arpAll:1,cells:[[4,4],[6,2],[4,2,2],[2,4,2]],kick:[],tek:[]}};
+
+const HM={
+ drone:{n:'Drone only (D)',sc:'dorian',ch:[0,0,0,0]},
+ two:{n:'D / C alternation',sc:'dorian',ch:[0,-2,0,-2]},
+ loop:{n:'D, C, Bb, C',sc:'aeolian',ch:[0,-2,-4,-2]},
+ rising:{n:'Rising (D, F, C, D)',sc:'dorian',ch:[0,3,-2,0]},
+ fifth:{n:'Clear D / A (i–V)',sc:'dorian',ch:[0,7,0,7]},
+ dmbb:{n:'D minor / Bb (i–VI)',sc:'aeolian',ch:[0,-4,0,-4]},
+ phrygian:{n:'Phrygian dark (D, Eb, D, C)',sc:'phrygian',ch:[0,1,0,-2]},
+ mixolydian:{n:'Mixolydian bright (D, C, G, D)',sc:'mixolydian',ch:[0,-2,5,0]},
+ romero_town:{n:'Romero Town (i–bVI–bVII–V)',sc:'aeolian',ch:[0,-4,-2,7]},
+ romero_castle:{n:'Romero Castle (i–iv–bVI–V)',sc:'aeolian',ch:[0,5,-4,7]}};
+
+const ML={
+ hunter:{n:'Hunter',A:[4,2,3,4,5,4,2,4, 4,5,4,3,2,3,1,0],B:[5,7,6,5,4,3,2,4, 5,6,5,4,3,2,1,0]},
+ lament:{n:'Lament',A:[0,2,1,0,-1,0,2,4, 3,2,1,2,0,-1,1,0],B:[4,5,4,2,3,2,1,2, 4,3,2,1,2,0,-1,0]},
+ dance:{n:'Dance',A:[0,0,4,4,5,4,3,4, 5,4,2,3,4,2,1,0],B:[2,3,4,6,5,4,2,4, 6,5,4,3,2,3,1,0]},
+ fanfare:{n:'Fanfare',A:[0,4,4,5,4,2,0,4, 5,4,2,3,4,2,1,0],B:[7,6,4,5,4,2,1,4, 6,5,4,2,3,2,1,0]},
+ carol:{n:'Carol',A:[0,2,4,2,0,2,4,4, 5,4,2,3,2,1,2,0],B:[3,5,7,5,3,5,6,4, 5,6,7,5,4,3,2,0]},
+ ballad:{n:'Ballad (arch)',A:[0,1,2,4,5,6,5,null, 5,4,3,2,4,2,1,0],B:[2,4,5,7,8,7,5,null, 6,5,4,3,2,1,2,0]},
+ round:{n:'Round (canon)',canon:1,A:[0,2,4,3,2,4,5,4, 4,3,2,1,2,3,1,0],B:[4,5,6,4,5,4,2,4, 3,4,5,3,2,1,2,0]}};
+
+const LD={
+ auth:['Shawm (nasal reed)','Rebec (bowed)','Crumhorn (buzzy reed)','Bagpipe chanter (legato)','Wooden Recorder (flute)','Warm French Horn','Cello / Bassoon (low)','Solo Violin (expressive)','Horn Chorale (thirds)'],
+ chip:['Pulse 25%','Square','Pulse 12.5% + arp','Pulse sweep 12→50%','Soft Triangle (flute)','Warm Brass (25% LP)','Low Bassoon (sq -1oct)','Expressive Lead (vib)','Brass Duo (fifths)']
+};
+const PL={
+ auth:['Lute (D3)','Harp / Psaltery (D5)','Muted Gittern (chop)','Dulcimer (D4+D5)','Harpsichord (D4)','Celeste / Bell (D5)'],
+ chip:['Pulse 12.5% (D3)','Chord arpeggio (NES)','Triangle bass (D2)','Octave chime (D5)','Harpsichord (12.5% D4)','Crystal Bell (FM)']
+};
+const DN={
+ auth:['Fifth Drone (hurdy-gurdy)','Soft Choir ("Ooh" pad)','Low Cello / Strings','String Ensemble (chords)'],
+ chip:['Triangle Fifths','Soft Choir (25% LP)','Low Strings (sq LP)','Chord Pad (25% LP)']
+};
+const DR={
+ auth:['Tabor & tambourine','Naker pair (tuned)','Frame drum','Timpani & Cymbal'],
+ chip:['NES kit (triangle + hat)','Square kit (snare)','Tuned toms (arcade)','Orchestral Timpani']
+};
+const PR={
+ follow:{n:'Follow Rhythm (normal)'},
+ occasional:{n:'Occasional (phrase boundaries)'},
+ sparse:{n:'Sparse (beat 1 only)'},
+ off:{n:'None (silent)'}
+};
+const PHR={
+ lively:{n:'Lively (as-is)'},
+ flowing:{n:'Flowing (merge <2, grace)'},
+ sustained:{n:'Sustained (≥3, legato + breath)'}
+};
+const OPT={fm:FM,rh:RH,hm:HM,ml:ML,phr:PHR,pr:PR};
+const ROWS=[['fm','Form'],['rh','Rhythm'],['hm','Harmony'],['ml','Melody'],['ld','Lead voice'],['phr','Phrasing'],['pl','Pluck voice'],['dn','Drone / Pad'],['dr','Percussion'],['pr','Perc. rhythm'],['seed','Variation']];
+let S={mode:'auth',fm:'ballad16',rh:'saltarello',hm:'two',ml:'ballad',ld:0,phr:'lively',pl:0,dn:0,dr:0,pr:'follow',seed:7,vmode:'stable',dfollow:true,h3rds:false,bpm:104,rev:35,orn:.3,L:{drone:1,lead:1,pluck:1,drums:1,counter:0},LV:{drone:100,lead:100,pluck:100,drums:100,counter:80},lock:{}};
+let ac,comp,an,master,bus,dryBus,wet,nb,W,ev=new Map(),barMeta=[],totalBars=16,step=0,nt=0,tm=null,playing=false,dr=null,snap={},lastPass=-1;
+let diag={clips:0,spikes:0,late:0,peak:0,raf:null};
+const KS={};
+
+const rngf=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const eighth=()=>60/S.bpm/(RH[S.rh].div||(RH[S.rh].bar==6?3:2));
+const rootDegFromSemi=off=>{
+  const sc=curScale(),m=((off%12)+12)%12;
+  let best=0,bd=99;
+  sc.forEach((sv,i)=>{const d=Math.min(Math.abs(sv-m),12-Math.abs(sv-m));if(d<bd){bd=d;best=i;}});
+  return off<0?best-7:best;
+};
+const nearestChordDeg=(g,off)=>{
+  const r=rootDegFromSemi(off);
+  let best=g,bestD=99;
+  for(const oct of [-7,0,7]){
+    for(const iv of [0,2,4]){const c=r+iv+oct,d=Math.abs(g-c);if(d<bestD){bestD=d;best=c;}}
+  }
+  return best;
+};
+
+// Apply Lead Phrasing (lively / flowing / sustained) to a section's lead notes
+const applyPhrasing=(notes)=>{
+  if(S.phr=='lively'||notes.length<2)return notes;
+  const minD=S.phr=='sustained'?3:2;
+  const out=[];
+  let pendingGrace=null;
+  for(let i=0;i<notes.length;i++){
+    const cur={...notes[i]};
+    if(pendingGrace&&!cur.g){cur.g=pendingGrace;pendingGrace=null;}
+    while(cur.d<minD&&i+1<notes.length){
+      const nxt=notes[++i];
+      cur.d+=nxt.d;
+      if(S.phr=='flowing')pendingGrace=nxt.f;
+    }
+    if(S.phr=='sustained')cur.legato=1;
+    out.push(cur);
+  }
+  if(S.phr=='sustained'&&out.length)out[out.length-1].breath=1;
+  return out;
+};
+
+// ---- music: blocks -> events (generalized loop length + per-bar masks + fills + canon)
+const build=(passNum=0)=>{
+  ev=new Map();barMeta=[];
+  const add=(s,o)=>{if(!ev.has(s))ev.set(s,[]);ev.get(s).push(o)};
+  const R=RH[S.rh],M=ML[S.ml],bar=R.bar,ch=HM[S.hm].ch,isDroneOnly=S.hm=='drone';
+  const effSeed=(S.vmode=='evolving'&&!S.lock.seed)?S.seed+(passNum%4):S.seed;
+  const rnd=rngf(effSeed);
+  let secs=FM[S.fm].secs.map(x=>({...x}));
+  if(S.vmode=='evolving'&&!S.lock.seed&&(passNum%2==1)&&secs.length>=4){
+    secs.forEach(s=>{if(s.kind=='A1')s.kind='A2';else if(s.kind=='A2')s.kind='A1';});
+  }
+  totalBars=secs.reduce((a,s)=>a+s.bars,0);
+
+  const pickCells=nb=>{
+    const out=[];let prev=-1;
+    for(let i=0;i<nb;i++){
+      let idx=Math.floor(rnd()*R.cells.length);
+      if(idx===prev)idx=(idx+1)%R.cells.length;
+      prev=idx;out.push(R.cells[idx]);
+    }
+    return out;
+  };
+
+  let bi=0;
+  secs.forEach(sec=>{
+    const cells=pickCells(sec.bars);
+    const halfB=Math.floor(M.B.length/2),halfA=Math.floor(M.A.length/2);
+    const baseContour=(sec.kind=='C'?[...M.B.slice(halfB),...M.A.slice(0,halfA)]:sec.kind=='B'?M.B:M.A).slice();
+    const shift=sec.shift||0,rot=sec.rot||0;
+    if(sec.kind=='A1')baseContour[baseContour.length-1]=baseContour[baseContour.length-1]!=null?baseContour[baseContour.length-1]+(rnd()<.5?1:-1):2;
+    if(sec.kind=='A2'){for(let i=4;i<8;i++)if(baseContour[i]!=null)baseContour[i]+=1;}
+
+    const introStyle=sec.id=='Intro'?Math.floor(rnd()*3):-1;
+    let j=0;
+    const secLeadNotes=[];
+    for(let b=0;b<sec.bars;b++,bi++){
+      const s0=bi*bar;
+      const off=ch[((bi>>1)+rot)%ch.length];
+      const rDeg=rootDegFromSemi(off);
+      const isLastBarOfSec=(b===sec.bars-1);
+      barMeta[bi]={sec:sec.id,off,L:sec.L};
+
+      // Collect lead notes for this section (phrasing applied after loop)
+      if(sec.kind!=='rest'&&sec.L.lead){
+        let s=s0;
+        const cell=cells[b];
+        const arch=[.85,.98,1.12,.90][b%4];
+        cell.forEach((d,k)=>{
+          let g=baseContour[j++%baseContour.length];
+          if(g===null){s+=d;return;}
+          g+=shift;
+          if(b===0&&k===0)g=nearestChordDeg(g,off);
+          if(sec.bars>=4&&b===1&&k===cell.length-1)g=shift+4;
+          if(isLastBarOfSec&&k===cell.length-1)g=(sec.kind=='B'||sec.kind=='C'?shift+4:0);
+          const f=deg(g);
+          const e={s,k:'m',f,d,gDeg:g,dyn:arch,h3:(b===2||g>=5)?deg(g-2):null};
+          if(d>=2&&rnd()<S.orn)e.g=deg(g+1);
+          secLeadNotes.push(e);
+          if(M.canon&&bi+2<totalBars)add(s+2*bar,{k:'p',f:f*0.5,canon:1});
+          s+=d;
+        });
+        // Woodwind counter-voice: short 2-note answer in bar 2 & 4 gaps
+        if(b%2===1){
+          const cg1=rDeg+4,cg2=rDeg+2;
+          add(s0+Math.floor(bar/2),{k:'c',f:deg(cg1),d:1.5});
+          add(s0+Math.floor(bar/2)+2,{k:'c',f:deg(cg2),d:2});
+        }
+      }else if(introStyle===1&&b%2===1){
+        // Intro style 1: gentle counter-voice call foreshadowing the melody
+        add(s0,{k:'c',f:deg(rDeg+4),d:2});
+        add(s0+2,{k:'c',f:deg(rDeg+2),d:2.5});
+      }
+
+      // Pluck accompaniment (scale-derived third; varied Intros, wind-down Outros, R.arpAll & B arpeggios)
+      if(sec.L.pluck){
+        const rF=deg(rDeg),tF=deg(rDeg+2),fF=deg(rDeg+4),oF=deg(rDeg+7);
+        const doArp=R.arpAll||sec.arp||(introStyle===0)||(introStyle===2&&b>=Math.floor(sec.bars/2))||(sec.id=='Outro'&&!isLastBarOfSec);
+        if(sec.id=='Outro'&&isLastBarOfSec){
+          // Final bar of Outro settles on a single tonic root
+          add(s0,{k:'p',f:deg(0),chord:[deg(0),deg(2),deg(4)]});
+        }else if(R.arpAll){
+          const pat=bar==6?[rF,tF,fF,oF,fF,tF]:[rF,fF,tF,fF,oF,fF,tF,fF];
+          for(let k=0;k<bar;k++)add(s0+k,{k:'p',f:pat[k],chord:[rF,tF,fF]});
+        }else if(doArp){
+          const arpNotes=[rF,tF,fF,oF];
+          for(let k=0;k<bar;k+=2)add(s0+k,{k:'p',f:arpNotes[(k>>1)%4],chord:[rF,tF,fF]});
+        }else if(isDroneOnly){
+          add(s0,{k:'p',f:deg(0),chord:[deg(0),deg(2),deg(4)]});
+        }else{
+          add(s0,{k:'p',f:rF,chord:[rF,tF,fF]});
+          add(s0+bar/2,{k:'p',f:fF,chord:[rF,tF,fF]});
+        }
+        // Muted Gittern (Authentic index 2): extra rhythmic chop on tek positions
+        if(S.mode=='auth'&&S.pl==2){
+          R.tek.forEach(x=>add(s0+x,{k:'p',f:rF,chop:1}));
+        }
+      }
+
+      // Drums: controlled by S.pr (follow / occasional / sparse / off)
+      if(sec.L.drums&&S.pr!='off'){
+        const hVel=base=>base*(0.85+rnd()*0.30);
+        const hDt=()=>(rnd()*2-1)*0.010;
+        const mode=(S.pr=='follow'&&R.arpAll)?'occasional':S.pr;
+        if(mode=='occasional'){
+          // Boundary-only soft percussion: gentle thump on section start, soft shimmer on section end
+          if(b===0)add(s0,{k:'k',v:hVel(.65),dt:hDt(),off});
+          if(isLastBarOfSec)add(s0+bar-1,{k:'t',v:hVel(.55),dt:hDt(),off});
+        }else if(mode=='sparse'){
+          // Beat 1 only, soft
+          add(s0,{k:'k',v:hVel(.75),dt:hDt(),off});
+        }else{
+          const used=new Set([...R.kick,...R.tek]);
+          R.kick.forEach(x=>add(s0+x,{k:'k',v:hVel(x===0?1.15:.78),dt:hDt(),off}));
+          R.tek.forEach(x=>add(s0+x,{k:'t',v:hVel(.9),dt:hDt(),off}));
+          // Seeded ghost-note candidates on rest steps (~1 in 4, used by Frame drum)
+          for(let x=0;x<bar;x++){
+            if(!used.has(x)&&rnd()<0.25)add(s0+x,{k:'g',v:hVel(.35),dt:hDt(),off});
+          }
+          if(isLastBarOfSec){
+            add(s0+bar-2,{k:'fill',v:hVel(.95),dt:hDt(),off});
+          }
+        }
+      }
+    }
+
+    // Apply phrasing & bagpipe repeat-pitch grace notes
+    const phrased=applyPhrasing(secLeadNotes);
+    let prevF=null;
+    phrased.forEach(n=>{
+      if(S.mode=='auth'&&S.ld==3&&(prevF===n.f||!n.g))n.g=deg(n.gDeg+1);
+      prevF=n.f;
+      add(n.s,n);
+    });
+  });
+};
+
+// ---- audio
+const env=(g,t,a,pk,d,r)=>{
+  a=Math.min(a,d*.45);r=Math.min(r,d*.45);
+  g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(pk,t+a);
+  g.gain.setValueAtTime(pk,t+Math.max(a,d-r));g.gain.exponentialRampToValueAtTime(1e-4,t+d+.02);
+};
+const go=(o,t,d)=>{o.start(t);o.stop(t+d+.08)};
+const lv=k=>((S.LV&&S.LV[k]!=null)?S.LV[k]:100)/100;
+const panTo=(node,p,dest)=>{
+  if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=p;node.connect(pn);pn.connect(dest);}
+  else node.connect(dest);
+};
+const lead=(f,t,d,eighths=1,dyn=1)=>{
+  const g=ac.createGain(),vl=lv('lead')*dyn;
+  if(S.mode=='auth'){
+    if(S.ld==2){
+      const l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=1800;
+      [f,f*1.005].forEach(fr=>{const o=ac.createOscillator();o.setPeriodicWave(W[3]);o.frequency.value=fr;o.connect(l);go(o,t,d)});
+      env(g,t,.03,.055*vl,d,.04);l.connect(g);
+    }else if(S.ld==3){
+      // Bagpipe chanter: constant level, 3ms anti-click ramp, legato
+      const o=ac.createOscillator(),p=ac.createBiquadFilter(),l=ac.createBiquadFilter();
+      o.type='sawtooth';o.frequency.value=f;
+      p.type='peaking';p.frequency.value=1350;p.Q.value=2.2;p.gain.value=6;
+      l.type='lowpass';l.frequency.value=2100;
+      const leg=d*1.06;
+      g.gain.setValueAtTime(1e-4,t);
+      g.gain.linearRampToValueAtTime(.048*vl,t+.003);
+      g.gain.setValueAtTime(.048*vl,t+Math.max(.02,leg-.015));
+      g.gain.exponentialRampToValueAtTime(1e-4,t+leg+.01);
+      o.connect(p);p.connect(l);l.connect(g);go(o,t,leg);
+    }else if(S.ld==4){
+      // Wooden Recorder (soft flute): sine + gentle triangle, smooth attack, delayed vibrato
+      const o1=ac.createOscillator(),o2=ac.createOscillator(),g2=ac.createGain(),l=ac.createBiquadFilter(),lf=ac.createOscillator(),lg=ac.createGain();
+      o1.type='sine';o1.frequency.value=f*2;o2.type='triangle';o2.frequency.value=f*2;g2.gain.value=.22;
+      l.type='lowpass';l.frequency.value=2600;
+      lf.frequency.value=4.8;lg.gain.setValueAtTime(0,t);lg.gain.setValueAtTime(0,t+Math.min(.2,d*.4));lg.gain.linearRampToValueAtTime(f*.006,t+Math.min(.45,d*.85));
+      lf.connect(lg);lg.connect(o1.frequency);lg.connect(o2.frequency);
+      o1.connect(l);o2.connect(g2);g2.connect(l);l.connect(g);
+      env(g,t,.06,.09*vl,d,.06);go(lf,t,d);go(o1,t,d);go(o2,t,d);
+    }else if(S.ld==5){
+      // Warm French Horn: mellow low-passed brass with slow 90ms attack
+      const o=ac.createOscillator(),l=ac.createBiquadFilter();
+      o.type='sawtooth';o.frequency.value=f;
+      l.type='lowpass';l.frequency.setValueAtTime(420,t);l.frequency.linearRampToValueAtTime(920,t+Math.min(.14,d*.5));l.Q.value=1.2;
+      env(g,t,.09,.085*vl,d,.08);o.connect(l);l.connect(g);go(o,t,d);
+    }else if(S.ld==6){
+      // Cello / Bassoon (low): an octave lower, warm woody formant
+      const o=ac.createOscillator(),p=ac.createBiquadFilter(),l=ac.createBiquadFilter(),lf=ac.createOscillator(),lg=ac.createGain();
+      o.type='sawtooth';o.frequency.value=f*.5;
+      p.type='peaking';p.frequency.value=620;p.Q.value=2.4;p.gain.value=7;
+      l.type='lowpass';l.frequency.value=1350;
+      lf.frequency.value=5;lg.gain.setValueAtTime(0,t);lg.gain.setValueAtTime(0,t+Math.min(.2,d*.4));lg.gain.linearRampToValueAtTime(f*.003,t+Math.min(.45,d*.85));
+      lf.connect(lg);lg.connect(o.frequency);
+      env(g,t,.07,.095*vl,d,.07);o.connect(p);p.connect(l);l.connect(g);go(lf,t,d);go(o,t,d);
+    }else if(S.ld==7){
+      // Solo Expressive Violin: pitch scoop into long notes, bow swell, rich vibrato
+      const o=ac.createOscillator(),p=ac.createBiquadFilter(),l=ac.createBiquadFilter(),lf=ac.createOscillator(),lg=ac.createGain();
+      o.type='sawtooth';
+      if(d>=.28){o.frequency.setValueAtTime(f*.985,t);o.frequency.exponentialRampToValueAtTime(f,t+.065);}
+      else o.frequency.value=f;
+      p.type='peaking';p.frequency.value=2200;p.Q.value=2;p.gain.value=5;
+      l.type='lowpass';l.frequency.setValueAtTime(1600,t);l.frequency.linearRampToValueAtTime(2800*dyn,t+Math.min(.18,d*.6));
+      lf.frequency.value=5.6;lg.gain.setValueAtTime(0,t);lg.gain.setValueAtTime(0,t+Math.min(.18,d*.35));lg.gain.linearRampToValueAtTime(f*.009,t+Math.min(.42,d*.85));
+      lf.connect(lg);lg.connect(o.frequency);
+      env(g,t,.08,.075*vl,d,.08);o.connect(p);p.connect(l);l.connect(g);go(lf,t,d);go(o,t,d);
+    }else if(S.ld==8){
+      // Horn Chorale (2-voice regal brass section: melody + lower fifth/fourth)
+      const l=ac.createBiquadFilter();l.type='lowpass';l.Q.value=1.3;
+      l.frequency.setValueAtTime(380,t);l.frequency.linearRampToValueAtTime(1150*dyn,t+Math.min(.15,d*.5));
+      [f,f*0.74915].forEach(fr=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=fr;o.connect(l);go(o,t,d)});
+      env(g,t,.085,.06*vl,d,.08);l.connect(g);
+    }else{
+      // Flute-like / Shawm / Rebec: slow 60ms attack + delayed vibrato fading in after 200ms
+      const o=ac.createOscillator(),p=ac.createBiquadFilter(),l=ac.createBiquadFilter(),lf=ac.createOscillator(),lg=ac.createGain();
+      o.type='sawtooth';o.frequency.value=f;
+      p.type='peaking';p.frequency.value=1500;p.Q.value=3;p.gain.value=9;
+      l.type='lowpass';l.frequency.value=S.ld?2200:3400;
+      lf.frequency.value=S.ld?5.5:5;
+      lg.gain.setValueAtTime(0,t);
+      lg.gain.setValueAtTime(0,t+Math.min(.2,d*.4));
+      lg.gain.linearRampToValueAtTime(f*(S.ld?.008:.004),t+Math.min(.45,d*.85));
+      lf.connect(lg);lg.connect(o.frequency);
+      env(g,t,.06,.07*vl,d,.05);
+      o.connect(p);p.connect(l);l.connect(g);go(lf,t,d);go(o,t,d);
+    }
+  }else{
+    if(S.ld==3){
+      const o1=ac.createOscillator(),o2=ac.createOscillator(),g1=ac.createGain(),g2=ac.createGain();
+      o1.setPeriodicWave(W[2]);o2.setPeriodicWave(W[1]);
+      o1.frequency.value=f;o2.frequency.value=f;
+      g1.gain.setValueAtTime(.06*vl,t);g1.gain.linearRampToValueAtTime(1e-4,t+d);
+      g2.gain.setValueAtTime(1e-4,t);g2.gain.linearRampToValueAtTime(.06*vl,t+d);
+      o1.connect(g1);o2.connect(g2);g1.connect(g);g2.connect(g);
+      env(g,t,.004,1,d,.03);go(o1,t,d);go(o2,t,d);
+    }else if(S.ld==4){
+      const o=ac.createOscillator();o.type='triangle';o.frequency.value=f*2;
+      env(g,t,.02,.09*vl,d,.04);o.connect(g);go(o,t,d);
+    }else if(S.ld==5){
+      const o=ac.createOscillator(),l=ac.createBiquadFilter();
+      o.setPeriodicWave(W[0]);o.frequency.value=f;l.type='lowpass';l.frequency.value=1000;
+      env(g,t,.04,.08*vl,d,.05);o.connect(l);l.connect(g);go(o,t,d);
+    }else if(S.ld==6){
+      const o=ac.createOscillator(),l=ac.createBiquadFilter();
+      o.setPeriodicWave(W[1]);o.frequency.value=f*.5;l.type='lowpass';l.frequency.value=1100;
+      env(g,t,.02,.08*vl,d,.04);o.connect(l);l.connect(g);go(o,t,d);
+    }else if(S.ld==7){
+      const o=ac.createOscillator(),lf=ac.createOscillator(),lg=ac.createGain();
+      o.setPeriodicWave(W[0]);o.frequency.value=f;lf.frequency.value=5.5;lg.gain.value=f*.008;
+      lf.connect(lg);lg.connect(o.frequency);env(g,t,.02,.065*vl,d,.04);o.connect(g);go(lf,t,d);go(o,t,d);
+    }else if(S.ld==8){
+      [f,f*0.74915].forEach(fr=>{const o=ac.createOscillator();o.setPeriodicWave(W[0]);o.frequency.value=fr;o.connect(g);go(o,t,d)});
+      env(g,t,.02,.045*vl,d,.04);
+    }else{
+      const o=ac.createOscillator();
+      o.setPeriodicWave(W[S.ld]);
+      if(S.ld==2&&eighths>=3){
+        const ratios=[1,Math.pow(2,4/12),Math.pow(2,7/12)];
+        for(let k=0;k*0.06<d;k++)o.frequency.setValueAtTime(f*ratios[k%3],t+k*0.06);
+      }else o.frequency.value=f;
+      env(g,t,.004,.06*vl,d,.03);o.connect(g);go(o,t,d);
+    }
+  }
+  panTo(g,.12,bus);
+};
+const counter=(f,t,d)=>{
+  const g=ac.createGain(),vc=lv('counter');
+  if(S.mode=='auth'){
+    // Woodwind counter-voice (Clarinet/Oboe): warm hollow reed panned right
+    const o=ac.createOscillator(),l=ac.createBiquadFilter();
+    o.type='triangle';o.frequency.value=f;
+    l.type='lowpass';l.frequency.value=1650;
+    env(g,t,.045,.075*vc,d,.06);o.connect(l);l.connect(g);go(o,t,d);
+  }else{
+    const o=ac.createOscillator();o.setPeriodicWave(W[0]);o.frequency.value=f;
+    env(g,t,.01,.045*vc,d,.03);o.connect(g);go(o,t,d);
+  }
+  panTo(g,.32,bus);
+};
+const ks=(f,damp=.997,dur=1.3,bright=.5)=>{
+  const k=`${Math.round(f)}_${damp}_${dur}_${bright}`;if(KS[k])return KS[k];
+  const sr=ac.sampleRate,L=sr*dur|0,b=ac.createBuffer(1,L,sr),x=b.getChannelData(0),N=Math.max(2,Math.round(sr/f));
+  let pv=0;for(let i=0;i<N;i++){pv=pv*(1-bright)+(Math.random()*2-1)*bright;x[i]=pv*1.6}
+  for(let i=N;i<L;i++)x[i]=.5*(x[i-N]+(i>N?x[i-N-1]:x[i-N]))*damp;
+  return KS[k]=b;
+};
+const pluck=(f,t,e={})=>{
+  const g=ac.createGain(),vp=lv('pluck');
+  const strumT=t+(e.strum&&S.mode=='auth'&&S.pl==1?0.025:0);
+  if(S.mode=='auth'){
+    if(S.pl==0){
+      // Lute (D3): down an octave so it stays below lead
+      const s=ac.createBufferSource();s.buffer=ks(f*0.5,.997,1.3,.5);g.gain.value=.48*vp;s.connect(g);s.start(t);
+    }else if(S.pl==1){
+      // Harp / Psaltery (D5): bright soft excitation, 2s ring, dual strings ±3 cents, strummed
+      [0.9983,1.0017].forEach(det=>{
+        const s=ac.createBufferSource();s.buffer=ks(f*2*det,.9992,2.0,.75);s.connect(g);s.start(strumT);
+      });
+      g.gain.value=.24*vp;
+    }else if(S.pl==2){
+      // Muted Gittern (D3): short 0.3s dry palm-muted pluck
+      const s=ac.createBufferSource();s.buffer=ks(f*0.5,.972,0.32,.35);g.gain.value=(e.chop?.32:.48)*vp;s.connect(g);s.start(t);
+    }else if(S.pl==3){
+      // Dulcimer (D4 + D5): bright hammered string + octave double at low vol
+      const s1=ac.createBufferSource(),s2=ac.createBufferSource(),g2=ac.createGain();
+      s1.buffer=ks(f,.996,0.95,.9);s2.buffer=ks(f*2,.995,0.85,.9);
+      g2.gain.value=.32;s1.connect(g);s2.connect(g2);g2.connect(g);
+      g.gain.value=.38*vp;s1.start(t);s2.start(t);
+    }else if(S.pl==4){
+      // Harpsichord (D4): crisp bright plucked string + quill click
+      const s=ac.createBufferSource();s.buffer=ks(f,.992,0.65,.98);g.gain.value=.38*vp;s.connect(g);s.start(t);
+      nClick(t,3600,1.5,.045*vp,.012,'highpass');
+    }else{
+      // Celeste / Bell (D5): crystalline additive bell partials
+      [[2,1,.85],[4,.35,.45],[6.02,.15,.22]].forEach(([m,amp,dec])=>{
+        const o=ac.createOscillator(),og=ac.createGain();
+        o.type='sine';o.frequency.value=f*m;
+        og.gain.setValueAtTime(1e-4,t);og.gain.linearRampToValueAtTime(.075*amp*vp,t+.004);
+        og.gain.exponentialRampToValueAtTime(1e-4,t+dec);
+        o.connect(og);og.connect(g);go(o,t,dec+.02);
+      });
+    }
+  }else{
+    if(S.pl==1){
+      // Chiptune Chord Arpeggio (NES): 50% pulse playing root, 3rd, 5th 35ms apart
+      const ch=(e.chord||[f,f*1.2,f*1.5]).map(x=>x*0.5);
+      ch.forEach((cf,i)=>{
+        const o=ac.createOscillator(),cg=ac.createGain();
+        o.setPeriodicWave(W[1]);o.frequency.value=cf;
+        env(cg,t+i*.035,.003,.055*vp,.12,.04);o.connect(cg);panTo(cg,-.28,dryBus);go(o,t+i*.035,.12);
+      });
+      return;
+    }else if(S.pl==2){
+      // Chiptune Triangle Bass (D2): clean low pulse an octave down
+      const o=ac.createOscillator();o.type='triangle';o.frequency.value=f*0.25;
+      env(g,t,.004,.14*vp,.18,.08);o.connect(g);go(o,t,.18);
+    }else if(S.pl==3){
+      // Chiptune Octave Chime (D5)
+      const o=ac.createOscillator();o.setPeriodicWave(W[0]);o.frequency.value=f*2;
+      env(g,t,.003,.045*vp,.18,.08);o.connect(g);go(o,t,.18);
+    }else if(S.pl==4){
+      // Chiptune Harpsichord (12.5% D4 crisp)
+      const o=ac.createOscillator();o.setPeriodicWave(W[2]);o.frequency.value=f;
+      env(g,t,.002,.065*vp,.15,.06);o.connect(g);go(o,t,.15);
+    }else if(S.pl==5){
+      // Chiptune Crystal Bell
+      [[2,1,.35],[4,.4,.18]].forEach(([m,amp,dec])=>{
+        const o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.value=f*m;
+        og.gain.setValueAtTime(1e-4,t);og.gain.linearRampToValueAtTime(.07*amp*vp,t+.003);
+        og.gain.exponentialRampToValueAtTime(1e-4,t+dec);o.connect(og);og.connect(g);go(o,t,dec+.02);
+      });
+    }else{
+      // Pulse 12.5% (D3)
+      const o=ac.createOscillator();o.setPeriodicWave(W[2]);o.frequency.value=f*0.5;
+      env(g,t,.003,.07*vp,.22,.1);o.connect(g);go(o,t,.22);
+    }
+  }
+  panTo(g,-.28,dryBus);
+};
+const nClick=(t,freq,q,gain,dur,type='bandpass')=>{
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=nb;f.type=type;f.frequency.value=freq;f.Q.value=q;
+  g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(gain,t+.003);g.gain.exponentialRampToValueAtTime(1e-4,t+dur);
+  s.connect(f);f.connect(g);g.connect(dryBus);s.start(t);
+};
+const kick=(t,v=1,off=0)=>{
+  const vd=lv('drums')*v*2.2;
+  if(S.mode=='auth'){
+    if(S.dr==0){
+      // Tabor: dry mid-pitched drum 180->130 Hz, 0.12s decay + faint stick click
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(130,t+.08);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.24*vd,t+.004);g.gain.exponentialRampToValueAtTime(1e-4,t+.12);
+      o.connect(g);g.connect(dryBus);go(o,t,.13);
+      nClick(t,2400,2,.06*vd,.012);
+    }else if(S.dr==1){
+      // Naker low: tuned to chord root, 0.2s decay + attack click
+      const fr=semi(off,-12),o=ac.createOscillator(),g=ac.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(fr*1.08,t);o.frequency.exponentialRampToValueAtTime(fr,t+.04);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.25*vd,t+.004);g.gain.exponentialRampToValueAtTime(1e-4,t+.2);
+      o.connect(g);g.connect(dryBus);go(o,t,.22);
+      nClick(t,2600,1.8,.07*vd,.014);
+    }else if(S.dr==2){
+      // Frame drum: deep soft thump ~90 Hz with longer decay
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine';o.frequency.setValueAtTime(98,t);o.frequency.exponentialRampToValueAtTime(82,t+.18);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.28*vd,t+.008);g.gain.exponentialRampToValueAtTime(1e-4,t+.32);
+      o.connect(g);g.connect(dryBus);go(o,t,.34);
+    }else{
+      // Timpani: deep resonant kettledrum on chord root, 0.65s decay
+      const fr=semi(off,-24),o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine';o.frequency.setValueAtTime(fr*1.12,t);o.frequency.exponentialRampToValueAtTime(fr,t+.1);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.32*vd,t+.008);g.gain.exponentialRampToValueAtTime(1e-4,t+.65);
+      o.connect(g);g.connect(dryBus);go(o,t,.68);
+      nClick(t,900,1.5,.07*vd,.025);
+    }
+  }else{
+    if(S.dr==0){
+      // NES kit: triangle kick
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(45,t+.09);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.24*vd,t+.004);g.gain.exponentialRampToValueAtTime(1e-4,t+.12);
+      o.connect(g);g.connect(dryBus);go(o,t,.14);
+    }else if(S.dr==1){
+      // Square kit: square 150->50 Hz in 80ms
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='square';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(50,t+.08);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.14*vd,t+.003);g.gain.exponentialRampToValueAtTime(1e-4,t+.09);
+      o.connect(g);g.connect(dryBus);go(o,t,.1);
+    }else if(S.dr==2){
+      // Tuned toms low: arcade war-drum on chord root
+      const fr=semi(off,-12),o=ac.createOscillator(),g=ac.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(fr*1.18,t);o.frequency.exponentialRampToValueAtTime(fr,t+.06);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.22*vd,t+.003);g.gain.exponentialRampToValueAtTime(1e-4,t+.16);
+      o.connect(g);g.connect(dryBus);go(o,t,.18);
+    }else{
+      // Orchestral Timpani (chip): deep resonant low triangle
+      const fr=semi(off,-24),o=ac.createOscillator(),g=ac.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(fr*1.12,t);o.frequency.exponentialRampToValueAtTime(fr,t+.12);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.28*vd,t+.008);g.gain.exponentialRampToValueAtTime(1e-4,t+.45);
+      o.connect(g);g.connect(dryBus);go(o,t,.48);
+    }
+  }
+};
+const tek=(t,v=1,off=0)=>{
+  const vd=lv('drums')*v*2.2;
+  if(S.mode=='auth'){
+    if(S.dr==0){
+      // Tambourine: high-passed noise at 4kHz + 3 metallic pings at 6-9kHz, 150ms decay
+      nClick(t,4000,1,.14*vd,.15,'highpass');
+      [6200,7450,8800].forEach((fr,i)=>{
+        const o=ac.createOscillator(),g=ac.createGain();
+        o.type='sine';o.frequency.value=fr;
+        g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.026*vd,t+.003);g.gain.exponentialRampToValueAtTime(1e-4,t+.13+i*.01);
+        o.connect(g);g.connect(dryBus);go(o,t,.16);
+      });
+    }else if(S.dr==1){
+      // Naker high: fifth above chord root, 0.2s decay + attack click
+      const fr=semi(off+7,-12),o=ac.createOscillator(),g=ac.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(fr*1.08,t);o.frequency.exponentialRampToValueAtTime(fr,t+.04);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.22*vd,t+.004);g.gain.exponentialRampToValueAtTime(1e-4,t+.2);
+      o.connect(g);g.connect(dryBus);go(o,t,.22);
+      nClick(t,3000,1.8,.065*vd,.014);
+    }else if(S.dr==2){
+      // Frame drum tek: bright slap, band-passed noise at 1.8 kHz
+      nClick(t,1800,2.2,.20*vd,.065);
+    }else{
+      // Timpani & Cymbal tek: suspended cymbal shimmer
+      nClick(t,3800,1,.08*vd,.20,'highpass');
+      nClick(t,7200,2,.06*vd,.18,'bandpass');
+    }
+  }else{
+    if(S.dr==0){
+      // NES kit: noise hat
+      nClick(t,7000,2,.12*vd,.03,'highpass');
+    }else if(S.dr==1){
+      // Square kit: short noise snare at 1.8 kHz for 50ms
+      nClick(t,1800,1.8,.18*vd,.05);
+    }else if(S.dr==2){
+      // Tuned toms high: fifth above chord root
+      const fr=semi(off+7,-12),o=ac.createOscillator(),g=ac.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(fr*1.18,t);o.frequency.exponentialRampToValueAtTime(fr,t+.06);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.20*vd,t+.003);g.gain.exponentialRampToValueAtTime(1e-4,t+.15);
+      o.connect(g);g.connect(dryBus);go(o,t,.17);
+    }else{
+      // Orchestral Timpani high (chip)
+      const fr=semi(off+7,-24),o=ac.createOscillator(),g=ac.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(fr*1.12,t);o.frequency.exponentialRampToValueAtTime(fr,t+.12);
+      g.gain.setValueAtTime(1e-4,t);g.gain.linearRampToValueAtTime(.24*vd,t+.008);g.gain.exponentialRampToValueAtTime(1e-4,t+.4);
+      o.connect(g);g.connect(dryBus);go(o,t,.42);
+    }
+  }
+};
+const ghost=(t,v=1)=>{
+  if(S.mode=='auth'&&S.dr==2)nClick(t,1400,2.5,.18*lv('drums')*v,.035);
+};
+const drumFill=(t,v=1,off=0)=>{
+  const e=eighth();
+  if(S.mode=='auth'){
+    if(S.dr==0){
+      // Tabor roll into tambourine accent
+      [0,.5,1,1.5].forEach((m,i)=>kick(t+m*e,v*(.45+i*.15),off));
+      tek(t+1.5*e,v*.9,off);
+    }else if(S.dr==1){
+      // Alternating high/low naker pitches
+      tek(t,v*.8,off);kick(t+.5*e,v*.75,off);tek(t+e,v*.9,off);kick(t+1.5*e,v*.85,off);
+    }else if(S.dr==2){
+      // Frame drum rolling finger taps + slap
+      [0,.5,1].forEach((m,i)=>ghost(t+m*e,v*(.8+i*.3)));
+      tek(t+1.5*e,v*.95,off);
+    }else{
+      // Timpani roll + suspended cymbal swell
+      [0,.4,.8,1.2,1.6].forEach((m,i)=>kick(t+m*e,v*(.35+i*.16),off));
+      tek(t+1.5*e,v*1.1,off);
+    }
+  }else{
+    if(S.dr==0){
+      tek(t,v*.8,off);kick(t+e,v*.7,off);tek(t+1.5*e,v*.9,off);
+    }else if(S.dr==1){
+      // Snare roll + kick
+      [0,.5,1].forEach((m,i)=>tek(t+m*e,v*(.6+i*.15),off));
+      kick(t+1.5*e,v*.9,off);
+    }else{
+      // Alternating arcade tom / timpani roll
+      tek(t,v*.85,off);kick(t+.5*e,v*.8,off);tek(t+e,v*.9,off);kick(t+1.5*e,v*.95,off);
+    }
+  }
+};
+const droneStop=()=>{if(dr){dr.os.forEach(x=>{try{x.o.stop()}catch(e){}});(dr.lfos||[]).forEach(l=>{try{l.stop()}catch(e){}});dr=null}};
+const droneStart=()=>{
+  droneStop();
+  const A=S.mode=='auth',g=ac.createGain(),os=[],lfos=[];
+  const addOsc=(iv,oct,ty,det,dest,isThird=0,vibHz=0,vibCents=0)=>{
+    const o=ac.createOscillator();
+    if(typeof ty=='number')o.setPeriodicWave(W[ty]);else o.type=ty;
+    o.frequency.value=semi(iv,oct)*det;
+    if(vibHz){
+      const l=ac.createOscillator(),lg=ac.createGain();
+      l.frequency.value=vibHz;lg.gain.value=vibCents;
+      l.connect(lg);lg.connect(o.detune);l.start();lfos.push(l);
+    }
+    o.connect(dest);o.start();
+    os.push({o,iv,oct,det,isThird});
+  };
+  if(A){
+    if(S.dn==1){
+      // Soft Choir ("Ooh" hum): pure sine + soft triangle with independent vocal vibrato (no buzzy sawtooth)
+      const f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),lp=ac.createBiquadFilter();
+      f1.type='peaking';f1.frequency.value=340;f1.Q.value=2.0;f1.gain.value=6;
+      f2.type='peaking';f2.frequency.value=740;f2.Q.value=2.2;f2.gain.value=4;
+      lp.type='lowpass';lp.frequency.value=1050;
+      addOsc(0,-12,'sine',1,f1,0,4.6,9);addOsc(0,-12,'triangle',1.002,f1,0,5.2,8);
+      addOsc(7,-12,'sine',1,f1,0,5.0,9);addOsc(0,0,'sine',.999,f1,0,4.8,10);
+      f1.connect(f2);f2.connect(lp);lp.connect(g);
+    }else if(S.dn==2){
+      // Low Cello / Strings: warm detuned sawtooth + triangle fifths
+      const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=720;
+      [0,7].forEach(iv=>{addOsc(iv,-12,'sawtooth',.997,f);addOsc(iv,-12,'triangle',1.003,f)});
+      f.connect(g);
+    }else if(S.dn==3){
+      // Acoustic String Ensemble (chords): wooden body resonance + independent per-player vibrato (no synth filter sweep)
+      const body=ac.createBiquadFilter(),lp=ac.createBiquadFilter();
+      body.type='peaking';body.frequency.value=280;body.Q.value=1.4;body.gain.value=4;
+      lp.type='lowpass';lp.frequency.value=1350;lp.Q.value=.7;
+      addOsc(0,-12,'triangle',.998,body,0,4.7,7);addOsc(0,-12,'sawtooth',1.002,body,0,5.3,6);
+      addOsc(3,-12,'triangle',.998,body,1,5.1,7);addOsc(3,-12,'sawtooth',1.002,body,1,4.9,6);
+      addOsc(7,-12,'triangle',.999,body,0,5.5,7);addOsc(7,-12,'sawtooth',1.001,body,0,4.6,6);
+      body.connect(lp);lp.connect(g);
+    }else{
+      // Fifth Drone (hurdy-gurdy)
+      const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=520;
+      [0,7].forEach(iv=>addOsc(iv,-12,'sawtooth',1,f));
+      f.connect(g);
+    }
+  }else{
+    const f=ac.createBiquadFilter();f.type='lowpass';
+    f.frequency.value=S.dn==0?2000:S.dn==1?900:S.dn==2?750:1100;
+    const ty=S.dn==0?'triangle':S.dn==1||S.dn==3?0:1;
+    addOsc(0,-24,ty,1,f,0);
+    if(S.dn==3)addOsc(3,-12,ty,1,f,1);
+    addOsc(7,-24,ty,1,f,0);
+    f.connect(g);
+  }
+  const baseG=A?(S.dn==1?.055:S.dn==2?.038:S.dn==3?.032:.045):.06;
+  g.gain.value=S.L.drone?baseG*lv('drone'):0;
+  g.connect(bus);dr={g,os,baseG,lfos,lastOff:null};
+};
+const applyMode=()=>{if(!ac)return;wet.gain.value=S.mode=='auth'?(S.rev/100)*.95:0;if(playing)droneStart()};
+const init=()=>{
+  if(ac)return;
+  ac=new(window.AudioContext||window.webkitAudioContext)();
+  comp=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=$('vol').value/100;
+  an=ac.createAnalyser();an.fftSize=2048;
+  comp.connect(master);master.connect(an);an.connect(ac.destination);
+  bus=ac.createGain();bus.connect(comp);
+  dryBus=ac.createGain();dryBus.connect(comp);
+  // Procedural stone-hall room reverb (1.4s, no slapback echo)
+  const conv=ac.createConvolver(),sr=ac.sampleRate,irLen=sr*1.4|0,ir=ac.createBuffer(2,irLen,sr);
+  for(let ch=0;ch<2;ch++){
+    const d=ir.getChannelData(ch);let lp=0;
+    for(let i=0;i<irLen;i++){
+      const env=Math.pow(1-i/irLen,2.2);
+      lp=lp*.55+(Math.random()*2-1)*.45;
+      d[i]=lp*env;
+    }
+  }
+  conv.buffer=ir;
+  const revIn=ac.createGain(),drySend=ac.createGain();
+  drySend.gain.value=.55;
+  bus.connect(revIn);dryBus.connect(drySend);drySend.connect(revIn);
+  wet=ac.createGain();
+  revIn.connect(conv);conv.connect(wet);wet.connect(comp);
+  const n=ac.sampleRate*.2|0;nb=ac.createBuffer(1,n,ac.sampleRate);
+  const d=nb.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  W=[.25,.5,.125,.33].map(du=>{
+    const re=new Float32Array(33),im=new Float32Array(33);
+    for(let h=1;h<33;h++){const c=2/(h*Math.PI)*Math.sin(h*Math.PI*du);re[h]=c*Math.cos(h*Math.PI*du);im[h]=c*Math.sin(h*Math.PI*du)}
+    return ac.createPeriodicWave(re,im)});
+  applyMode();
+};
+
+// ---- scheduler
+const voice=(e,t)=>{
+  const L=S.L;
+  if(e.k=='m'&&L.lead){
+    const rawD=e.d*eighth(),dyn=e.dyn||1;
+    const d=e.breath?Math.max(.08,rawD-.08):(e.legato||(S.mode=='auth'&&S.ld==3)?rawD*1.02:rawD*.97);
+    if(e.g){lead(e.g,t,.055,1,dyn*.85);lead(e.f,t+.055,Math.max(.08,d-.055),e.d,dyn)}else lead(e.f,t,d,e.d,dyn);
+    if(S.h3rds&&e.h3)lead(e.h3,t,d,e.d,dyn*.55);
+  }else if(e.k=='c'&&L.counter)counter(e.f,t,e.d*eighth());
+  else if(e.k=='p'&&L.pluck)pluck(e.f,t,e);
+  else if(e.k=='k'&&L.drums)kick(Math.max(ac.currentTime,t+(e.dt||0)),e.v,e.off||0);
+  else if(e.k=='t'&&L.drums)tek(Math.max(ac.currentTime,t+(e.dt||0)),e.v,e.off||0);
+  else if(e.k=='g'&&L.drums)ghost(Math.max(ac.currentTime,t+(e.dt||0)),e.v);
+  else if(e.k=='fill'&&L.drums)drumFill(Math.max(ac.currentTime,t+(e.dt||0)),e.v,e.off||0);
+};
+const retuneDrone=(off,t)=>{
+  if(!dr||!ac)return;
+  const o=S.dfollow?off:0;
+  if(dr.lastOff===o)return;
+  dr.lastOff=o;
+  const rDeg=rootDegFromSemi(o);
+  const tgt=S.L.drone*(dr.baseG||.045)*lv('drone');
+  const dipStart=Math.max(ac.currentTime,t-.025);
+  const sw=Math.max(dipStart+.01,t);
+  const swell=(S.mode=='auth'&&(S.dn==1||S.dn==3))?.09:.045;
+  if(tgt>1e-4){
+    dr.g.gain.cancelScheduledValues(dipStart);
+    dr.g.gain.setValueAtTime(Math.max(1e-4,dr.g.gain.value),dipStart);
+    dr.g.gain.linearRampToValueAtTime(1e-4,sw);
+    dr.g.gain.linearRampToValueAtTime(tgt,sw+swell);
+  }
+  dr.os.forEach(x=>{
+    const fr=x.isThird?deg(rDeg+2)*Math.pow(2,x.oct/12)*x.det:semi(o+x.iv,x.oct)*x.det;
+    x.o.frequency.setValueAtTime(fr,sw);
+  });
+};
+const pieceSec=()=>Math.round(totalBars*RH[S.rh].bar*eighth());
+const sch=(i,t)=>{
+  const bar=RH[S.rh].bar,totalSteps=totalBars*bar,pass=Math.floor(i/totalSteps),fs=i%totalSteps;
+  if(fs==0&&pass!==lastPass){lastPass=pass;build(pass);}
+  if(fs%bar==0){
+    const bi=fs/bar,meta=barMeta[bi]||{sec:'?',off:0};
+    retuneDrone(meta.off,t);
+    setTimeout(()=>{if(playing)$('st').textContent=`Bar ${bi+1}/${totalBars} • ${meta.sec} • ${pieceSec()}s • ${HM[S.hm].sc} • ${S.mode=='auth'?'authentic':'chiptune'}${S.vmode=='evolving'?' (evolving)':''}`},Math.max(0,(t-ac.currentTime)*1000));
+  }
+  (ev.get(fs)||[]).forEach(e=>voice(e,t));
+};
+const drawScope=()=>{
+  if(!playing||!an){diag.raf=null;return;}
+  diag.raf=requestAnimationFrame(drawScope);
+  if($('scopebox').style.display==='none')return;
+  const cv=$('scope'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;
+  const buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  let pk=0,clipped=false,spiked=false;
+  ctx.fillStyle='#0b1120';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#1e293b';ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
+  ctx.beginPath();ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.5;
+  const stepN=buf.length/w;
+  for(let x=0;x<w;x++){
+    const i=x*stepN|0,v=buf[i],av=Math.abs(v);
+    if(av>pk)pk=av;
+    if(av>=.98)clipped=true;
+    if(i>0&&Math.abs(v-buf[i-1])>.32){
+      spiked=true;
+      ctx.fillStyle='rgba(251,146,60,.85)';ctx.fillRect(x,0,2,h);
+    }
+    const y=(.5-v*.45)*h;
+    x?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  }
+  ctx.stroke();
+  if(clipped){diag.clips++;ctx.fillStyle='rgba(239,68,68,.28)';ctx.fillRect(0,0,w,h);}
+  if(spiked)diag.spikes++;
+  diag.peak=Math.max(diag.peak*.96,pk);
+  const db=diag.peak>1e-4?(20*Math.log10(diag.peak)).toFixed(1):'-inf';
+  const gr=comp?comp.reduction.toFixed(1):'0.0';
+  $('diag-peak').textContent=`Peak: ${db} dB`;
+  $('diag-clip').textContent=`Clips: ${diag.clips}`;$('diag-clip').style.color=diag.clips?'#ef4444':'';
+  $('diag-click').textContent=`Spikes: ${diag.spikes}`;$('diag-click').style.color=diag.spikes?'#fb923c':'';
+  $('diag-gr').textContent=`Comp GR: ${gr} dB`;$('diag-gr').style.color=(comp&&comp.reduction<-6)?'#fbbf24':'';
+  $('diag-jit').textContent=`Late: ${diag.late}`;$('diag-jit').style.color=diag.late?'#ef4444':'';
+};
+const resetDiag=()=>{
+  diag.clips=0;diag.spikes=0;diag.late=0;diag.peak=0;
+  $('diag-peak').textContent='Peak: -- dB';
+  $('diag-clip').textContent='Clips: 0';$('diag-clip').style.color='';
+  $('diag-click').textContent='Spikes: 0';$('diag-click').style.color='';
+  $('diag-jit').textContent='Late: 0';$('diag-jit').style.color='';
+};
+const start=()=>{
+  init();ac.resume();playing=true;step=0;lastPass=-1;nt=ac.currentTime+.08;resetDiag();build(0);droneStart();
+  if(!diag.raf)drawScope();
+  tm=setInterval(()=>{
+    if(nt<ac.currentTime)diag.late++;
+    while(nt<ac.currentTime+.15){sch(step,nt);nt+=eighth();step++}
+  },25);
+};
+const stop=()=>{playing=false;clearInterval(tm);if(diag.raf){cancelAnimationFrame(diag.raf);diag.raf=null;}droneStop();$('st').textContent=`Stopped • ${pieceSec()}s (${totalBars} bars)`};
+
+const LCOL={lead:'var(--c-lead)',pluck:'var(--c-pluck)',drone:'var(--c-drone)',drums:'var(--c-drums)',counter:'#38bdf8'};
+const ROW_LAYERS={fm:['lead','pluck','drone','drums'],rh:['drums','lead'],hm:['pluck','drone','lead','drums'],ml:['lead'],ld:['lead'],phr:['lead'],pl:['pluck'],dn:['drone'],dr:['drums'],pr:['drums'],seed:['lead','drums']};
+const dotsHtml=ks=>`<span class="dots">${ks.map(k=>`<i class="dot" style="background:${LCOL[k]}" title="${k}"></i>`).join('')}</span>`;
+// ---- UI
+const render=()=>{
+  $('m-auth').classList.toggle('on',S.mode=='auth');$('m-chip').classList.toggle('on',S.mode=='chip');
+  ['fm','rh','hm','ml','phr','pr'].forEach(k=>$('s-'+k).value=S[k]);
+  $('s-ld').innerHTML=LD[S.mode].map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('s-ld').value=S.ld;
+  $('s-pl').innerHTML=PL[S.mode].map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('s-pl').value=S.pl;
+  $('s-dn').innerHTML=DN[S.mode].map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('s-dn').value=S.dn;
+  $('s-dr').innerHTML=DR[S.mode].map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('s-dr').value=S.dr;
+  $('s-seed').value=S.seed;$('s-vmode').value=S.vmode;
+  ROWS.forEach(([k])=>{
+    const lk=!!S.lock[k];
+    $('l-'+k).textContent=lk?'🔒':'🔓';
+    $('r-'+k).classList.toggle('locked',lk);
+    $('d-'+k).disabled=lk;
+  });
+  $('lay').innerHTML=Object.keys(S.L).map(k=>{
+    const v=S.LV[k]??100,c=LCOL[k];
+    return `<div class="sl" style="width:100%"><button class="${S.L[k]?'on':''}" data-y="${k}" style="width:82px;padding:5px 7px;font-size:12px;border-color:${S.L[k]?c:'var(--bd)'}"><i class="dot" style="background:${c};margin-right:5px"></i>${k}</button><input type="range" data-lv="${k}" min="0" max="200" value="${v}" style="accent-color:${c}"><span id="lv-${k}" style="width:38px;text-align:right;font-size:12px;color:var(--mu)">${v}%</span></div>`;
+  }).join('')+`<button class="${S.dfollow?'on':''}" id="dfollow" style="font-size:12px;padding:5px 9px;border-color:${S.dfollow?'var(--c-drone)':'var(--bd)'}"><i class="dot" style="background:var(--c-drone);margin-right:5px"></i>${S.dfollow?'✓ ':''}Drone follows chord</button><button class="${S.h3rds?'on':''}" id="h3rds" style="font-size:12px;padding:5px 9px;border-color:${S.h3rds?'var(--c-lead)':'var(--bd)'}"><i class="dot" style="background:var(--c-lead);margin-right:5px"></i>${S.h3rds?'✓ ':''}Harmony 3rds</button>`;
+  $('dfollow').onclick=()=>{S.dfollow=!S.dfollow;if(ac)retuneDrone(0,ac.currentTime);render()};
+  $('h3rds').onclick=()=>{S.h3rds=!S.h3rds;render()};
+  $('bpm').value=S.bpm;$('bv').textContent=S.bpm;
+  $('rev').value=S.rev??35;$('rv').textContent=(S.rev??35)+'%';
+  $('play').textContent=playing?'⏹ Stop':'▶ Play';$('play').classList.toggle('go',playing);
+  if(!playing)$('st').textContent=`Stopped • ${pieceSec()}s (${totalBars} bars)`;
+};
+const syncDrone=()=>{if(dr)dr.g.gain.value=S.L.drone*(dr.baseG||.045)*lv('drone')};
+const set=(k,v)=>{S[k]=v;if(k=='rh'){S.bpm=RH[v].bpm;step=0;lastPass=-1}if(k=='fm'){step=0;lastPass=-1}if(k=='dn'&&playing)droneStart();resetDiag();build(0);render()};
+const dice=k=>{
+  if(S.lock[k])return;let v;
+  const VMAP={ld:LD,pl:PL,dn:DN,dr:DR};
+  if(k=='seed')v=1+Math.floor(Math.random()*999);
+  else if(VMAP[k]){const n=VMAP[k][S.mode].length,ks=[...Array(n).keys()].filter(x=>x!=S[k]);v=ks[Math.floor(Math.random()*ks.length)]}
+  else{const ks=Object.keys(OPT[k]).filter(x=>x!=S[k]);v=ks[Math.floor(Math.random()*ks.length)]}
+  set(k,v);
+};
+const ctl={
+  fm:()=>`<select id="s-fm">${Object.entries(FM).map(([v,x])=>`<option value="${v}">${x.n}</option>`).join('')}</select>`,
+  rh:()=>`<select id="s-rh">${Object.entries(RH).map(([v,x])=>`<option value="${v}">${x.n}</option>`).join('')}</select>`,
+  hm:()=>`<select id="s-hm">${Object.entries(HM).map(([v,x])=>`<option value="${v}">${x.n}</option>`).join('')}</select>`,
+  ml:()=>`<select id="s-ml">${Object.entries(ML).map(([v,x])=>`<option value="${v}">${x.n}</option>`).join('')}</select>`,
+  ld:()=>`<select id="s-ld"></select>`,
+  phr:()=>`<select id="s-phr">${Object.entries(PHR).map(([v,x])=>`<option value="${v}">${x.n}</option>`).join('')}</select>`,
+  pl:()=>`<select id="s-pl"></select>`,
+  dn:()=>`<select id="s-dn"></select>`,
+  dr:()=>`<select id="s-dr"></select>`,
+  pr:()=>`<select id="s-pr">${Object.entries(PR).map(([v,x])=>`<option value="${v}">${x.n}</option>`).join('')}</select>`,
+  seed:()=>`<input id="s-seed" type="number" min="1" max="999" style="max-width:76px"><select id="s-vmode" style="flex:1"><option value="stable">Stable</option><option value="evolving">Evolving</option></select>`};
+$('slots').innerHTML=ROWS.map(([k,l])=>`<div class="s" id="r-${k}" style="margin-bottom:5px"><span style="width:94px">${l}${dotsHtml(ROW_LAYERS[k])}</span>${ctl[k]()}<button data-d="${k}" id="d-${k}" aria-label="Roll ${l}">🎲</button><button data-l="${k}" id="l-${k}" aria-label="Lock ${l}">🔓</button></div>`).join('');
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.d)dice(b.dataset.d);
+  else if(b.dataset.l){const k=b.dataset.l;S.lock[k]=!S.lock[k];if(k=='seed'&&S.lock.seed){S.vmode='stable';build(0)}render()}
+  else if(b.dataset.y){S.L[b.dataset.y]=S.L[b.dataset.y]?0:1;syncDrone();resetDiag();render()}
+});
+document.addEventListener('change',e=>{
+  const id=e.target.id||'';if(id.slice(0,2)!='s-')return;
+  const k=id.slice(2);
+  if(k=='vmode'){S.vmode=e.target.value;if(S.vmode=='evolving')S.lock.seed=false;lastPass=-1;resetDiag();build(0);render();return}
+  set(k,k=='seed'?(+e.target.value||1):(k=='ld'||k=='pl'||k=='dn'||k=='dr')?+e.target.value||0:e.target.value);
+});
+$('m-auth').onclick=()=>{S.mode='auth';applyMode();resetDiag();build(0);render()};
+$('m-chip').onclick=()=>{S.mode='chip';applyMode();resetDiag();build(0);render()};
+$('play').onclick=()=>{playing?stop():start();render()};
+$('roll').onclick=()=>ROWS.forEach(([k])=>dice(k));
+const ORD=['drone','pluck','drums'];
+$('plain').onclick=()=>{const k=ORD.find(k=>!S.L[k]);if(k){S.L[k]=1;syncDrone()}else S.orn=Math.min(.85,S.orn+.2);resetDiag();build(0);render()};
+$('busy').onclick=()=>{const k=[...ORD].reverse().find(k=>S.L[k]);if(k&&ORD.filter(x=>S.L[x]).length>1){S.L[k]=0;syncDrone()}else S.orn=Math.max(0,S.orn-.2);resetDiag();build(0);render()};
+$('bpm').oninput=e=>{S.bpm=+e.target.value;$('bv').textContent=S.bpm;if(!playing)$('st').textContent=`Stopped • ${pieceSec()}s (${totalBars} bars)`};
+$('rev').oninput=e=>{S.rev=+e.target.value;$('rv').textContent=S.rev+'%';if(wet&&S.mode=='auth')wet.gain.value=(S.rev/100)*.95};
+$('vol').oninput=e=>{if(master)master.gain.value=e.target.value/100};
+document.addEventListener('input',e=>{
+  const k=e.target.dataset&&e.target.dataset.lv;if(!k)return;
+  S.LV[k]=+e.target.value;const lbl=$('lv-'+k);if(lbl)lbl.textContent=S.LV[k]+'%';
+  if(k=='drone')syncDrone();
+});
+const sv=(n)=>{snap[n]=JSON.stringify(S);$('s'+n.toLowerCase()).classList.add('on');$('l'+n.toLowerCase()).disabled=false};
+const ld=(n)=>{if(!snap[n])return;S=JSON.parse(snap[n]);S.vmode='stable';step=0;lastPass=-1;resetDiag();build(0);applyMode();syncDrone();render()};
+$('sa').onclick=()=>sv('A');$('sb').onclick=()=>sv('B');$('la').onclick=()=>ld('A');$('lb').onclick=()=>ld('B');
+$('cp').onclick=()=>{
+  const t='const MUSIC_RECIPE = '+JSON.stringify(S)+';';
+  navigator.clipboard?.writeText(t).then(()=>{$('cp').textContent='✓ Copied';setTimeout(()=>$('cp').textContent='📋 Copy recipe',1500)}).catch(()=>{$('cp').textContent='Copy failed'});
+};
+$('lp').onclick=async()=>{
+  let txt='';
+  try{txt=await navigator.clipboard.readText();}catch(e){txt=prompt('Paste MUSIC_RECIPE or JSON:')||'';}
+  if(!txt)return;
+  const m=txt.match(/\{[\s\S]*\}/);
+  if(!m){$('lp').textContent='Invalid';setTimeout(()=>$('lp').textContent='📥 Load recipe',1500);return;}
+  try{
+    const parsed=JSON.parse(m[0]);
+    S={...S,...parsed,L:{...S.L,...(parsed.L||{})},LV:{...S.LV,...(parsed.LV||{})},lock:{...(parsed.lock||{})}};
+    step=0;lastPass=-1;resetDiag();build(0);applyMode();syncDrone();render();
+    $('lp').textContent='✓ Loaded';setTimeout(()=>$('lp').textContent='📥 Load recipe',1500);
+  }catch(e){$('lp').textContent='Parse error';setTimeout(()=>$('lp').textContent='📥 Load recipe',1500);}
+};
+$('p1').onclick=()=>{
+  S=JSON.parse('{"mode":"auth","fm":"ballad48","rh":"estampie","hm":"rising","ml":"lament","ld":1,"phr":"lively","pl":1,"dn":2,"dr":2,"pr":"occasional","seed":7,"vmode":"evolving","dfollow":true,"h3rds":false,"bpm":86,"rev":35,"orn":0.3,"L":{"drone":1,"lead":1,"pluck":1,"drums":1,"counter":1},"LV":{"drone":100,"lead":149,"pluck":81,"drums":107,"counter":151},"lock":{"seed":false}}');
+  step=0;lastPass=-1;resetDiag();build(0);applyMode();syncDrone();render();
+};
+$('scopebtn').onclick=()=>{const b=$('scopebox'),on=b.style.display==='none';b.style.display=on?'flex':'none';$('scopebtn').classList.toggle('on',on)};
+$('diag-rst').onclick=resetDiag;
+build(0);render();
+})();
+</script>
+</body>
+</html>
