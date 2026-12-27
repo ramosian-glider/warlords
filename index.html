@@ -1746,6 +1746,12 @@
         const url = PixelArt.getTownDataUrl(owner);
         TestRunner.assert(typeof url === 'string' && url.startsWith('data:image/png'), `getTownDataUrl(${owner}) returns PNG data URL`);
       }
+      for (const fId of ['EMPIRE', 'SYLVAN', 'UNDEAD']) {
+        const url = PixelArt.getFactionDataUrl(fId);
+        TestRunner.assert(typeof url === 'string' && url.startsWith('data:image/png'), `getFactionDataUrl(${fId}) returns PNG data URL`);
+      }
+      TestRunner.assert(PixelArt.getSwordDataUrl().startsWith('data:image/png'), 'getSwordDataUrl returns PNG data URL');
+      TestRunner.assert(PixelArt.getNeutralFlagDataUrl().startsWith('data:image/png'), 'getNeutralFlagDataUrl returns PNG data URL');
 
       const origState = gameState;
       const origSelUnit = selectedUnitId;
@@ -1772,8 +1778,18 @@
         showTownModal(town, false);
         const body = document.getElementById('modal-body');
         TestRunner.assert(body.querySelectorAll('.unit-portrait-well img').length > 0, 'Town modal renders unit sprites in portrait wells');
+        closeModal();
+
+        gameState = TutorialScenario.build();
+        updateTutorialBanner();
+        const tutEl = document.getElementById('tutorial-banner');
+        TestRunner.assert(tutEl.querySelectorAll('img.pixel-sprite').length >= 2, 'Tutorial banner renders inline pixel sprites in Pixel Art mode');
+        TestRunner.assert(!!tutEl.querySelector('svg.ui-ico'), 'Tutorial banner renders Band SVG in Pixel Art mode');
 
         pixelArtMode = false;
+        updateTutorialBanner();
+        TestRunner.assert(tutEl.querySelectorAll('img.pixel-sprite').length === 0, 'Tutorial banner falls back to emojis in Emoji mode');
+        gameState = s;
         updateHUD();
         TestRunner.assert(!avatar.classList.contains('pixel-well'), 'Drawer avatar removes pixel-well class in Emoji mode');
         TestRunner.assert(!avatar.querySelector('img.pixel-sprite'), 'Drawer avatar falls back to emoji in Emoji mode');
@@ -1962,9 +1978,11 @@
     clampCamera();
   }
 
-  function showToast(msg) {
+  function showToast(msg, isHtml = false) {
     const el = document.getElementById('toast');
-    el.textContent = msg; el.classList.add('show');
+    if (isHtml) el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px">${msg}</span>`;
+    else el.textContent = msg;
+    el.classList.add('show');
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.remove('show'), 2000);
   }
@@ -2673,7 +2691,75 @@
       return url;
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, clearCache: () => cache.clear() };
+    const getNeutralFlagDataUrl = () => {
+      const k = 'nflag16_url';
+      if (cache.has(k)) return cache.get(k);
+      const pal = { A: '#14121c', M: '#546e7a', F: '#e5c07b', H: '#e6dfd3', B: '#b0a899', S: '#6d675e' };
+      const rows = [
+        '..AA............',
+        '.AFFA...........',
+        '.AMAAAAAAAA.....',
+        '.AMAHHHHHHAAAA..',
+        '.AMASBBBBHHHHHA.',
+        '.AMASBBBBBBBBA..',
+        '.AMASBBBBBBBA...',
+        '.AMASBBBBBBBBA..',
+        '.AMASSSSSBBBBBA.',
+        '.AMAAAAAASSSSSA.',
+        '.AMA....AAAAAA..',
+        '.AMA............',
+        '.AMA............',
+        '.AMA............',
+        '.AAA............',
+        '................'
+      ];
+      const c = mkCanvas(16, 16), g = c.getContext('2d');
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const col = pal[row[x]];
+          if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+        }
+      });
+      const url = c.toDataURL();
+      cache.set(k, url);
+      return url;
+    };
+
+    const getBellDataUrl = () => {
+      const k = 'bell16_url';
+      if (cache.has(k)) return cache.get(k);
+      const pal = { A: '#14121c', Y: '#ffe082', G: '#e5a024', D: '#b26a00', C: '#7a4400' };
+      const rows = [
+        '.......AA.......',
+        '......AGGA......',
+        '.....AAYYAA.....',
+        '....AYYGGDDA....',
+        '....AYGGGGDA....',
+        '...AYYGGGGDDA...',
+        '...AYGGGGGGDA...',
+        '...AYGGGGGGDA...',
+        '..AYYGGGGGGDDA..',
+        '..AYGGGGGGGGDA..',
+        '.AYYYYYYYYYYYDA.',
+        '.ADDDDDDDDDDDDA.',
+        '.AAAAACCCCAAAAA.',
+        '......ACCA......',
+        '.......AA.......',
+        '................'
+      ];
+      const c = mkCanvas(16, 16), g = c.getContext('2d');
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const col = pal[row[x]];
+          if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+        }
+      });
+      const url = c.toDataURL();
+      cache.set(k, url);
+      return url;
+    };
+
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getNeutralFlagDataUrl, getBellDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -3018,7 +3104,7 @@
       <div style="display:flex;flex-direction:column;gap:5px;">
         ${rows}
         <div class="info-row">
-          <div class="info-row-left"><span>🏳️</span><span style="opacity:0.75;">Neutral Towns</span></div>
+          <div class="info-row-left"><span>${pixelArtMode ? `<img class="pixel-sprite" src="${PixelArt.getNeutralFlagDataUrl()}" width="16" height="16" alt="">` : '🏳️'}</span><span style="opacity:0.75;">Neutral Towns</span></div>
           <div class="info-row-stats"><span>${townIco(null)} <span style="opacity:0.75;">${neutralTowns}</span></span></div>
         </div>
       </div>
@@ -3513,9 +3599,19 @@
     const step = TutorialScenario.STEPS[gameState.tutorialStep];
     if (!step) { tutorialBannerEl.classList.remove('visible'); return; }
     const idx = gameState.tutorialStep + 1, total = TutorialScenario.STEPS.length;
+    let textHtml = step.text;
+    if (pixelArtMode) {
+      const ico = (url) => `<img class="pixel-sprite" src="${url}" width="16" height="16" alt="" style="vertical-align:-3px">`;
+      const townOwner = gameState.tutorialStep === 4 ? 'UNDEAD' : (gameState.tutorialStep === 1 ? 'EMPIRE' : null);
+      textHtml = textHtml
+        .replace(/💂/g, ico(PixelArt.getUnitDataUrl('EMP_GUARD')))
+        .replace(/🏰/g, ico(PixelArt.getTownDataUrl(townOwner)))
+        .replace(/🔗/g, UI_ICONS.band)
+        .replace(/💀/g, ico(PixelArt.getUnitDataUrl('UND_SKEL')));
+    }
     tutorialBannerEl.innerHTML = `
       <span class="tutorial-step-tag">${idx}/${total}</span>
-      <div style="flex:1;min-width:0;">${step.text}</div>
+      <div style="flex:1;min-width:0;">${textHtml}</div>
     `;
     tutorialBannerEl.classList.add('visible');
   }
@@ -4257,14 +4353,14 @@
       if (btnEnd) { btnEnd.disabled = true; btnEnd.textContent = 'AI Turn...'; }
       if (!meta.silent && meta.factionId && CONFIG.FACTIONS[meta.factionId]) {
         const f = CONFIG.FACTIONS[meta.factionId];
-        showToast(`${f.emoji} ${f.name} turn`);
+        showToast(`${factionIcon(meta.factionId, 16)}<span>${f.name} turn</span>`, true);
       }
     } else if (phase === TurnPhase.PLAYER_TURN) {
       hideToast();
       if (btnEnd) { btnEnd.disabled = false; btnEnd.textContent = 'End Turn'; }
       if (!meta.silent) {
         SfxEngine.playNewDay();
-        if (meta.toast) showToast(meta.toast);
+        if (meta.toast) showToast(meta.toast, !!meta.toastHtml);
       }
     } else if (phase === TurnPhase.HOTSEAT_HANDOFF) {
       hideToast();
@@ -4460,7 +4556,8 @@
       } else {
         TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, {
           factionId: f,
-          toast: `${CONFIG.FACTIONS[f].emoji} ${CONFIG.DIFFICULTIES[dId].label} • ${sId} map`
+          toast: `${factionIcon(f, 16)}<span>${CONFIG.DIFFICULTIES[dId].label} • ${sId} map</span>`,
+          toastHtml: true
         });
       }
     };
@@ -5133,7 +5230,7 @@
       for (const fId of ['EMPIRE', 'SYLVAN', 'UNDEAD']) {
         if (gameState !== runState) break;
         if (!runState.factions[fId].alive || runState.winner) continue;
-        showToast(`${CONFIG.FACTIONS[fId].emoji} ${CONFIG.FACTIONS[fId].name} turn`);
+        showToast(`${factionIcon(fId, 16)}<span>${CONFIG.FACTIONS[fId].name} turn</span>`, true);
         EconomySystem.processTurnStart(runState, fId);
         await AIController.runTurn(runState, fId, 160, () => {
           if (gameState === runState) { updateHUD(); render(); }
@@ -5205,11 +5302,14 @@
     const turnRes = TurnSystem.beginFactionTurn(gameState, nextHuman);
     StorageSystem.save(gameState, 'autosave');
     const eliminated = pendingEliminations.splice(0);
+    const upkeepIco = pixelArtMode
+      ? `<img class="pixel-sprite" src="${PixelArt.getBellDataUrl()}" width="16" height="16" alt="">`
+      : '⚠️';
     const upkeepToast = (turnRes && turnRes.disbanded > 0)
-      ? `⚠️ Upkeep unpaid! Disbanded ${turnRes.disbanded} unit${turnRes.disbanded > 1 ? 's' : ''}`
+      ? `${upkeepIco}<span>Upkeep unpaid! Disbanded ${turnRes.disbanded} unit${turnRes.disbanded > 1 ? 's' : ''}</span>`
       : null;
     const finishTurnStart = () => {
-      TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: nextHuman, toast: upkeepToast });
+      TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: nextHuman, toast: upkeepToast, toastHtml: !!upkeepToast });
       if (eliminated.length > 0) showEliminatedModal(eliminated[0]);
     };
     if (isHotseat(gameState)) {
