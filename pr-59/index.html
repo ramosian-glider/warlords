@@ -4433,7 +4433,7 @@
     const roleLabelHtml = (isHuman) => {
       if (!pixelArtMode) return isHuman ? '👤 Human' : '🤖 AI';
       const url = PixelArt.getRoleDataUrl(isHuman ? 'HUMAN' : 'AI');
-      return `<img class="pixel-sprite" src="${url}" width="16" height="16" alt=""><span>${isHuman ? 'Human' : 'AI'}</span>`;
+      return `<img class="pixel-sprite" src="${url}" width="24" height="24" alt=""><span>${isHuman ? 'Human' : 'AI'}</span>`;
     };
     const factionCardsHtml = FACTION_ORDER.map(fId => {
       const f = CONFIG.FACTIONS[fId];
