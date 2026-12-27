@@ -531,7 +531,6 @@
     <div class="modal">
       <div class="modal-header">
         <span id="modal-title">Menu</span>
-        <button class="icon-btn" id="modal-close">✕</button>
       </div>
       <div class="modal-body" id="modal-body"></div>
       <div class="modal-footer" id="modal-footer"></div>
@@ -3714,12 +3713,10 @@
   function openModal(title, bodyHtml, footerHtml = '', menuMode = false) {
     modalTitle.innerHTML = title; modalBody.innerHTML = bodyHtml; modalFooter.innerHTML = footerHtml;
     modalBackdrop.querySelector('.modal').classList.toggle('menu-mode', menuMode);
-    document.getElementById('modal-close').style.visibility = gameState ? 'visible' : 'hidden';
     modalBackdrop.classList.add('open');
     updateTutorialBanner();
   }
   function closeModal() { modalBackdrop.classList.remove('open'); updateTutorialBanner(); if (gameState && !gameState.winner) MusicEngine.setActive(true); }
-  document.getElementById('modal-close').onclick = closeModal;
 
   function showTownModal(town, playSfx = true) {
     if (playSfx) SfxEngine.playTownBell();
@@ -3768,7 +3765,8 @@
           ${actionHtml}
         </div>`;
     }).join('');
-    openModal(`${townIco}${town.name}`, statusHtml + cards, `<button class="btn-sm sec" onclick="document.getElementById('modal-close').click()">Close</button>`);
+    openModal(`${townIco}${town.name}`, statusHtml + cards, `<button class="btn-sm sec" id="town-close">Close</button>`);
+    document.getElementById('town-close').onclick = closeModal;
     const pauseBtn = document.getElementById('town-pause');
     if (pauseBtn) {
       pauseBtn.onclick = () => {
@@ -3978,13 +3976,6 @@
       if (!finished) SfxEngine.stopBattle();
       closeModal();
       if (onClose) onClose();
-    };
-    const origClose = document.getElementById('modal-close').onclick;
-    document.getElementById('modal-close').onclick = () => {
-      clearTimers();
-      if (!finished) SfxEngine.stopBattle();
-      closeModal();
-      if (origClose) origClose();
     };
     okBtn.onclick = dismissBattle;
   }
