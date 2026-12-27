@@ -4409,7 +4409,7 @@
     const footer = watchAI
       ? `<button class="btn-sm sec" id="elim-new">New Game</button><button class="btn-sm" id="elim-ok">Watch AI</button>`
       : `<button class="btn-sm" id="elim-ok">${onClose ? 'Continue' : 'Close'}</button>`;
-    openModal(watchAI ? '💀 You Were Eliminated' : '💀 Faction Eliminated',
+    openModal(watchAI ? 'You Were Eliminated' : 'Faction Eliminated',
       `<div style="text-align:center;font-size:16px;padding:12px 0;">
         <div style="font-size:44px;">${factionIcon(factionId, 44)}</div>
         <p><strong>${f.name}</strong> has lost its last town and been wiped out!</p>
@@ -4426,7 +4426,7 @@
   function showVictoryModal() {
     MusicEngine.setActive(false);
     const w = CONFIG.FACTIONS[gameState.winner], won = isHumanFaction(gameState, gameState.winner);
-    openModal(won ? '🏆 Victory!' : '💀 Defeat',
+    openModal(won ? 'Victory!' : 'Defeat',
       `<div style="text-align:center;font-size:18px;padding:12px 0;">
         <div style="font-size:48px;">${factionIcon(gameState.winner, 48)}</div>
         <p><strong>${w.name}</strong> has conquered the realm in ${gameState.turn} turns!</p>
