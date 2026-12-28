@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#141210">
 <link rel="manifest" href="manifest.json">
-<title>Emoji Warlords</title>
+<title>Lords of Ilduria</title>
 <style>
   :root {
     --bg: #141210;
@@ -416,6 +416,52 @@
   .faction-card::before { top: 4px; left: 4px; border-width: 1.5px 0 0 1.5px; border-top-left-radius: 2px; }
   .faction-card::after { bottom: 4px; right: 4px; border-width: 0 1.5px 1.5px 0; border-bottom-right-radius: 2px; }
   .fc-flavor { font-size: 10px; color: var(--muted); font-weight: 600; line-height: 1.1; }
+  .modal.menu-mode {
+    --menu-px: 2px;
+    position: relative;
+    background-color: #201b17;
+    border: 2px solid #5c4e3d;
+    border-radius: 0;
+    clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+    box-shadow: inset 0 2px 0 #3d332a, inset 0 -2px 0 #120f0c;
+    background-image:
+      url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%208%208%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23FFE082%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3C%2Fsvg%3E"),
+      url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%208%208%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23FFE082%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3C%2Fsvg%3E"),
+      url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%208%208%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23FFE082%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3C%2Fsvg%3E"),
+      url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%208%208%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%225%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%220%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%221%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%222%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%223%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%224%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23FFE082%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%238D6B3F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%231E1915%22%2F%3E%3C%2Fsvg%3E");
+    background-repeat: no-repeat;
+    background-position: top left, top right, bottom left, bottom right;
+    background-size: calc(8 * var(--menu-px)) calc(8 * var(--menu-px));
+  }
+  .modal.menu-mode .modal-body { padding-bottom: calc(14px + 6 * var(--menu-px)); }
+  .modal.menu-mode .modal-footer:empty { display: none; }
+  .modal.menu-mode .act-btn {
+    border-radius: 0;
+    background: #2c251f;
+    border: 2px solid #55483b;
+    box-shadow: inset 0 2px 0 #463b30, inset 0 -2px 0 #181310;
+  }
+  .modal.menu-mode .act-btn:active {
+    box-shadow: inset 0 2px 0 #181310, inset 0 -1px 0 #463b30;
+  }
+  .modal.menu-mode .act-btn.primary {
+    background: #e5a024;
+    color: #1b1408;
+    border-color: #7c4f0a;
+    box-shadow: inset 0 2px 0 #ffe082, inset 0 -2px 0 #b26a00;
+  }
+  .modal.menu-mode .act-btn.primary:active {
+    box-shadow: inset 0 2px 0 #b26a00, inset 0 -1px 0 #ffe082;
+  }
+  .modal.menu-mode .act-btn.bronze {
+    background: #573d24;
+    color: #f6ead4;
+    border-color: #8f683d;
+    box-shadow: inset 0 2px 0 #7a5734, inset 0 -2px 0 #332212;
+  }
+  .modal.menu-mode .act-btn.bronze:active {
+    box-shadow: inset 0 2px 0 #332212, inset 0 -1px 0 #7a5734;
+  }
   .modal.menu-mode .modal-header { border-bottom: none; box-shadow: none; padding-bottom: 0; justify-content: flex-end; }
   .modal.menu-mode #modal-title { display: none; }
   .faction-pill { cursor: pointer; }
@@ -1475,10 +1521,10 @@
   // =========================================================================
   const StorageSystem = {
     save(state, slot = 'autosave') {
-      try { localStorage.setItem(`emoji_warlords_${slot}`, JSON.stringify(state)); return true; } catch (e) { return false; }
+      try { localStorage.setItem(`lords_of_ilduria_${slot}`, JSON.stringify(state)); return true; } catch (e) { return false; }
     },
     load(slot = 'autosave') {
-      try { const raw = localStorage.getItem(`emoji_warlords_${slot}`); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+      try { const raw = localStorage.getItem(`lords_of_ilduria_${slot}`); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
     }
   };
 
@@ -2275,7 +2321,7 @@
   }
 
   let pixelArtMode = (() => {
-    try { return localStorage.getItem('emoji_warlords_pixel_mode') === '1'; } catch (e) { return false; }
+    try { return localStorage.getItem('lords_of_ilduria_pixel_mode') !== '0'; } catch (e) { return true; }
   })();
 
   const PixelArt = (() => {
@@ -2918,6 +2964,120 @@
       return url;
     };
 
+    const getCrossedSwordsSprite = () => {
+      const k = 'hero_swords24';
+      if (cache.has(k)) return cache.get(k);
+      const pal = { A: '#1f1916', W: '#ffffff', S: '#cfd8dc', D: '#78909c', Y: '#ffe082', G: '#e5a024', B: '#a66812', H: '#6d4c41' };
+      const rows = [
+        '........................',
+        '........................',
+        '..AAA..............AAA..',
+        '..ASWA............AWSA..',
+        '..ASSWA..........AWSSA..',
+        '...ASDWA........AWDSA...',
+        '....ASDWA......AWDSA....',
+        '.....ASDWA....AWDSA.....',
+        '......ASDWA..AWDSA......',
+        '.......ASDWAAWDSA.......',
+        '........ASDAWDSA........',
+        '.........AAWDSA.........',
+        '.........AWDSAA.........',
+        '....A...AWDSADWA...A....',
+        '...AYA.AWDSAADDWA.AYA...',
+        '...AGYAWDSA..ADDWAYBA...',
+        '....AGYBDA....ADBYBA....',
+        '.....AGGA......AGGA.....',
+        '....AHABGA....AGBAHA....',
+        '..AAHA.ABGA..AGBA.AHAA..',
+        '.AYHA...AA....AA...AHYA.',
+        '.AGBA..............AGGA.',
+        '..AA................AA..',
+        '........................'
+      ];
+      const c = mkCanvas(24, 24), g = c.getContext('2d');
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const col = pal[row[x]];
+          if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+        }
+      });
+      cache.set(k, c);
+      return c;
+    };
+
+
+    const getTitleBannerDataUrl = () => {
+      const k = 'title_banner_116x48_url';
+      if (cache.has(k)) return cache.get(k);
+      const pal = {"A": "#1f1916", "B": "#34333e", "C": "#6d675e", "D": "#8d867a", "E": "#b0a899", "F": "#cfc8bc", "G": "#ffe082", "H": "#e5a024", "I": "#b26a00", "J": "#1e88e5", "L": "#81c784", "M": "#43a047", "N": "#1b5e20", "O": "#ab47bc", "P": "#6a1b9a", "Q": "#494854", "R": "#f4bf45"};
+      const rows = [
+        "AAAAA...AAAAA...AAAAA..........................................................................AAAAA...AAAAA...AAAAA",
+        "AFFFA...AFFFA...AFFEA..........................................................................AFFFA...AFFFA...AFFEA",
+        "AEEEA...AEEEA...AEEEA..........................................................................AEEEA...AEEEA...AEECA",
+        "ACEEAAAAAEEEAAAAAEECA..........................................................................AEEEAAAAAEEEAAAAAEECA",
+        "ACEEEFFFEEEEEFFFEEECA..........................................................................AEEEEFFFEEEEEFFFEEECA",
+        "AEEEEEEEEEEEEEECEEECA..........................................................................AEEEEEEEEEEEEEEECEECA",
+        "ACEEEEEEEEEEEEEEECECA..........................................................................ACECEEECCEEEEEEEEECCA",
+        "ACCCEEEEEEEEEEEEECCCA..........................................................................ACCCEEEEEEEEEEEECCCCA",
+        ".AAAAAACAAAAACAAAAAA............................................................................AAAAAACAAAAACAAAAAA.",
+        "..AAAACCACCCACCAAAAAA....AAAAA....AAAAA......................................AAAAA....AAAAA....AAAAAACCACCCACCAAAA..",
+        "..AACCCCCCCCCCCCCCACFA..AFFFFA...AFFFFA..AHJGJJJJGJH.HMGMMMMGMH.HOGOOOOGOGA..AFFFFA...AFFFFA..AFCACCCCCCCCCCCCCCAA..",
+        "..ACCEECEEEEECEECCACEA..AFEEEA...AFEEEA..AIJHJJJJHJI.INHNNNNHNI.IPHOOOOHOIA..AFEEEA...AFEEEA..AECACCEECEEEEEECECCA..",
+        "..ACEEECEEEEECEECCACEAAAAEEEEALLNAEEEEAAAACJGJJJJGJAAAMGMMMMGMAAAOGOOOOGOCAAAAEEEEAALLAEEEEAAAAECACCEECEEEEEECECCA..",
+        "..ACCCCCEEEEEEECCCACEFFFEEEEMELNFECEEEEFFEEJGJJJJGJFFEMGMMMMGMFFFOGOOOOGOEEFFFEEEEEFLNEEEEEFFFEECACCCEEEEEEECEECCA..",
+        "..ACECEEEEEEEEEEECACEEEEEEEMLENEEEEEEEEEEEEJGJJJJGJEEEMGMMMMGMEEEOGOOOOGOEEEEEEEEEEENLEEEEEEEEEECACECEEEEEEEEEEECA..",
+        "..ACECEEECACEEEECCACCCEEEEEEMLNEEEEEEEEEEEEJGJJJJGJEEEMGMMMMGMEEEOGOOOOGOEEEEEEEEEEENLNEEEEEEECCCACCCCCECACEEECCAA..",
+        "..ACCCEEEAAAEEEEECAAACCAAACCALNCAAACCAAACAAJGJJJJGJACAMGMMMMGMACAOGOOOOGOAACAAACCAAAMLNACCAAACCAAACEEEEEAAAEECEECA..",
+        "..AEEEEEEAAAEEEEECAAACCAAACCNLNCCAACCAAACAAJGJJJJGJACANGMMMMGNACAOGOOOOGOAACAAACCAAACNLNCCAAACCAAACEEEEEAAAEECEEEA..",
+        "..ACCEEEEAAAEEECECACCAAEEAANLNNAEEAAAEEAAAEJGJJJJGJAACMGMMMMGMEAAOGOOOOGOEAAAEEAAAEENLNLAACEEAACCAAEEEEEAAAEEEAAAA..",
+        "..ACEEEEEAAAEEECCCACECEEEEELNCEEEEEEEEEEEEECJGJJGJCEEECMGMMGNCEEECOGOOGOCEEEEEEEEEENLLNLNEEENLCCCACEEEEEAAAEEEEECMN.",
+        "..ACCEEEEAAAEECCCCACCCNNEAMNMNAAAABBBAAABBBAAJGGJABAAABANGGMABBAABAOGGOAABBBBBABBBANLNBNLNENLNDCCACCEEEEAAAEEEECCMN.",
+        ".LACEEEEEFFFEECEECACCNLLNNMNLLNQBQQQAQQQQQQQQAJJAQQQQQQQANNAQQQQQQQAOOAQQQQQQQQQBQQBBBQQNLLNMNCCCACCEEEEFFFEEECCNL..",
+        ".LLNEEEEEEEEEECEECACCCNMNLNQNMNQQQQQBQQQQQQQQQAAQQQQQQQQQAAQQQQQQQQQAAQQQQQQQQQQQQQQQQQQQNLNCEEECADDEEEEEEEEEEECLA..",
+        "..ALMEMNEEEEECECCCACCCCNLNBQQABQAAAAQQQQAAQQQQAAQQAAAQQAAAQQQAAAQQQQAAQQAAAAQQQQBBAQQQQQNLMNAEECCACCCCEEEEEEECENLA..",
+        "..AACNLNEEEEEEEECCNNCENLNBQQQQQQQBQQQQQAGAQQQAGGAAGGGAAGGGAQAGGGAQQAGGAAGGGGAQQQQQQQQQQNLLNMNBECCACECEEEEEEEEENMLLN.",
+        "..ACCLLNEEEEEEEECNLNLLLNMQQQBAQQQAQQQQQAGAQQAGAAGAGAAGAGAAGAGAAAAQAGAAGAGAAAAQQQQQAQQQQNLNQNNANMLACECEEENNEEENLNNMN.",
+        "..ACECNMEEEEELEENMNNNNABNNQQQQQQQQAQQQQAGAQQAGAAGAGGGAAGAAGAAGGAQQAGAAGAGGGAQQQQQAABBQQBAQQBBNLNCACCEEEENLNENLNECA..",
+        "..ACNLLNMEEEEMENLNACNLBQQBQQQQQQQQQQQQQAGAAAAGAAGAGAAGAGAAGAAAAGAQAGAAGAGAAAQQQQQQQQAQQQQQQQQBMLNACCEEEENMLNLNEECA..",
+        "..ACLLNEMLEEEENLNCAANLNQQAAABQQQQQQQQQQAHHHHAAHHAAHAAHAHHHAAHHHABQAAHHAAHAQQQQQQQBBBAAQQQQQQQNLNMLMEEEEEENLNLNEEEA..",
+        "..ACNNCEECNEENLNCCAACNNQQQQQQQQQQQQQQQQAAAAABBAAAAABAAAAAAABAAAQQQQBAAAAAAQQQQQQQQQQQQQQQQQQNLLNLMMEEEEEEMNNLLNECA..",
+        "..ACCEEEEELMLLNNNCACECBQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQNLNCAMNMEEEEMNCENLNECA..",
+        "..ACCCECEEMNNEECNCACCCBQQQQAAAAQQAAAAQQQQQAAAAAAAQQQAAAAQQAAAAQQAAAAAAAQQQAAAAQQQQQAAAQQQQQQBACCCACNENNELCEEECCECA..",
+        "..ACEEEENENLEEEECCACEABQQQAGGGGAAGGGGAQQQAGGGGGGGAQAGGGGAAGGGGAAGGGGGGGAQAGGGGAQQQAGGGAQQQQQQBECCACCNLMELECCEEECCA..",
+        "..ACCEEEENNLEEEECCACEEBQQQAGGGGAAGGGGAQQQAGGGGGGGGAAGGGGAAGGGGAAGGGGGGGGAAGGGGAQQQAGGGAQQQQQQBECCACCENLNMEEECEEECA..",
+        "..AECCEEEELNECCECCACCCBQQQQAGGAQQAGGAQQQQQAGGAAAGGGAAGGAQQAGGAQQAGGAAAGGAQAGGAQQQAGGGGGAQQQQQBCCCACCECNNLNEEEAACCA..",
+        "..ACEEEECENMNEENNCACCEAQQQQAGGAQQAGGAQQQQQAGGAQQAGGAAGGAQQAGGAQQAGGAQAGGAQAGGAQQQAGGAGGAQQQQABEECACEEEEENLNENLNECA..",
+        "..ACEEEEECENNENLNCACCEAQQQQARRAQQARRAQQQQQARRAQQARRAARRAQQARRAQQARRAARRRAQARRAQQQARRARRAQQQQABEECACCCEEENNLNLLNECA..",
+        "..ACMEEECEENLNLNECACCCBQQQQARRAQQARRAQQQQQARRAQQARRAARRAQQARRAQQARRRRRRAQQARRAQQARRRRRRRAQQQQBCCCACECEEENLNLNNEECA..",
+        "..ACMCMMEENLNCNDCCACCEBAQQQARRAQQARRAQQAQQARRAQQARRAARRAQQARRAQQARRARRRAQQARRAQQARRRRRRRAQQQQBCCCACCEENMLNNLNEECCA..",
+        ".ACNFFMNFNLNFEFFECCACCAAQQQAHHAQQAHHAAAHAQAHHAAAHHHAAHHHAAHHHAQQAHHAAHHHAQAHHAQQHHHAAAHHAQQQQBCCACFDFMFNNFFNMFEFCCA.",
+        ".ACENEEEMLNMEEEECCCACENQQQAHHHHAAHHHHHHHAAHHHHHHHHAQAHHHHHHHHAQAHHHHAHHHHAHHHHAAHHHAQAHHHAQQQBCCACLFMFFFFEFFLNFMECA.",
+        ".ACNLMEENLNLNEEEEECACCLAQQAHHHHAAHHHHHHHAAHHHHHHHAQQQAAHHHHAAQQAHHHHAAHHHAHHHHAAHHHAQAHHHAQQAEECACMLMMNNEEEEENMLCCA.",
+        ".ACENMEMNMNLLNEEECCANCNDAQQAAAAQQAAAAAAAQQAAAAAAAQQQQQQAAAAQQQQQAAAAQQAAAQAAAAQQAAAQQQAAAQQBECECACEMENLNEENMMNNECCA.",
+        ".ACCENNLNECNMNEECCCACNCCNAQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQAECDCCACCLNMNCEENLNLNCECA.",
+        ".ACCMELLNCECACEELECACNCLLCFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFCFFFFFFFFFCEECCACNLNEEEEECAENLEMCA.",
+        ".AMALELNEEEEEEEECLCACNLMMEEEEEEEECEEEEEEEECCEEECCCEEEEEEEEEEEEEEEEEECEEEEEEEEEEEECCEEEEECECECCCCACMLNENEEEEEENLLECA.",
+        ".ALNMNLNLEMEMEEENNCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACENMNCEEEEENLNECCA.",
+        "..AAAALNNANAAAAAAA...............................................................................AAANAAAAAAANLAAAA.."
+      ];
+      const c = mkCanvas(116, 48), g = c.getContext('2d');
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const col = pal[row[x]];
+          if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+        }
+      });
+      const url = c.toDataURL();
+      cache.set(k, url);
+      return url;
+    };
+
+    const getCrossedSwordsDataUrl = () => {
+      const k = 'hero_swords24_url';
+      if (!cache.has(k)) cache.set(k, getCrossedSwordsSprite().toDataURL());
+      return cache.get(k);
+    };
+
     const getNeutralFlagDataUrl = () => {
       const k = 'nflag16_url';
       if (cache.has(k)) return cache.get(k);
@@ -3069,7 +3229,7 @@
       return cache.get(k);
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getNeutralFlagDataUrl, getBellDataUrl, getRoleSprite, getRoleDataUrl, clearCache: () => cache.clear() };
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getCrossedSwordsSprite, getCrossedSwordsDataUrl, getTitleBannerDataUrl, getNeutralFlagDataUrl, getBellDataUrl, getRoleSprite, getRoleDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -3272,7 +3432,7 @@
   }
 
   let minimapOpen = (() => {
-    try { return localStorage.getItem('emoji_warlords_minimap') === '1'; } catch (e) { return false; }
+    try { return localStorage.getItem('lords_of_ilduria_minimap') === '1'; } catch (e) { return false; }
   })();
   const minimapToggleBtn = document.getElementById('minimap-toggle');
   const minimapWrap = document.getElementById('minimap-wrap');
@@ -3288,7 +3448,7 @@
   if (minimapToggleBtn) {
     minimapToggleBtn.onclick = () => {
       minimapOpen = !minimapOpen;
-      try { localStorage.setItem('emoji_warlords_minimap', minimapOpen ? '1' : '0'); } catch (e) {}
+      try { localStorage.setItem('lords_of_ilduria_minimap', minimapOpen ? '1' : '0'); } catch (e) {}
       syncMinimapUI();
       if (minimapOpen) renderMinimap();
     };
@@ -4171,10 +4331,10 @@
     let timer = null, silenceTimer = null, step = 0, pass = 0, nt = 0;
     let active = false;
     let enabled = (() => {
-      try { return localStorage.getItem('emoji_warlords_music') !== '0'; } catch (e) { return true; }
+      try { return localStorage.getItem('lords_of_ilduria_music') !== '0'; } catch (e) { return true; }
     })();
     let vol = (() => {
-      try { const v = localStorage.getItem('emoji_warlords_music_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
+      try { const v = localStorage.getItem('lords_of_ilduria_music_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
     })();
     const targetGain = () => 0.36 * (vol / 100);
 
@@ -4570,14 +4730,14 @@
       getVolume: () => vol,
       setVolume: (pct) => {
         vol = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
-        try { localStorage.setItem('emoji_warlords_music_vol', String(vol)); } catch (e) {}
+        try { localStorage.setItem('lords_of_ilduria_music_vol', String(vol)); } catch (e) {}
         if (master && ac) master.gain.setTargetAtTime(Math.max(1e-4, targetGain()), ac.currentTime, 0.02);
         return vol;
       },
       toggle: () => {
         enabled = !enabled;
         justEnabled = enabled;
-        try { localStorage.setItem('emoji_warlords_music', enabled ? '1' : '0'); } catch (e) {}
+        try { localStorage.setItem('lords_of_ilduria_music', enabled ? '1' : '0'); } catch (e) {}
         if (enabled && active) { justEnabled = false; startPass(); } else stop();
         return enabled;
       }
@@ -4587,10 +4747,10 @@
   const SfxEngine = (() => {
     let ac = null, bus = null, nb = null;
     let enabled = (() => {
-      try { return localStorage.getItem('emoji_warlords_sfx') !== '0'; } catch (e) { return true; }
+      try { return localStorage.getItem('lords_of_ilduria_sfx') !== '0'; } catch (e) { return true; }
     })();
     let vol = (() => {
-      try { const v = localStorage.getItem('emoji_warlords_sfx_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
+      try { const v = localStorage.getItem('lords_of_ilduria_sfx_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
     })();
     const targetGain = () => 2.0 * (vol / 100);
     const R = (a, b) => a + Math.random() * (b - a);
@@ -4841,13 +5001,13 @@
       isEnabled: () => enabled,
       toggle: () => {
         enabled = !enabled;
-        try { localStorage.setItem('emoji_warlords_sfx', enabled ? '1' : '0'); } catch (e) {}
+        try { localStorage.setItem('lords_of_ilduria_sfx', enabled ? '1' : '0'); } catch (e) {}
         return enabled;
       },
       getVolume: () => vol,
       setVolume: (pct) => {
         vol = Math.max(0, Math.min(100, Math.round(pct)));
-        try { localStorage.setItem('emoji_warlords_sfx_vol', String(vol)); } catch (e) {}
+        try { localStorage.setItem('lords_of_ilduria_sfx_vol', String(vol)); } catch (e) {}
         if (bus && ac) {
           bus.gain.setTargetAtTime(targetGain(), ac.currentTime, 0.02);
         }
@@ -5253,7 +5413,7 @@
       'EMP_SCOUT', 'EMP_GUARD', 'EMP_PALADIN', 'EMP_KNIGHT', 'EMP_EAGLE',
       'SYL_PIXIE', 'SYL_ELF', 'SYL_TROLL', 'SYL_UNICORN', 'SYL_DRAGON',
       'UND_BAT', 'UND_SKEL', 'UND_GHOUL', 'UND_WOLF', 'UND_DEMON',
-      'NEU_MILITIA', 'TOWN', 'FAC_EMPIRE', 'FAC_SYLVAN', 'FAC_UNDEAD', 'ROLE_HUMAN', 'ROLE_AI'
+      'NEU_MILITIA', 'TOWN', 'FAC_EMPIRE', 'FAC_SYLVAN', 'FAC_UNDEAD', 'ROLE_HUMAN', 'ROLE_AI', 'HERO_SWORDS'
     ];
     const TERRAINS = [
       { id: 'PLAINS', label: '🌿', title: 'Plains' },
@@ -5274,13 +5434,15 @@
     const unitPickerHtml = UNIT_KEYS.map(k => {
       const meta = k === 'TOWN'
         ? { name: 'Town', emoji: '🏰' }
-        : k === 'ROLE_HUMAN'
-          ? { name: 'Human Role Icon', emoji: '👤' }
-          : k === 'ROLE_AI'
-            ? { name: 'AI Crystal Orb', emoji: '🔮' }
-            : k.startsWith('FAC_')
-              ? { name: `${CONFIG.FACTIONS[k.slice(4)].name} Emblem`, emoji: CONFIG.FACTIONS[k.slice(4)].emoji }
-              : CONFIG.UNITS[k];
+        : k === 'HERO_SWORDS'
+          ? { name: 'Crossed Swords', emoji: '⚔️' }
+          : k === 'ROLE_HUMAN'
+            ? { name: 'Human Role Icon', emoji: '👤' }
+            : k === 'ROLE_AI'
+              ? { name: 'AI Crystal Orb', emoji: '🔮' }
+              : k.startsWith('FAC_')
+                ? { name: `${CONFIG.FACTIONS[k.slice(4)].name} Emblem`, emoji: CONFIG.FACTIONS[k.slice(4)].emoji }
+                : CONFIG.UNITS[k];
       return `<button class="ed-unit" data-unit="${k}" title="${meta.name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${meta.emoji}</button>`;
     }).join('');
 
@@ -5340,11 +5502,13 @@
       gridSize = 24;
       const titleEl = document.getElementById('modal-title');
       if (titleEl) titleEl.textContent = `Sprite Editor (${gridSize}×${gridSize})`;
-      const baseSprite = unitType.startsWith('ROLE_')
-        ? PixelArt.getRoleSprite(unitType.slice(5))
-        : isFac
-          ? PixelArt.getFactionSprite(unitType.slice(4))
-          : (unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType));
+      const baseSprite = unitType === 'HERO_SWORDS'
+        ? PixelArt.getCrossedSwordsSprite()
+        : unitType.startsWith('ROLE_')
+          ? PixelArt.getRoleSprite(unitType.slice(5))
+          : isFac
+            ? PixelArt.getFactionSprite(unitType.slice(4))
+            : (unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType));
       const srcData = baseSprite.getContext('2d').getImageData(0, 0, gridSize, gridSize).data;
       const paletteSet = new Set();
       initialGrid = Array.from({ length: gridSize }, (_, y) =>
@@ -5584,7 +5748,7 @@
         const nextPixel = btn.dataset.visual === 'pixel';
         if (nextPixel === pixelArtMode) return;
         pixelArtMode = nextPixel;
-        try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
+        try { localStorage.setItem('lords_of_ilduria_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
         render();
         showOptionsModal();
         showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
@@ -5631,10 +5795,21 @@
       ? `<button class="act-btn primary" id="m-continue">Resume Game</button>`
       : (hasAutosave ? `<button class="act-btn primary" id="m-continue">Continue Autosave</button>` : '');
 
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const availW = typeof window !== 'undefined' ? Math.min(window.innerWidth - 56, 344) : 344;
+    const devPerPx = (116 * 7 / dpr <= availW) ? 7 : 6;
+    const menuPx = devPerPx / dpr;
+    const modalEl = modalBackdrop.querySelector('.modal');
+    if (modalEl) modalEl.style.setProperty('--menu-px', `${menuPx}px`);
+    const logoW = 116 * menuPx, logoH = 48 * menuPx;
+
+    const heroHtml = pixelArtMode
+      ? `<img class="pixel-sprite" src="${PixelArt.getTitleBannerDataUrl()}" width="116" height="48" alt="Lords of Ilduria" style="width:${logoW}px;height:${logoH}px;display:block;image-rendering:pixelated;">`
+      : `<div class="menu-hero-icon">⚔️</div><div class="menu-hero-title">Lords of Ilduria</div>`;
+
     openModal('', `
       <div class="menu-hero">
-        <div class="menu-hero-icon">⚔️</div>
-        <div class="menu-hero-title">Emoji Warlords</div>
+        ${heroHtml}
       </div>
       ${continueBtn}
       <button class="act-btn ${continueBtn ? 'bronze' : 'primary'}" id="m-new-game">New Game</button>
