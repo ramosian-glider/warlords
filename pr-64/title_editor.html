@@ -43,16 +43,17 @@
     background: var(--gold); color: #1a140a; border-color: var(--gold); font-weight: 700;
   }
   .stage-wrap {
-    flex: 1; min-height: 280px; max-height: 58dvh;
+    flex: 1; min-height: 240px; max-height: 58dvh;
     background: #1b1714; border: 1px solid var(--border); border-radius: 10px;
-    overflow: auto; display: flex; align-items: center; justify-content: center;
-    padding: 12px; position: relative; touch-action: pan-x pan-y;
+    overflow: auto; display: grid; place-items: safe center;
+    padding: 10px; position: relative; -webkit-overflow-scrolling: touch;
   }
   #editor-canvas {
     image-rendering: pixelated; cursor: crosshair; touch-action: none;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.45);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.45); display: block;
   }
-  #editor-canvas.pan-mode { cursor: grab; touch-action: pan-x pan-y; }
+  #editor-canvas.pan-mode { cursor: grab; touch-action: none; }
+  #editor-canvas.pan-mode:active { cursor: grabbing; }
   .preview-row {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
@@ -98,8 +99,9 @@
     <button id="tool-pan" title="Pan / Scroll">✋ Pan</button>
     <span style="width:1px;height:20px;background:var(--border);margin:0 2px;"></span>
     <button id="btn-zoom-out">−</button>
-    <span id="zoom-label" style="font-size:12px;min-width:34px;text-align:center;">6×</span>
+    <span id="zoom-label" style="font-size:12px;min-width:34px;text-align:center;">Fit</span>
     <button id="btn-zoom-in">+</button>
+    <button id="btn-zoom-fit">Fit</button>
     <button id="btn-grid" class="active">Grid</button>
     <span style="width:1px;height:20px;background:var(--border);margin:0 2px;"></span>
     <button id="btn-undo">Undo</button>
@@ -301,8 +303,26 @@
     }
   }
 
+  const stageWrap = document.getElementById('stage-wrap');
+  let panStart = null;
+  const ZOOM_STEPS = [2, 3, 4, 6, 8, 12, 16];
+
+  function fitZoom() {
+    const availW = Math.max(120, stageWrap.clientWidth - 24);
+    const availH = Math.max(80, stageWrap.clientHeight - 24);
+    const fit = Math.min(availW / W, availH / H);
+    zoom = Math.max(1, Math.min(16, Math.round(fit * 10) / 10));
+    resizeCanvas();
+    zoomLabel.textContent = zoom + '×';
+    render();
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
-    if (tool === 'pan') return;
+    if (tool === 'pan') {
+      panStart = { x: e.clientX, y: e.clientY, sl: stageWrap.scrollLeft, st: stageWrap.scrollTop };
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
     const cell = getCell(e);
     if (!cell) return;
     if (tool === 'draw' || tool === 'erase') {
@@ -313,10 +333,16 @@
     applyAt(cell);
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (panStart) {
+      stageWrap.scrollLeft = panStart.sl - (e.clientX - panStart.x);
+      stageWrap.scrollTop = panStart.st - (e.clientY - panStart.y);
+      return;
+    }
     if (!drawing) return;
     applyAt(getCell(e));
   });
   const endStroke = () => {
+    panStart = null;
     if (drawing && strokeSnapshot) {
       undoStack.push(strokeSnapshot);
       redoStack = [];
@@ -335,8 +361,15 @@
     if (tool === 'erase' || tool === 'pick' || tool === 'pan') setTool('draw');
     buildPalette();
   };
-  document.getElementById('btn-zoom-in').onclick = () => { zoom = Math.min(16, zoom + 2); resizeCanvas(); render(); };
-  document.getElementById('btn-zoom-out').onclick = () => { zoom = Math.max(2, zoom - 2); resizeCanvas(); render(); };
+  document.getElementById('btn-zoom-in').onclick = () => {
+    const next = ZOOM_STEPS.find(z => z > zoom + 0.05) || 16;
+    zoom = next; resizeCanvas(); render();
+  };
+  document.getElementById('btn-zoom-out').onclick = () => {
+    const prev = [...ZOOM_STEPS].reverse().find(z => z < zoom - 0.05) || 2;
+    zoom = prev; resizeCanvas(); render();
+  };
+  document.getElementById('btn-zoom-fit').onclick = fitZoom;
   document.getElementById('btn-grid').onclick = (e) => {
     showGrid = !showGrid;
     e.currentTarget.classList.toggle('active', showGrid);
@@ -397,6 +430,7 @@
   };
 
   loadInitial();
+  fitZoom();
 })();
 </script>
 </body>
