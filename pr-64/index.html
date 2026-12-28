@@ -2918,8 +2918,8 @@
       return url;
     };
 
-    const getCrossedSwordsDataUrl = () => {
-      const k = 'hero_swords24_url';
+    const getCrossedSwordsSprite = () => {
+      const k = 'hero_swords24';
       if (cache.has(k)) return cache.get(k);
       const pal = { A: '#1f1916', W: '#ffffff', S: '#cfd8dc', D: '#78909c', Y: '#ffe082', G: '#e5a024', B: '#a66812', H: '#6d4c41' };
       const half = [
@@ -2959,9 +2959,14 @@
           }
         }
       });
-      const url = c.toDataURL();
-      cache.set(k, url);
-      return url;
+      cache.set(k, c);
+      return c;
+    };
+
+    const getCrossedSwordsDataUrl = () => {
+      const k = 'hero_swords24_url';
+      if (!cache.has(k)) cache.set(k, getCrossedSwordsSprite().toDataURL());
+      return cache.get(k);
     };
 
     const getNeutralFlagDataUrl = () => {
@@ -3115,7 +3120,7 @@
       return cache.get(k);
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getCrossedSwordsDataUrl, getNeutralFlagDataUrl, getBellDataUrl, getRoleSprite, getRoleDataUrl, clearCache: () => cache.clear() };
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getCrossedSwordsSprite, getCrossedSwordsDataUrl, getNeutralFlagDataUrl, getBellDataUrl, getRoleSprite, getRoleDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -5299,7 +5304,7 @@
       'EMP_SCOUT', 'EMP_GUARD', 'EMP_PALADIN', 'EMP_KNIGHT', 'EMP_EAGLE',
       'SYL_PIXIE', 'SYL_ELF', 'SYL_TROLL', 'SYL_UNICORN', 'SYL_DRAGON',
       'UND_BAT', 'UND_SKEL', 'UND_GHOUL', 'UND_WOLF', 'UND_DEMON',
-      'NEU_MILITIA', 'TOWN', 'FAC_EMPIRE', 'FAC_SYLVAN', 'FAC_UNDEAD', 'ROLE_HUMAN', 'ROLE_AI'
+      'NEU_MILITIA', 'TOWN', 'FAC_EMPIRE', 'FAC_SYLVAN', 'FAC_UNDEAD', 'ROLE_HUMAN', 'ROLE_AI', 'HERO_SWORDS'
     ];
     const TERRAINS = [
       { id: 'PLAINS', label: '🌿', title: 'Plains' },
@@ -5320,13 +5325,15 @@
     const unitPickerHtml = UNIT_KEYS.map(k => {
       const meta = k === 'TOWN'
         ? { name: 'Town', emoji: '🏰' }
-        : k === 'ROLE_HUMAN'
-          ? { name: 'Human Role Icon', emoji: '👤' }
-          : k === 'ROLE_AI'
-            ? { name: 'AI Crystal Orb', emoji: '🔮' }
-            : k.startsWith('FAC_')
-              ? { name: `${CONFIG.FACTIONS[k.slice(4)].name} Emblem`, emoji: CONFIG.FACTIONS[k.slice(4)].emoji }
-              : CONFIG.UNITS[k];
+        : k === 'HERO_SWORDS'
+          ? { name: 'Crossed Swords', emoji: '⚔️' }
+          : k === 'ROLE_HUMAN'
+            ? { name: 'Human Role Icon', emoji: '👤' }
+            : k === 'ROLE_AI'
+              ? { name: 'AI Crystal Orb', emoji: '🔮' }
+              : k.startsWith('FAC_')
+                ? { name: `${CONFIG.FACTIONS[k.slice(4)].name} Emblem`, emoji: CONFIG.FACTIONS[k.slice(4)].emoji }
+                : CONFIG.UNITS[k];
       return `<button class="ed-unit" data-unit="${k}" title="${meta.name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${meta.emoji}</button>`;
     }).join('');
 
@@ -5386,11 +5393,13 @@
       gridSize = 24;
       const titleEl = document.getElementById('modal-title');
       if (titleEl) titleEl.textContent = `Sprite Editor (${gridSize}×${gridSize})`;
-      const baseSprite = unitType.startsWith('ROLE_')
-        ? PixelArt.getRoleSprite(unitType.slice(5))
-        : isFac
-          ? PixelArt.getFactionSprite(unitType.slice(4))
-          : (unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType));
+      const baseSprite = unitType === 'HERO_SWORDS'
+        ? PixelArt.getCrossedSwordsSprite()
+        : unitType.startsWith('ROLE_')
+          ? PixelArt.getRoleSprite(unitType.slice(5))
+          : isFac
+            ? PixelArt.getFactionSprite(unitType.slice(4))
+            : (unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType));
       const srcData = baseSprite.getContext('2d').getImageData(0, 0, gridSize, gridSize).data;
       const paletteSet = new Set();
       initialGrid = Array.from({ length: gridSize }, (_, y) =>
