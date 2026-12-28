@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Title Banner Pixel Editor — Lords of Ilduria</title>
+<style>
+  :root {
+    --bg: #141210;
+    --panel: #221d1a;
+    --card: #2c2622;
+    --border: rgba(255,255,255,0.14);
+    --gold: #f5b942;
+    --text: #efe9de;
+    --muted: #a69c8e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 10px; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column; gap: 10px; min-height: 100dvh;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
+  }
+  h1 { margin: 0; font-size: 16px; color: var(--gold); letter-spacing: 0.3px; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+  }
+  button {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  button:hover { border-color: rgba(255,255,255,0.3); }
+  button.active {
+    border-color: var(--gold); background: rgba(245,185,66,0.18); color: #fff;
+  }
+  button.primary {
+    background: var(--gold); color: #1a140a; border-color: var(--gold); font-weight: 700;
+  }
+  .stage-wrap {
+    flex: 1; min-height: 280px; max-height: 58dvh;
+    background: #1b1714; border: 1px solid var(--border); border-radius: 10px;
+    overflow: auto; display: flex; align-items: center; justify-content: center;
+    padding: 12px; position: relative; touch-action: pan-x pan-y;
+  }
+  #editor-canvas {
+    image-rendering: pixelated; cursor: crosshair; touch-action: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.45);
+  }
+  #editor-canvas.pan-mode { cursor: grab; touch-action: pan-x pan-y; }
+  .preview-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
+  }
+  #preview-canvas {
+    image-rendering: pixelated; border-radius: 6px; border: 1px solid var(--border);
+    max-width: 100%; height: auto;
+  }
+  .palette {
+    display: flex; flex-wrap: wrap; gap: 5px; align-items: center; flex: 1;
+  }
+  .swatch {
+    width: 24px; height: 24px; border-radius: 5px; border: 2px solid rgba(255,255,255,0.2);
+    cursor: pointer; padding: 0;
+  }
+  .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--gold); }
+  #toast {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: #2b241d; color: var(--gold); border: 1px solid var(--gold);
+    padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 50;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Title Banner Pixel Editor</h1>
+      <div class="sub">Lords of Ilduria • 116×49 • Offline Editor</div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button id="btn-copy" class="primary">Copy Grid</button>
+      <button id="btn-png">Download PNG</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <button id="tool-draw" class="active" title="Draw pixels">✏️ Draw</button>
+    <button id="tool-erase" title="Erase to transparent">🧹 Erase</button>
+    <button id="tool-fill" title="Flood fill">🪣 Fill</button>
+    <button id="tool-pick" title="Eyedropper">💉 Pick</button>
+    <button id="tool-pan" title="Pan / Scroll">✋ Pan</button>
+    <span style="width:1px;height:20px;background:var(--border);margin:0 2px;"></span>
+    <button id="btn-zoom-out">−</button>
+    <span id="zoom-label" style="font-size:12px;min-width:34px;text-align:center;">6×</span>
+    <button id="btn-zoom-in">+</button>
+    <button id="btn-grid" class="active">Grid</button>
+    <span style="width:1px;height:20px;background:var(--border);margin:0 2px;"></span>
+    <button id="btn-undo">Undo</button>
+    <button id="btn-redo">Redo</button>
+    <button id="btn-reset">Reset</button>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap">
+    <canvas id="editor-canvas"></canvas>
+  </div>
+
+  <div class="bar">
+    <div class="palette" id="palette"></div>
+    <input id="custom-color" type="color" value="#f5b942" title="Custom color" style="width:28px;height:26px;padding:0;border:1px solid var(--border);border-radius:6px;background:none;cursor:pointer;">
+  </div>
+
+  <div class="preview-row">
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <span class="sub">Preview BG:</span>
+      <button class="bg-btn active" data-bg="dark">Dark Menu</button>
+      <button class="bg-btn" data-bg="parchment">Parchment</button>
+      <button class="bg-btn" data-bg="checker">Checker</button>
+      <button class="bg-btn" data-bg="white">White</button>
+    </div>
+    <canvas id="preview-canvas" width="232" height="98"></canvas>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+(() => {
+  const INITIAL = {"width": 116, "height": 49, "palette": {"A": "#facf4d", "B": "#dbb86d", "C": "#efab1f", "D": "#a19782", "E": "#a1947c", "F": "#9d947f", "G": "#9c927e", "H": "#9b927e", "I": "#9b917d", "J": "#9a917c", "K": "#9a907c", "L": "#8d9669", "M": "#6a8453", "N": "#916641", "O": "#706b62", "P": "#6d6960", "Q": "#6c665e", "R": "#506752", "S": "#324c31", "T": "#232c2e", "U": "#21232f", "V": "#311f45", "X": "#1d1f2b"}, "rows": [".UUUU...UUXUU...UUUUU..........................................................................UUUXX...UUXXU...UUUU.", "UBBBU...UBBBU...UBBFX..........................................................................UBBBU...UBBBU...XBBKX", "UFFFU...XGJKU...UFFDX..........................................................................XJHHU...XGGDX...UFFOX", "UQJHUUUUUKKKXUUUXJGPX..........................................................................UHJKXUUUXKJJUUXUUFFOX", "UQJJHBBBJKKKKBBBDFGPX..........................................................................UHJKKBBBHJKJGBBBFFFOU", "UDGHHKKKKKKJKKJOFFFPX..........................................................................UHKJJHHJJKKKKKIFPFFOU", "UPFGIIJJJKKKKKJIGODOX..........................................................................UQFOFJKQPIKJJKIGFDPPX", "UPQPFGGHJKKKJHFGGQPOX..........................................................................UOPPGJHGHIHHHHJGPOOPX", ".XSSXUUOXXXXXPUUURRX............................................................................URRXUUOUUXXUOUUXRRU.", "..URRXPOUOPPUPPXRRUXU....UUUUX....UUUXU...XXX...XXX...XU....UX...XXX...XUX...XXXXX....UUXXX....UUURRXPOUPPPUOOXRRX..", "..URPQQQPPPPPQPPPOXOBU..XBBBBX...XBBBBU..XBBU...XBBU.UBBX..XBBU.UBBX...LBBX..UBBBBX...XBBBBU..TBOUOOPQPPPPPQPPOORX..", "..XPODDQJHHGGPDDQPXODU..XBHKKU...UBKGGX..UNCCVVVVCCX.UCCTTTTCCU.UCCVVVVCCNU..XBJKKX...UBKHHX..UDOXPQFDQGHGGIGODOOX..", "..XQJGFPGKKKIQFFPPUOFXUUUHKJJXRRSXFHKKUUUUOVARRRRAVUUUTASSSSATUUUVAOOOQAVPUUUXKKKFXXRRUJJKJUUUXDOXPPGHQGKIHHFQFPOX..", "..XPQQQQFIKKKJFPOOUPHBBBJKHHRFRSBFQKIIHBBFFVARRRRAVBBITASSSSATBBBVAOOOOAVKKBBBIKKKKBSSHJKKKBBBDFOUOPPGJJJJHFPFFPOX..", "..XPDQHHGIKKJHFFFPUPGHJHHHFRLJSJHJJKJIHKJJFVARRRRAVFGJTASSSSATFIDVAOOOOAVJKKJJJKKKHHSRKKKKKKIJGFOUPDPFHJJHIHFFFDPX..", "..XPDQFJHQXQFKHIQOUOPQKIHGHGSRSKKKHHHJKJHHFVARRRRAVJIFTASSSSATKJFVAOOOQAVFIKKKKKHIIDSRSKKKJJKHOPOUPQPPPFQXQGIFPPRX..", "..XPQQGGIUUUIIKKGQXXUOOUUXOOTMSPUXXOOXUROUXVCRRRRCVXOUTCSSSSCTUPUVCOOOOCVUUOXXXPPUUXSMSTOPXUUOOUUXPGHIHJUUUFFQFDOX..", "..XGIIIGHUUUIJJGHPXSROORRROOSRSORRROORRRORSVCRRRRCVRPRTCSSSSCTRPRVCQOOOCVRRORRRPORRRPSMSOORRROORRXPHHIIHUUUFFQFFGX..", "..XQQFGGGUUUIIJQDPXOORRFDRRRMSSRDDRRRGISRSKVCRRRRCVRROTCSSSSCTLRRVCOOOOCVKRRRIHSSSKFSRSMRRQDFSSPOURJIIIIUUUFFDRRRX..", "..XQFFHGGUUUHHFQQQUODPGFFDDRSPDFFFDFGFFHJJFOVCRRCVQGFFQTCSSCTQFIIQVCOQCVOHKKHHHJJIFSMMSRSKHDSROOQXOGHIHJUUUFGGFDPSS.", "..XQQHIIHUUUJFPQPQXOOOSSDFSSRSDDFQQQQHHHHHHKQVCCVQFGGGDQTCCTQHHHHGIVCCVQKHIIIIIHGFISSSOSRSISMSOOQXQPHHIHUUUGGJGPPSS.", ".SXQFGHIKBBBFKQDDOUOOSMMSSRSSMSDPFFDQIIIIGGIFHVVOJKIGGGGOTTOKKIHHIIKVVFIJKKIIKKFPFHQQQGDSMMSRSOOQXQQGHHGBBBHFFPQSM..", ".SMSIIGGHKJIFFQFFOUPPOSRSMSJSRSFFDFFQIKIJIFGFGIIGIFGIGFIHFIKIHIIKHHKKJIFHJKIHHGGIGGFFGHFJSRSOFFFQULLFFGIGHHHGHIORX..", "..URRFMSGIKIIQDPQPXOOOOSRSQGFPPDQQQPHFHIUUJGFFUUKIUUUFFUUUGHHUUUFKKFUUJGUUUUKHHIQQQIHFFFSRRSFFDQQXQQQQHHJJHHGQFTMX..", "..XTOSMSHIJIKKHFOOSSOHSMSOIGGGHFFQIJJJHUAUFGKXAAUUAAAUUAAAUDUAAAUFFUAAXXAAAAUKKJHGJIHHFSMRSMSFFQQXPDQGHJJHJIFFSSSMS.", "..UOORSSIHJIHHJIOSMSRRMSRFFFQQJHFQFFIJKXAUFFXAXUAUAUUAUAUUAUAUUUQHUAUUAXAUUUPIKKKGPGGIKSSSOSSJSMRUQFQHHDSSHKKSMSSRS.", "..XPDOSRIJHHHRFGSRSSSSQQSSFJKIHIHHQKKIJUCXIFUCUXCUCCCUUCUUCUUCCUJFUCUUCUCCCXFGIKKQQQQGIQQGFOOSMSOUQQGHGISMSKSMSDOX..", "..XPSSMSRFFHGRDSMTTPSRPGGKHIIIIIIGKKIIFUCXUUUCUUCUCUUCUCUUCUUUUCUGUCUUCUCUUQKKKJHKKKQFGGGHHGFOSMSXPPGIIISSMSMSFFOU..", "..XOMMSDSRFGGISMSOURSMSFHQQQQIIIIIIIIKJUCCCCXXCCUUCUUCUCCCUUCCCUQFQUCCUUCXIIKKJJHPQQQQGHHIHHJSMSRMRHJJKKKSRSRSFDDX..", "..XOSSPFFQSDDSRSOOXSQSSJJIHIIIIHJJIIIKKXUUUUPPUUPQUOUUUUUUUOUUUQIGFQUUQQUUKJJJJJJIHHHHHIIIKGSMMSRSRKKJIIJRSSSMSDPX..", "..XPODFGGGRMSRSSSPXODOGHIIHIIJHHHIKKIHHJIJJHGGJJGFFFKKKKGHHJGFFFGFFFJJFFIGHKJIKIIJKIHHJIIIIISSSOTSSRHHHJRSODSSSDOX..", "..XPQQIPFFRSSGDOSOXOPQQHHIKXUUXKIXUUXKIHHIUUUUUUUFFGUUUUKHUUUUGDUUUUUUUDFIUUUUHHGIKXUXKIHIIKQPQPPXOSLSSDRQFFFQQDOX..", "..XQGGFFSGSRDFFFOOUOISKIHGXAAAAUUAAAAUKIGUAAAAAAAXIUAAAAXUAAAAUUAAAAAAAUFXAAAAXKHFXAACUGIIIHIGFOPXOOSMSFRFQQDDDQQX..", "..XQPFFIJSSRFGFGPOXQIFFFIKXNAANUUNAANUFGKXNAANNNAAUUNAANXXNAANXXNAANNCAAUUNAANXIJKUAAAUHKIIHHFFPPXPODSMSRFDDPFFFPX..", "..XDPQGGGFRSGPPDOOXQQQQPFFOXAAUOOUAAXOFHIOUAAUUUAAAUUAAUOOUAAUOOUAAUUUAAUPUAAUOHFHXANACUIKKGHQQPPXOPDOSSRSDDFSSOOX..", "..XQGFFDPFSRSFDSSOXPOFHHGGGXAAUDDUAAUHIFFFUAAXFOUAAUXAATFJXAAUFFUAAXOUAAUGXAAXFFIXACXAAXKKGGPDFFQXPDDDDFSRSKSMSDPX..", "..XQFFFFFQISSDSMSOXPPHGGHIGUCCUDDUCCUFGGGFUCCUDDXCCUUCCUIHUCCUFFUCCUUCCNUDUCCUIIKUCUUCCXIGHIPDDFQXQPPDDDSSMSMRSDPX..", "..XPRDFFQDDSMSMSFOUPPQGGGHHUCCUFDUCCUGGFFIUCCUFFUCCUUCCXIGUCCUFFUCCCCCNUPFUCCUFDUCCCCCCCUJGGFFQQOXODPDDFSMSRSSFFQU..", "..UOROSSFDSRSOSLPOXPPFFQGIGUCCUFDUCCXFFUXDUCCUFDUCCUUCCUHKUCCUFFUCCUNCCUFDUCCUFFUCCNNNCCUGGGFFQQPUOQFFSRRSSRSKGPOU..", ".XOSBBSSBSLSBFBBDPPUPPJQGFFXCCUDDXCCUXXCUFUCCUUUCCNUUCCCUUCCCUDFUCCUXCCNUFXCCUDUXCNUUXCCUFGGGFPOXQBODRBSSBBSSBDBPPX.", ".XPESDDDRRSSDFGFOPOUODSKJGUCCCCUUCCCCCCCUUCCCCCCCNUKXNCCCCCCNXFUCCCCUNCCCXCCCCUUCCCUQCCCCUFIQPPPUPRDRDDDDIBBMSDSDQX.", ".XOSLRDDSMSMSGGFFDOUQQMGIKUNNNNXUNNNNNNNUUNNNNNNNUOFFUUNNNNUUKKUNNNNUUNNNUNNNNUUNNNUGNNNNUFFFQFPXOMRSOSSKGFDDSRRPOX.", ".XODSRDSSSSSMSFFDPPXSPSOHKUUXXUUUXXUUUXXUUUUUUUUXRKHHKRUUUXRFHFUUXUUQRXUUUUUXUUUUUUQDUXXUUFFDQFQXODMFSMSKGSRMSSDOOU.", ".XOOESSRSDOSSSHFPPQUOSPQSKKQQQQJKQQQQQQQKFQQQQQQQHIIJIHQQQQIIHIKQQQQFFQQQFQQQQGQQQQHGQQQQHGQQOPPXPPSSRSQKJTMSESQFQX.", ".XOOSERRSQFQRQFGRFQUOSQSLQGGHIJKKKHIIIHGGJJJIGGIJHJKKKKIIGIKIJJKKHJJHJJKIGGGGIJJFQFGIJHHGIGQFDOOXPSMSFFFIJRSGSRFRPX.", ".XRSRDRSEFEFFFFFPRQUOSLSSGJKKJJKJQFJIIHJHHQPFGJQQQKIKKKKIIIIKKKKJKKKQIIIIHIIIIIIJQQGGHJJQGOFPPPOUORMSGSGHGGIJSSRDOX.", ".XRSMSRTRDSDSGFDSSOXXXXUUUXXXXUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUXUUUUUUUUUUUUUUUUUUUUUUUUUUUUXXUXODSMSPFIGGFTRTKOOX.", "..XXXXRSSXSUXXXXUU...............................................................................XXXSXXUUXXUTRXXXX..", "........S.S..................................................................................................S......"]};
+  const W = INITIAL.width, H = INITIAL.height;
+  let grid = [];
+  let undoStack = [], redoStack = [];
+  let tool = 'draw';
+  let zoom = 6;
+  let showGrid = true;
+  let bgMode = 'dark';
+  let selectedColor = '#1f1916';
+  let drawing = false;
+  let strokeSnapshot = null;
+
+  const canvas = document.getElementById('editor-canvas');
+  const ctx = canvas.getContext('2d');
+  const prevCanvas = document.getElementById('preview-canvas');
+  const pctx = prevCanvas.getContext('2d');
+  const palEl = document.getElementById('palette');
+  const colorInput = document.getElementById('custom-color');
+  const zoomLabel = document.getElementById('zoom-label');
+  const toastEl = document.getElementById('toast');
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  function cloneGrid(g) { return g.map(r => r.slice()); }
+
+  function loadInitial() {
+    grid = INITIAL.rows.map(row =>
+      Array.from(row, ch => ch === '.' ? null : (INITIAL.palette[ch] || null))
+    );
+    undoStack = [];
+    redoStack = [];
+    buildPalette();
+    resizeCanvas();
+    render();
+  }
+
+  function buildPalette() {
+    const cols = new Set(Object.values(INITIAL.palette));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y][x]) cols.add(grid[y][x]);
+    palEl.innerHTML = '';
+    [...cols].forEach(col => {
+      const b = document.createElement('button');
+      b.className = 'swatch' + (col.toLowerCase() === selectedColor.toLowerCase() ? ' active' : '');
+      b.style.background = col;
+      b.title = col;
+      b.onclick = () => {
+        selectedColor = col;
+        colorInput.value = col;
+        if (tool === 'erase' || tool === 'pick' || tool === 'pan') setTool('draw');
+        buildPalette();
+      };
+      palEl.appendChild(b);
+    });
+  }
+
+  function drawBg(c, w, h, cell) {
+    if (bgMode === 'dark') { c.fillStyle = '#1c1816'; c.fillRect(0, 0, w, h); }
+    else if (bgMode === 'parchment') { c.fillStyle = '#e6dfd3'; c.fillRect(0, 0, w, h); }
+    else if (bgMode === 'white') { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); }
+    else {
+      const s = Math.max(4, cell);
+      for (let y = 0; y < h; y += s) {
+        for (let x = 0; x < w; x += s) {
+          c.fillStyle = (((x / s) + (y / s)) % 2 === 0) ? '#3a3530' : '#2a2622';
+          c.fillRect(x, y, s, s);
+        }
+      }
+    }
+  }
+
+  function resizeCanvas() {
+    canvas.width = W * zoom;
+    canvas.height = H * zoom;
+    canvas.style.width = (W * zoom) + 'px';
+    canvas.style.height = (H * zoom) + 'px';
+    zoomLabel.textContent = zoom + '×';
+  }
+
+  function render() {
+    drawBg(ctx, canvas.width, canvas.height, zoom);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const col = grid[y][x];
+        if (col) {
+          ctx.fillStyle = col;
+          ctx.fillRect(x * zoom, y * zoom, zoom, zoom);
+        }
+      }
+    }
+    if (showGrid && zoom >= 4) {
+      ctx.strokeStyle = bgMode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x++) { ctx.moveTo(x * zoom + 0.5, 0); ctx.lineTo(x * zoom + 0.5, H * zoom); }
+      for (let y = 0; y <= H; y++) { ctx.moveTo(0, y * zoom + 0.5); ctx.lineTo(W * zoom, y * zoom + 0.5); }
+      ctx.stroke();
+    }
+    // 2x preview
+    drawBg(pctx, prevCanvas.width, prevCanvas.height, 8);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const col = grid[y][x];
+        if (col) {
+          pctx.fillStyle = col;
+          pctx.fillRect(x * 2, y * 2, 2, 2);
+        }
+      }
+    }
+  }
+
+  function setTool(next) {
+    tool = next;
+    ['draw', 'erase', 'fill', 'pick', 'pan'].forEach(t => {
+      document.getElementById('tool-' + t).classList.toggle('active', t === tool);
+    });
+    canvas.classList.toggle('pan-mode', tool === 'pan');
+  }
+
+  function getCell(e) {
+    const r = canvas.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / zoom);
+    const y = Math.floor((e.clientY - r.top) / zoom);
+    return (x >= 0 && x < W && y >= 0 && y < H) ? { x, y } : null;
+  }
+
+  function floodFill(sx, sy, newCol) {
+    const target = grid[sy][sx];
+    if (target === newCol) return;
+    const stack = [[sx, sy]];
+    while (stack.length) {
+      const [x, y] = stack.pop();
+      if (x < 0 || x >= W || y < 0 || y >= H) continue;
+      if (grid[y][x] !== target) continue;
+      grid[y][x] = newCol;
+      stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+  }
+
+  function applyAt(cell) {
+    if (!cell) return;
+    if (tool === 'pick') {
+      const c = grid[cell.y][cell.x];
+      if (c) {
+        selectedColor = c;
+        colorInput.value = c;
+        setTool('draw');
+        buildPalette();
+        toast('Picked ' + c);
+      }
+      return;
+    }
+    if (tool === 'fill') {
+      undoStack.push(cloneGrid(grid));
+      redoStack = [];
+      floodFill(cell.x, cell.y, selectedColor);
+      render();
+      return;
+    }
+    const val = tool === 'erase' ? null : selectedColor;
+    if (grid[cell.y][cell.x] !== val) {
+      grid[cell.y][cell.x] = val;
+      render();
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (tool === 'pan') return;
+    const cell = getCell(e);
+    if (!cell) return;
+    if (tool === 'draw' || tool === 'erase') {
+      drawing = true;
+      strokeSnapshot = cloneGrid(grid);
+      canvas.setPointerCapture(e.pointerId);
+    }
+    applyAt(cell);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    applyAt(getCell(e));
+  });
+  const endStroke = () => {
+    if (drawing && strokeSnapshot) {
+      undoStack.push(strokeSnapshot);
+      redoStack = [];
+      strokeSnapshot = null;
+    }
+    drawing = false;
+  };
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+
+  ['draw', 'erase', 'fill', 'pick', 'pan'].forEach(t => {
+    document.getElementById('tool-' + t).onclick = () => setTool(t);
+  });
+  colorInput.oninput = () => {
+    selectedColor = colorInput.value;
+    if (tool === 'erase' || tool === 'pick' || tool === 'pan') setTool('draw');
+    buildPalette();
+  };
+  document.getElementById('btn-zoom-in').onclick = () => { zoom = Math.min(16, zoom + 2); resizeCanvas(); render(); };
+  document.getElementById('btn-zoom-out').onclick = () => { zoom = Math.max(2, zoom - 2); resizeCanvas(); render(); };
+  document.getElementById('btn-grid').onclick = (e) => {
+    showGrid = !showGrid;
+    e.currentTarget.classList.toggle('active', showGrid);
+    render();
+  };
+  document.getElementById('btn-undo').onclick = () => {
+    if (!undoStack.length) return;
+    redoStack.push(cloneGrid(grid));
+    grid = undoStack.pop();
+    render();
+  };
+  document.getElementById('btn-redo').onclick = () => {
+    if (!redoStack.length) return;
+    undoStack.push(cloneGrid(grid));
+    grid = redoStack.pop();
+    render();
+  };
+  document.getElementById('btn-reset').onclick = () => {
+    undoStack.push(cloneGrid(grid));
+    redoStack = [];
+    loadInitial();
+    toast('Reset to original');
+  };
+  document.querySelectorAll('.bg-btn').forEach(btn => {
+    btn.onclick = () => {
+      bgMode = btn.dataset.bg;
+      document.querySelectorAll('.bg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    };
+  });
+
+  document.getElementById('btn-copy').onclick = () => {
+    const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+    const colToChar = new Map();
+    let idx = 0;
+    const rows = grid.map(r => r.map(col => {
+      if (!col) return '.';
+      if (!colToChar.has(col)) colToChar.set(col, alpha[idx++] || '?');
+      return colToChar.get(col);
+    }).join(''));
+    const palStr = [...colToChar.entries()].map(([col, ch]) => `${ch}=${col}`).join(' ');
+    const out = `SPRITE TITLE_BANNER (${W}x${H})\nPALETTE: ${palStr}\n` + rows.join('\n');
+    navigator.clipboard.writeText(out).then(() => toast('Copied grid to clipboard!')).catch(() => toast('Copy failed'));
+  };
+
+  document.getElementById('btn-png').onclick = () => {
+    const out = document.createElement('canvas');
+    out.width = W * 4; out.height = H * 4;
+    const oc = out.getContext('2d');
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x]) { oc.fillStyle = grid[y][x]; oc.fillRect(x * 4, y * 4, 4, 4); }
+    }
+    const a = document.createElement('a');
+    a.download = 'lords_of_ilduria_title.png';
+    a.href = out.toDataURL('image/png');
+    a.click();
+    toast('Downloaded PNG (4×)');
+  };
+
+  loadInitial();
+})();
+</script>
+</body>
+</html>
