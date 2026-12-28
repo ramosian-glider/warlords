@@ -2391,7 +2391,7 @@
             const y = baseY - h + i;
             const isSnow = i < snowH;
             r(cx - i, y, i + 1, 1, isSnow ? '#cfd8dc' : '#90a4ae');
-            if (i > 0) r(cx + 1, y, i, 1, isSnow ? '#aeb9c0' : '#455a64');
+            if (i > 0) r(cx + 1, y, i, 1, isSnow ? '#bec7cd' : '#455a64');
           }
           r(cx - h, baseY, h * 2 + 1, 1, '#455a64');
         };
@@ -2401,9 +2401,9 @@
         const base = ['#cfd8dc', '#cfd8dc', '#cfd8dc', '#cfd8dc'][variant % 4];
         r(0, 0, 24, 24, base);
         if (variant === 0) { r(0, 0, 10, 6, '#cfd8dc'); r(14, 16, 10, 8, '#bec7cd'); }
-        else if (variant === 1) { r(12, 0, 12, 8, '#d9dfe3'); r(0, 15, 9, 9, '#bfc8ce'); r(17, 5, 1, 1, '#b4c4ce'); }
-        else if (variant === 2) { r(2, 8, 10, 8, '#d3dadf'); r(15, 2, 7, 7, '#bbc4ca'); }
-        else { r(8, 12, 12, 8, '#dae0e4'); r(1, 2, 7, 6, '#c0c9cf'); r(6, 17, 1, 1, '#b4c4ce'); }
+        else if (variant === 1) { r(12, 0, 12, 8, '#cfd8dc'); r(0, 15, 9, 9, '#bec7cd'); r(17, 5, 1, 1, '#b4c4ce'); }
+        else if (variant === 2) { r(2, 8, 10, 8, '#cfd8dc'); r(15, 2, 7, 7, '#bec7cd'); }
+        else { r(8, 12, 12, 8, '#cfd8dc'); r(1, 2, 7, 6, '#c0c9cf'); r(6, 17, 1, 1, '#b4c4ce'); }
       }
       cache.set(key, c);
       return c;
