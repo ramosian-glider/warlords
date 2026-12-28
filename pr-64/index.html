@@ -2922,41 +2922,37 @@
       const k = 'hero_swords24';
       if (cache.has(k)) return cache.get(k);
       const pal = { A: '#1f1916', W: '#ffffff', S: '#cfd8dc', D: '#78909c', Y: '#ffe082', G: '#e5a024', B: '#a66812', H: '#6d4c41' };
-      const half = [
-        '............',
-        '.AAA........',
-        '.AWWA.......',
-        '.AWWSA......',
-        '..AWWSA.....',
-        '...AWWSA....',
-        '....AWWSA...',
-        '.....AWWSA..',
-        '......AWWSA.',
-        '.......AWWSD',
-        '........AWWS',
-        '.........AWW',
-        '.........AWS',
-        '........AWSD',
-        '...AA..AWSDA',
-        '..AYGAAWSDA.',
-        '...AGYGGDA..',
-        '....ABGGYA..',
-        '...AHAABGA..',
-        '..AHAA..AA..',
-        '.AGHA.......',
-        '.AYGA.......',
-        '..AA........',
-        '............'
+      const rows = [
+        '........................',
+        '........................',
+        '..AAA..............AAA..',
+        '..ASWA............AWSA..',
+        '..ASSWA..........AWSSA..',
+        '...ASDWA........AWDSA...',
+        '....ASDWA......AWDSA....',
+        '.....ASDWA....AWDSA.....',
+        '......ASDWA..AWDSA......',
+        '.......ASDWAAWDSA.......',
+        '........ASDAWDSA........',
+        '.........AAWDSA.........',
+        '.........AWDSAA.........',
+        '....A...AWDSADWA...A....',
+        '...AYA.AWDSAADDWA.AYA...',
+        '...AGYAWDSA..ADDWAYBA...',
+        '....AGYBDA....ADBYBA....',
+        '.....AGGA......AGGA.....',
+        '....AHABGA....AGBAHA....',
+        '..AAHA.ABGA..AGBA.AHAA..',
+        '.AYHA...AA....AA...AHYA.',
+        '.AGBA..............AGGA.',
+        '..AA................AA..',
+        '........................'
       ];
       const c = mkCanvas(24, 24), g = c.getContext('2d');
-      half.forEach((row, y) => {
-        for (let x = 0; x < 12; x++) {
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
           const col = pal[row[x]];
-          if (col) {
-            g.fillStyle = col;
-            g.fillRect(x, y, 1, 1);
-            g.fillRect(23 - x, y, 1, 1);
-          }
+          if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
         }
       });
       cache.set(k, c);
