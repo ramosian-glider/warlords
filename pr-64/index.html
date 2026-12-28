@@ -1475,10 +1475,10 @@
   // =========================================================================
   const StorageSystem = {
     save(state, slot = 'autosave') {
-      try { localStorage.setItem(`emoji_warlords_${slot}`, JSON.stringify(state)); return true; } catch (e) { return false; }
+      try { localStorage.setItem(`lords_of_ilduria_${slot}`, JSON.stringify(state)); return true; } catch (e) { return false; }
     },
     load(slot = 'autosave') {
-      try { const raw = localStorage.getItem(`emoji_warlords_${slot}`); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+      try { const raw = localStorage.getItem(`lords_of_ilduria_${slot}`); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
     }
   };
 
@@ -2275,7 +2275,7 @@
   }
 
   let pixelArtMode = (() => {
-    try { return localStorage.getItem('emoji_warlords_pixel_mode') === '1'; } catch (e) { return false; }
+    try { return localStorage.getItem('lords_of_ilduria_pixel_mode') === '1'; } catch (e) { return false; }
   })();
 
   const PixelArt = (() => {
@@ -3272,7 +3272,7 @@
   }
 
   let minimapOpen = (() => {
-    try { return localStorage.getItem('emoji_warlords_minimap') === '1'; } catch (e) { return false; }
+    try { return localStorage.getItem('lords_of_ilduria_minimap') === '1'; } catch (e) { return false; }
   })();
   const minimapToggleBtn = document.getElementById('minimap-toggle');
   const minimapWrap = document.getElementById('minimap-wrap');
@@ -3288,7 +3288,7 @@
   if (minimapToggleBtn) {
     minimapToggleBtn.onclick = () => {
       minimapOpen = !minimapOpen;
-      try { localStorage.setItem('emoji_warlords_minimap', minimapOpen ? '1' : '0'); } catch (e) {}
+      try { localStorage.setItem('lords_of_ilduria_minimap', minimapOpen ? '1' : '0'); } catch (e) {}
       syncMinimapUI();
       if (minimapOpen) renderMinimap();
     };
@@ -4171,10 +4171,10 @@
     let timer = null, silenceTimer = null, step = 0, pass = 0, nt = 0;
     let active = false;
     let enabled = (() => {
-      try { return localStorage.getItem('emoji_warlords_music') !== '0'; } catch (e) { return true; }
+      try { return localStorage.getItem('lords_of_ilduria_music') !== '0'; } catch (e) { return true; }
     })();
     let vol = (() => {
-      try { const v = localStorage.getItem('emoji_warlords_music_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
+      try { const v = localStorage.getItem('lords_of_ilduria_music_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
     })();
     const targetGain = () => 0.36 * (vol / 100);
 
@@ -4570,14 +4570,14 @@
       getVolume: () => vol,
       setVolume: (pct) => {
         vol = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
-        try { localStorage.setItem('emoji_warlords_music_vol', String(vol)); } catch (e) {}
+        try { localStorage.setItem('lords_of_ilduria_music_vol', String(vol)); } catch (e) {}
         if (master && ac) master.gain.setTargetAtTime(Math.max(1e-4, targetGain()), ac.currentTime, 0.02);
         return vol;
       },
       toggle: () => {
         enabled = !enabled;
         justEnabled = enabled;
-        try { localStorage.setItem('emoji_warlords_music', enabled ? '1' : '0'); } catch (e) {}
+        try { localStorage.setItem('lords_of_ilduria_music', enabled ? '1' : '0'); } catch (e) {}
         if (enabled && active) { justEnabled = false; startPass(); } else stop();
         return enabled;
       }
@@ -4587,10 +4587,10 @@
   const SfxEngine = (() => {
     let ac = null, bus = null, nb = null;
     let enabled = (() => {
-      try { return localStorage.getItem('emoji_warlords_sfx') !== '0'; } catch (e) { return true; }
+      try { return localStorage.getItem('lords_of_ilduria_sfx') !== '0'; } catch (e) { return true; }
     })();
     let vol = (() => {
-      try { const v = localStorage.getItem('emoji_warlords_sfx_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
+      try { const v = localStorage.getItem('lords_of_ilduria_sfx_vol'); return v !== null ? Math.max(0, Math.min(100, Number(v))) : 50; } catch (e) { return 50; }
     })();
     const targetGain = () => 2.0 * (vol / 100);
     const R = (a, b) => a + Math.random() * (b - a);
@@ -4841,13 +4841,13 @@
       isEnabled: () => enabled,
       toggle: () => {
         enabled = !enabled;
-        try { localStorage.setItem('emoji_warlords_sfx', enabled ? '1' : '0'); } catch (e) {}
+        try { localStorage.setItem('lords_of_ilduria_sfx', enabled ? '1' : '0'); } catch (e) {}
         return enabled;
       },
       getVolume: () => vol,
       setVolume: (pct) => {
         vol = Math.max(0, Math.min(100, Math.round(pct)));
-        try { localStorage.setItem('emoji_warlords_sfx_vol', String(vol)); } catch (e) {}
+        try { localStorage.setItem('lords_of_ilduria_sfx_vol', String(vol)); } catch (e) {}
         if (bus && ac) {
           bus.gain.setTargetAtTime(targetGain(), ac.currentTime, 0.02);
         }
@@ -5584,7 +5584,7 @@
         const nextPixel = btn.dataset.visual === 'pixel';
         if (nextPixel === pixelArtMode) return;
         pixelArtMode = nextPixel;
-        try { localStorage.setItem('emoji_warlords_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
+        try { localStorage.setItem('lords_of_ilduria_pixel_mode', pixelArtMode ? '1' : '0'); } catch (e) {}
         render();
         showOptionsModal();
         showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
