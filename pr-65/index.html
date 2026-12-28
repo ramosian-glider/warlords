@@ -2362,20 +2362,20 @@
       const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
 
       if (terrain === 'PLAINS') {
-        const base = ['#88996b', '#8c9d6f', '#849567', '#8a9b6d'][variant % 4];
+        const base = ['#8a9b6d', '#8a9b6d', '#849567', '#8a9b6d'][variant % 4];
         r(0, 0, 24, 24, base);
         if (variant === 0) { r(5, 8, 2, 1, '#98a97b'); r(16, 15, 2, 1, '#798a5e'); }
         else if (variant === 1) { r(14, 6, 2, 1, '#98a97b'); r(7, 17, 1, 1, '#c9c293'); }
         else if (variant === 2) { r(4, 14, 2, 1, '#798a5e'); r(17, 9, 1, 1, '#98a97b'); }
         else { r(10, 5, 2, 1, '#798a5e'); r(15, 18, 1, 1, '#c8d1b8'); }
       } else if (terrain === 'WOODS') {
-        const floor = ['#4a684b', '#476548', '#4d6c4e', '#49674a'][variant % 4];
+        const floor = ['#49674a', '#49674a', '#4d6c4e', '#49674a'][variant % 4];
         r(0, 0, 24, 24, floor);
         r(2, 16, 8, 4, '#415d42'); r(13, 5, 7, 4, '#415d42');
         const drawTree = (cx, cy) => {
           r(cx - 1, cy + 6, 2, 3, '#6d4c41');
           r(cx - 4, cy + 4, 8, 2, '#39573b');
-          r(cx - 3, cy + 2, 6, 2, '#486d4a');
+          r(cx - 3, cy + 2, 6, 2, '#4d6c4e');
           r(cx - 2, cy, 4, 2, '#59805b');
           r(cx - 1, cy - 1, 2, 1, '#6d946f');
         };
