@@ -2275,7 +2275,7 @@
   }
 
   let pixelArtMode = (() => {
-    try { return localStorage.getItem('lords_of_ilduria_pixel_mode') === '1'; } catch (e) { return false; }
+    try { return localStorage.getItem('lords_of_ilduria_pixel_mode') !== '0'; } catch (e) { return true; }
   })();
 
   const PixelArt = (() => {
