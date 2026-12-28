@@ -2332,7 +2332,7 @@
       c.getContext('2d', { willReadFrequently: true });
       return c;
     };
-    const addOutline = (c, color = '#080a0f') => {
+    const addOutline = (c, color = '#1f1916') => {
       const w = c.width, h = c.height, g = c.getContext('2d');
       const src = g.getImageData(0, 0, w, h).data;
       const out = mkCanvas(w, h), og = out.getContext('2d');
@@ -2483,7 +2483,7 @@
       r(10, 14, 4, 1, '#1e272c');
       r(11, 15, 1, 4, '#455a64'); r(13, 15, 1, 4, '#455a64'); r(9, 17, 6, 1, '#455a64');
 
-      const out = addOutline(c, '#0e1218');
+      const out = addOutline(c, '#1f1916');
       cache.set(key, out);
       return out;
     };
@@ -2727,7 +2727,7 @@
           r(9, 16, 1, 4, '#e8e0cc'); r(12, 16, 1, 4, '#9e9585'); // bony legs
           break;
         case 'UND_GHOUL': // Eerie hunched shambling ghoul: bright glowing eyes, dark mouth, lighter trousers & shoulder edge
-          r(11, 4, 4, 1, '#1c1b26'); p(10, 5, '#1c1b26'); // tattered dark hair
+          r(11, 4, 4, 1, '#1f1916'); p(10, 5, '#1f1916'); // tattered dark hair
           r(11, 5, 5, 4, '#6b7a5e'); r(11, 5, 5, 1, '#4f5d44'); // gaunt gray-green head
           r(12, 6, 1, 2, '#1f1916'); r(14, 6, 1, 2, '#1f1916'); p(12, 6, '#ccff90'); p(14, 6, '#ccff90'); // brighter glowing green eyes
           r(12, 8, 3, 1, '#1f1916'); // darker grimacing mouth
@@ -2744,9 +2744,9 @@
           p(7, 10, '#ab47bc'); p(9, 9, '#ab47bc'); p(11, 9, '#6a1b9a'); p(13, 9, '#ab47bc'); r(8, 10, 6, 1, '#6a1b9a');
           line(5, 11, 2, 13, '#78909c'); line(4, 12, 2, 14, '#546e7a'); // bushy tail
           r(6, 13, 3, 3, '#37474f'); line(7, 16, 5, 19, '#37474f'); p(6, 19, '#90a4ae'); // shorter back haunched leg
-          line(8, 15, 8, 19, '#1c1b26');
+          line(8, 15, 8, 19, '#1f1916');
           line(15, 14, 17, 19, '#37474f'); p(18, 19, '#90a4ae'); // shorter front striding leg
-          line(14, 14, 14, 19, '#1c1b26');
+          line(14, 14, 14, 19, '#1f1916');
           break;
         case 'UND_DEMON': // Apex Abyssal Oni: largest/bulkiest Undead, crimson+dark-purple shading, big purple armor & glowing spiked kanabo
           // Heavy spiked kanabo war-club with purple glow around spikes
