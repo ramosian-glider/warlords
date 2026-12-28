@@ -2364,10 +2364,10 @@
       if (terrain === 'PLAINS') {
         const base = ['#8a9b6d', '#8a9b6d', '#8a9b6d', '#8a9b6d'][variant % 4];
         r(0, 0, 24, 24, base);
-        if (variant === 0) { r(5, 8, 2, 1, '#98a97b'); r(16, 15, 2, 1, '#798a5e'); }
+        if (variant === 0) { r(5, 8, 2, 1, '#98a97b'); r(16, 15, 2, 1, '#8a9b6d'); }
         else if (variant === 1) { r(14, 6, 2, 1, '#98a97b'); r(7, 17, 1, 1, '#c9c293'); }
-        else if (variant === 2) { r(4, 14, 2, 1, '#798a5e'); r(17, 9, 1, 1, '#98a97b'); }
-        else { r(10, 5, 2, 1, '#798a5e'); r(15, 18, 1, 1, '#c8d1b8'); }
+        else if (variant === 2) { r(4, 14, 2, 1, '#8a9b6d'); r(17, 9, 1, 1, '#98a97b'); }
+        else { r(10, 5, 2, 1, '#8a9b6d'); r(15, 18, 1, 1, '#c8d1b8'); }
       } else if (terrain === 'WOODS') {
         const floor = ['#49674a', '#49674a', '#49674a', '#49674a'][variant % 4];
         r(0, 0, 24, 24, floor);
@@ -2728,12 +2728,12 @@
           break;
         case 'UND_GHOUL': // Eerie hunched shambling ghoul: bright glowing eyes, dark mouth, lighter trousers & shoulder edge
           r(11, 4, 4, 1, '#1f1916'); p(10, 5, '#1f1916'); // tattered dark hair
-          r(11, 5, 5, 4, '#6b7a5e'); r(11, 5, 5, 1, '#4f5d44'); // gaunt gray-green head
+          r(11, 5, 5, 4, '#6b7a5e'); r(11, 5, 5, 1, '#4e5d32'); // gaunt gray-green head
           r(12, 6, 1, 2, '#1f1916'); r(14, 6, 1, 2, '#1f1916'); p(12, 6, '#ccff90'); p(14, 6, '#ccff90'); // brighter glowing green eyes
           r(12, 8, 3, 1, '#1f1916'); // darker grimacing mouth
           r(8, 9, 6, 6, '#38006b'); r(9, 10, 5, 4, '#6a1b9a'); r(8, 9, 3, 1, '#8e24aa'); p(10, 12, '#b2ff59'); // purple rags + lighter shoulder edge
-          line(13, 10, 17, 13, '#6b7a5e'); line(17, 13, 18, 15, '#4f5d44'); p(18, 16, '#b2ff59'); p(19, 15, '#b2ff59'); // angled shambling claw
-          line(10, 11, 13, 14, '#4f5d44'); // tucked rear arm
+          line(13, 10, 17, 13, '#6b7a5e'); line(17, 13, 18, 15, '#4e5d32'); p(18, 16, '#b2ff59'); p(19, 15, '#b2ff59'); // angled shambling claw
+          line(10, 11, 13, 14, '#4e5d32'); // tucked rear arm
           r(8, 15, 2, 5, '#546e7a'); r(8, 15, 1, 4, '#90a4ae'); r(12, 15, 2, 5, '#546e7a'); r(12, 15, 1, 4, '#90a4ae'); // lightened trousers + left edge
           break;
         case 'UND_WOLF': // Dire Wolf: lower head, shorter legs/neck, pointed snout, jagged purple-tinted back mane & magenta eye
