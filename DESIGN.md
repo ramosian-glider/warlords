@@ -1,4 +1,4 @@
-# Technical Design Document: *Emoji Warlords* (Working Title)
+# Technical Design Document: *Lords of Ilduria*
 
 ## 1. Overview & Architectural Principles
 * **Target Platform:** Mobile-first web browsers (portrait orientation primary, responsive touch controls).
@@ -197,7 +197,7 @@ Designed for one-handed portrait play (`100dvh` viewport, no page bounce):
 4. **Main / Pause Menu Modal (`☰`, shown automatically on startup):**
    * Opening the menu during an active game pauses AI and spectator turn execution (`waitWhilePaused()`) until the menu is closed (`Resume Game` or starting/loading a game).
    * During enemy (`AI_TURN`) or non-player phases, all bottom action buttons (`Band`, `Wait`, `Next`, `End Turn`), Town Management, and long-press move/attack actions are locked while tile/unit inspection remains allowed; controls restore automatically on `PLAYER_TURN`.
-   * Centered hero header (`⚔️` icon above **Emoji Warlords** title) and a single column of emoji-free buttons: `New Game`, `Resume Game` / `Continue Autosave`, `Save Slot 1`, `Load Slot 1`.
+   * Centered hero header (`⚔️` icon above **Lords of Ilduria** title) and a single column of emoji-free buttons: `New Game`, `Resume Game` / `Continue Autosave`, `Save Slot 1`, `Load Slot 1`.
    * `New Game` opens a dedicated **New Game Setup Modal** with a 3-card radio-button faction picker, an Easy / Normal / Hard difficulty slider with live description, `Start Game`, and `Back`.
    * `🎓 Tutorial` launches a scripted 10×10 1v1 scenario (`TutorialScenario.build()`) with 3 towns (Crown Keep, neutral Millbrook, Undead Bonehold) and a floating 5-step hint banner driven by `Hooks` (`onTownCaptured`, `onProductionBought`, `onTurnStart`, `onCombatRound`).
    * `Run Unit Tests` and `Run Balance Simulation` are hidden by default and unlocked via a 4-corner tap gesture on the main menu (`bottom-left → top-left → top-right → bottom-right`).
@@ -219,7 +219,7 @@ Designed for one-handed portrait play (`100dvh` viewport, no page bounce):
     "units": [ { "id": "u1", "type": "EMP_KNIGHT", "owner": "EMPIRE", "x": 4, "y": 6, "hp": 22, "mp": 12, "xp": 10, "bandId": "b1" } ]
   }
   ```
-* **Persistence:** Saves to `localStorage` under `emoji_warlords_save_1` plus an automatic `autosave` at the start of every human turn.
+* **Persistence:** Saves to `localStorage` under `lords_of_ilduria_save_1` plus an automatic `autosave` at the start of every human turn.
 
 ---
 
@@ -272,7 +272,7 @@ Accessible from the main menu after unlocking with the 4-corner gesture (`BL →
 ---
 
 ## 10. Procedural Audio (`MusicEngine`, `SfxEngine`) & Options
-- **Options Menu (`⚙️ Options`):** Submenu from the Main Menu containing independent **Music** and **SFX** On/Off toggles and `0–100%` volume sliders, persisted in `localStorage` (`emoji_warlords_music`, `emoji_warlords_music_vol`, `emoji_warlords_sfx`, `emoji_warlords_sfx_vol`).
+- **Options Menu (`⚙️ Options`):** Submenu from the Main Menu containing independent **Music** and **SFX** On/Off toggles and `0–100%` volume sliders, persisted in `localStorage` (`lords_of_ilduria_music`, `lords_of_ilduria_music_vol`, `lords_of_ilduria_sfx`, `lords_of_ilduria_sfx_vol`).
   - **Default Levels:** Both Music and SFX default to `50%` (`MusicEngine` max gain `0.36`, default `0.18`; `SfxEngine` max gain `2.0`, default `1.0`).
 - **Procedural Background Music (`MusicEngine`):** Zero-asset Web Audio synthesis of a medieval D-Dorian soundtrack (`Ballad Epic 48` form, `Estampie` 4/4 rhythm, `Rising` D–F–C–D harmony, `Lament` melody with `C` section recombination, `Rebec` lead, `Harp / Psaltery` pluck, `Low Cello / Strings` chord-following drone, `Frame drum` occasional boundary percussion, `Woodwind` counter-voice, and a `1.4 s` procedural stone-hall reverb) at `86 BPM` with an evolving 4-pass seed.
 - **Music Lab (`music_lab.html`):** Standalone interactive workbench committed alongside `index.html` for auditioning forms, rhythms, harmonies, melodies, voices, phrasing, room reverb, A/B snapshots, and clipboard recipe import/export.
