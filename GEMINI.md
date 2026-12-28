@@ -1,4 +1,4 @@
-# Project Conventions — Emoji Warlords
+# Project Conventions — Lords of Ilduria
 
 ## Architecture & Offline-First Rule
 - **Single-file game**: The entire game lives in `index.html` (HTML, CSS, JS, procedural pixel art, inline SVGs, and Web Audio synthesis). Do not introduce a build step or external runtime dependencies (no CDN fonts, images, or audio files).
