@@ -2918,6 +2918,53 @@
       return url;
     };
 
+    const getCrossedSwordsSprite = () => {
+      const k = 'hero_swords24';
+      if (cache.has(k)) return cache.get(k);
+      const pal = { A: '#1f1916', W: '#ffffff', S: '#cfd8dc', D: '#78909c', Y: '#ffe082', G: '#e5a024', B: '#a66812', H: '#6d4c41' };
+      const rows = [
+        '........................',
+        '........................',
+        '..AAA..............AAA..',
+        '..ASWA............AWSA..',
+        '..ASSWA..........AWSSA..',
+        '...ASDWA........AWDSA...',
+        '....ASDWA......AWDSA....',
+        '.....ASDWA....AWDSA.....',
+        '......ASDWA..AWDSA......',
+        '.......ASDWAAWDSA.......',
+        '........ASDAWDSA........',
+        '.........AAWDSA.........',
+        '.........AWDSAA.........',
+        '....A...AWDSADWA...A....',
+        '...AYA.AWDSAADDWA.AYA...',
+        '...AGYAWDSA..ADDWAYBA...',
+        '....AGYBDA....ADBYBA....',
+        '.....AGGA......AGGA.....',
+        '....AHABGA....AGBAHA....',
+        '..AAHA.ABGA..AGBA.AHAA..',
+        '.AYHA...AA....AA...AHYA.',
+        '.AGBA..............AGGA.',
+        '..AA................AA..',
+        '........................'
+      ];
+      const c = mkCanvas(24, 24), g = c.getContext('2d');
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const col = pal[row[x]];
+          if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+        }
+      });
+      cache.set(k, c);
+      return c;
+    };
+
+    const getCrossedSwordsDataUrl = () => {
+      const k = 'hero_swords24_url';
+      if (!cache.has(k)) cache.set(k, getCrossedSwordsSprite().toDataURL());
+      return cache.get(k);
+    };
+
     const getNeutralFlagDataUrl = () => {
       const k = 'nflag16_url';
       if (cache.has(k)) return cache.get(k);
@@ -3069,7 +3116,7 @@
       return cache.get(k);
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getNeutralFlagDataUrl, getBellDataUrl, getRoleSprite, getRoleDataUrl, clearCache: () => cache.clear() };
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getCrossedSwordsSprite, getCrossedSwordsDataUrl, getNeutralFlagDataUrl, getBellDataUrl, getRoleSprite, getRoleDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -5253,7 +5300,7 @@
       'EMP_SCOUT', 'EMP_GUARD', 'EMP_PALADIN', 'EMP_KNIGHT', 'EMP_EAGLE',
       'SYL_PIXIE', 'SYL_ELF', 'SYL_TROLL', 'SYL_UNICORN', 'SYL_DRAGON',
       'UND_BAT', 'UND_SKEL', 'UND_GHOUL', 'UND_WOLF', 'UND_DEMON',
-      'NEU_MILITIA', 'TOWN', 'FAC_EMPIRE', 'FAC_SYLVAN', 'FAC_UNDEAD', 'ROLE_HUMAN', 'ROLE_AI'
+      'NEU_MILITIA', 'TOWN', 'FAC_EMPIRE', 'FAC_SYLVAN', 'FAC_UNDEAD', 'ROLE_HUMAN', 'ROLE_AI', 'HERO_SWORDS'
     ];
     const TERRAINS = [
       { id: 'PLAINS', label: '🌿', title: 'Plains' },
@@ -5274,13 +5321,15 @@
     const unitPickerHtml = UNIT_KEYS.map(k => {
       const meta = k === 'TOWN'
         ? { name: 'Town', emoji: '🏰' }
-        : k === 'ROLE_HUMAN'
-          ? { name: 'Human Role Icon', emoji: '👤' }
-          : k === 'ROLE_AI'
-            ? { name: 'AI Crystal Orb', emoji: '🔮' }
-            : k.startsWith('FAC_')
-              ? { name: `${CONFIG.FACTIONS[k.slice(4)].name} Emblem`, emoji: CONFIG.FACTIONS[k.slice(4)].emoji }
-              : CONFIG.UNITS[k];
+        : k === 'HERO_SWORDS'
+          ? { name: 'Crossed Swords', emoji: '⚔️' }
+          : k === 'ROLE_HUMAN'
+            ? { name: 'Human Role Icon', emoji: '👤' }
+            : k === 'ROLE_AI'
+              ? { name: 'AI Crystal Orb', emoji: '🔮' }
+              : k.startsWith('FAC_')
+                ? { name: `${CONFIG.FACTIONS[k.slice(4)].name} Emblem`, emoji: CONFIG.FACTIONS[k.slice(4)].emoji }
+                : CONFIG.UNITS[k];
       return `<button class="ed-unit" data-unit="${k}" title="${meta.name}" style="width:28px;height:26px;font-size:15px;line-height:1;border-radius:6px;border:1.5px solid ${k === currentUnit ? '#fbbf24' : 'rgba(255,255,255,0.2)'};background:${k === currentUnit ? 'rgba(251,191,36,0.18)' : 'var(--bg-card)'};cursor:pointer;padding:0;">${meta.emoji}</button>`;
     }).join('');
 
@@ -5340,11 +5389,13 @@
       gridSize = 24;
       const titleEl = document.getElementById('modal-title');
       if (titleEl) titleEl.textContent = `Sprite Editor (${gridSize}×${gridSize})`;
-      const baseSprite = unitType.startsWith('ROLE_')
-        ? PixelArt.getRoleSprite(unitType.slice(5))
-        : isFac
-          ? PixelArt.getFactionSprite(unitType.slice(4))
-          : (unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType));
+      const baseSprite = unitType === 'HERO_SWORDS'
+        ? PixelArt.getCrossedSwordsSprite()
+        : unitType.startsWith('ROLE_')
+          ? PixelArt.getRoleSprite(unitType.slice(5))
+          : isFac
+            ? PixelArt.getFactionSprite(unitType.slice(4))
+            : (unitType === 'TOWN' ? PixelArt.getTownSprite(null) : PixelArt.getUnitSprite(unitType));
       const srcData = baseSprite.getContext('2d').getImageData(0, 0, gridSize, gridSize).data;
       const paletteSet = new Set();
       initialGrid = Array.from({ length: gridSize }, (_, y) =>
@@ -5631,9 +5682,13 @@
       ? `<button class="act-btn primary" id="m-continue">Resume Game</button>`
       : (hasAutosave ? `<button class="act-btn primary" id="m-continue">Continue Autosave</button>` : '');
 
+    const heroIconHtml = pixelArtMode
+      ? `<img class="pixel-sprite" src="${PixelArt.getCrossedSwordsDataUrl()}" width="48" height="48" alt="Crossed Swords">`
+      : '⚔️';
+
     openModal('', `
       <div class="menu-hero">
-        <div class="menu-hero-icon">⚔️</div>
+        <div class="menu-hero-icon">${heroIconHtml}</div>
         <div class="menu-hero-title">Lords of Ilduria</div>
       </div>
       ${continueBtn}
