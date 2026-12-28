@@ -2918,6 +2918,52 @@
       return url;
     };
 
+    const getCrossedSwordsDataUrl = () => {
+      const k = 'hero_swords24_url';
+      if (cache.has(k)) return cache.get(k);
+      const pal = { A: '#1f1916', W: '#ffffff', S: '#cfd8dc', D: '#78909c', Y: '#ffe082', G: '#e5a024', B: '#a66812', H: '#6d4c41' };
+      const half = [
+        '............',
+        '.AAA........',
+        '.AWWA.......',
+        '.AWWSA......',
+        '..AWWSA.....',
+        '...AWWSA....',
+        '....AWWSA...',
+        '.....AWWSA..',
+        '......AWWSA.',
+        '.......AWWSD',
+        '........AWWS',
+        '.........AWW',
+        '.........AWS',
+        '........AWSD',
+        '...AA..AWSDA',
+        '..AYGAAWSDA.',
+        '...AGYGGDA..',
+        '....ABGGYA..',
+        '...AHAABGA..',
+        '..AHAA..AA..',
+        '.AGHA.......',
+        '.AYGA.......',
+        '..AA........',
+        '............'
+      ];
+      const c = mkCanvas(24, 24), g = c.getContext('2d');
+      half.forEach((row, y) => {
+        for (let x = 0; x < 12; x++) {
+          const col = pal[row[x]];
+          if (col) {
+            g.fillStyle = col;
+            g.fillRect(x, y, 1, 1);
+            g.fillRect(23 - x, y, 1, 1);
+          }
+        }
+      });
+      const url = c.toDataURL();
+      cache.set(k, url);
+      return url;
+    };
+
     const getNeutralFlagDataUrl = () => {
       const k = 'nflag16_url';
       if (cache.has(k)) return cache.get(k);
@@ -3069,7 +3115,7 @@
       return cache.get(k);
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getNeutralFlagDataUrl, getBellDataUrl, getRoleSprite, getRoleDataUrl, clearCache: () => cache.clear() };
+    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getCrossedSwordsDataUrl, getNeutralFlagDataUrl, getBellDataUrl, getRoleSprite, getRoleDataUrl, clearCache: () => cache.clear() };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -5631,9 +5677,13 @@
       ? `<button class="act-btn primary" id="m-continue">Resume Game</button>`
       : (hasAutosave ? `<button class="act-btn primary" id="m-continue">Continue Autosave</button>` : '');
 
+    const heroIconHtml = pixelArtMode
+      ? `<img class="pixel-sprite" src="${PixelArt.getCrossedSwordsDataUrl()}" width="48" height="48" alt="Crossed Swords">`
+      : '⚔️';
+
     openModal('', `
       <div class="menu-hero">
-        <div class="menu-hero-icon">⚔️</div>
+        <div class="menu-hero-icon">${heroIconHtml}</div>
         <div class="menu-hero-title">Lords of Ilduria</div>
       </div>
       ${continueBtn}
