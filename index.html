@@ -2722,22 +2722,42 @@
           }
           break;
         }
-        case 'UND_SKEL': // Reaper-skeleton: sweeping crescent scythe, rounded bone skull, purple cloak & high-contrast ribs
-          r(15, 4, 1, 16, '#6d4c41'); // clean vertical scythe shaft
-          // Bold sweeping curved scythe blade extending outward and curving down cleanly
-          r(15, 3, 5, 2, '#90a4ae'); r(18, 5, 3, 2, '#90a4ae'); p(20, 7, '#90a4ae');
-          r(16, 4, 4, 1, '#f7f5f0'); r(19, 5, 2, 2, '#f7f5f0'); p(20, 8, '#f7f5f0');
-          // Broad, solid bone skull with rounded dome, flat grim brow, lower inward hollow-eyed glare & center jaw notch
-          r(9, 4, 4, 1, '#f7f5f0'); r(8, 5, 6, 4, '#e8e0cc');
-          p(10, 6, '#1f1916'); p(12, 6, '#1f1916'); p(10, 7, '#ff1744'); p(12, 7, '#ff1744'); // hollow-eyed glare
-          p(11, 8, '#37474f'); // single center jaw/mouth notch
-          r(6, 9, 9, 8, '#6a1b9a'); r(6, 15, 2, 3, '#38006b'); r(12, 15, 2, 3, '#38006b'); // purple cloak
-          // High-contrast ribcage & pelvis with dark 1px gaps
-          r(9, 9, 4, 1, '#e8e0cc'); r(9, 10, 4, 1, '#1f1916');
-          r(9, 11, 4, 1, '#e8e0cc'); r(9, 12, 4, 1, '#1f1916');
-          r(9, 13, 4, 1, '#9e9585'); r(9, 14, 4, 1, '#1f1916');
-          r(9, 16, 1, 4, '#e8e0cc'); r(12, 16, 1, 4, '#9e9585'); // bony legs
+        case 'UND_SKEL': { // User-supplied 24x24 Skeleton sprite (verbatim, pre-outlined)
+          const skelPal = { A: '#1f1916', B: '#6d4c41', C: '#f7f5f0', D: '#90a4ae', E: '#cfd8dc', F: '#e8e0cc', G: '#ff1744', H: '#6a1b9a', I: '#9e9585' };
+          const skelRows = [
+            '........................',
+            '................A.......',
+            '.........AAAA..ABAAA....',
+            '........ACCCCA.ADECCA...',
+            '.......AFFFFFFAADEEECA..',
+            '.......AFFAFAFAABAAECA..',
+            '.......AFFGFGFAABA.AEA..',
+            '......AHAFFAFA.ABA..AA..',
+            '.....AHHHAFFFAAABA......',
+            '.....AHHHAAAAHHABA......',
+            '.....AHHHIFFFHHABA......',
+            '.....AHHHAAFAHHFCA......',
+            '....AHHHAFFFFAHFCA......',
+            '....AHHHAAIAAAHABA......',
+            '....AHHHAFIIFAHABA......',
+            '....AHHHAIFFAAHABA......',
+            '....AHHAFIAAFAHABA......',
+            '.....AHAFA.AFA.ABA......',
+            '......AFFA.AFFAABA......',
+            '......AAAA.AAAA.A.......',
+            '........................',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          skelRows.forEach((row, y) => {
+            for (let x = 0; x < row.length; x++) {
+              const col = skelPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         case 'UND_GHOUL': { // User-supplied 24x24 Rotting Ghoul sprite (verbatim, pre-outlined)
           const ghoulPal = { A: '#1f1916', B: '#4e5d32', C: '#6b7a5e', D: '#ccff90', E: '#6a1b9a', F: '#8a9b6d', G: '#38006b', H: '#f7f5f0', I: '#455a64', J: '#546e7a' };
           const ghoulRows = [
@@ -2774,18 +2794,42 @@
           });
           break;
         }
-        case 'UND_WOLF': // Dire Wolf: lower head, shorter legs/neck, pointed snout, jagged purple-tinted back mane & magenta eye
-          p(15, 6, '#e8e0cc'); p(17, 6, '#e8e0cc'); // upright pointed ears
-          r(15, 7, 5, 3, '#78909c'); r(19, 8, 3, 2, '#90a4ae'); p(18, 8, '#ff4081'); // lowered head, sharp snout & magenta eye
-          r(11, 10, 6, 4, '#455a64'); r(6, 11, 6, 3, '#455a64'); // agile torso
-          // Jagged purple-tinted dire fur spikes along back (pops on mountains)
-          p(7, 10, '#ab47bc'); p(9, 9, '#ab47bc'); p(11, 9, '#6a1b9a'); p(13, 9, '#ab47bc'); r(8, 10, 6, 1, '#6a1b9a');
-          line(5, 11, 2, 13, '#78909c'); line(4, 12, 2, 14, '#546e7a'); // bushy tail
-          r(6, 13, 3, 3, '#37474f'); line(7, 16, 5, 19, '#37474f'); p(6, 19, '#90a4ae'); // shorter back haunched leg
-          line(8, 15, 8, 19, '#1f1916');
-          line(15, 14, 17, 19, '#37474f'); p(18, 19, '#90a4ae'); // shorter front striding leg
-          line(14, 14, 14, 19, '#1f1916');
+        case 'UND_WOLF': { // User-supplied 24x24 Dire Wolf sprite (verbatim, pre-outlined)
+          const wolfPal = { A: '#1f1916', B: '#455a64', C: '#ab47bc', D: '#90a4ae', E: '#37474f', F: '#6a1b9a', G: '#ff4081', H: '#e8e0cc' };
+          const wolfRows = [
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '..................A.....',
+            '.............AAA.AB.A...',
+            '...........AACCCADBAE...',
+            '..........ACCFFCABBBA...',
+            '......AAAAFFBBFFEBABBA..',
+            '....AABBBBBBBBFEEBBGEA..',
+            '...ABABBBBBBBBBADDDDDDAA',
+            '..ABABBBBBBBBBBEADDAADDA',
+            '..ABABBBAEBABBBEEAADAHA.',
+            '.ABEABBBAAEABBEEAA.AHA..',
+            'AEEAABBAEEAABBAAAA..A...',
+            '.AA.ABAEEA.ABA.AEA......',
+            '...ABA.AEA..ABA.AEA.....',
+            '...ABA..EEA.ABA..EEA....',
+            '...ABDA.AAA.ABDA.AAA....',
+            '....AAA......AAA........',
+            '........................',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          wolfRows.forEach((row, y) => {
+            for (let x = 0; x < row.length; x++) {
+              const col = wolfPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         case 'UND_DEMON': { // User-supplied 24x24 Abyssal Oni sprite (verbatim, pre-outlined)
           const oniPal = { A: '#1f1916', B: '#f4bf45', C: '#cfd8dc', D: '#e5a024', E: '#546e7a', F: '#455a64', G: '#c45b58', H: '#a83c3c', I: '#6e2226', J: '#f7f5f0', K: '#8c2d30', L: '#463b30', M: '#ab47bc', N: '#ffe082', O: '#6a1b9a', P: '#4a148c' };
           const oniRows = [
@@ -2831,7 +2875,7 @@
           break;
       }
 
-      const outlined = (type === 'EMP_EAGLE' || type === 'UND_BAT' || type === 'UND_DEMON' || type === 'UND_GHOUL') ? c : addOutline(c, '#1f1916');
+      const outlined = (type === 'EMP_EAGLE' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
       if (type === 'EMP_GUARD') {
         const og = outlined.getContext('2d');
         [[4,8],[4,15],[9,3],[14,1],[16,1]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
