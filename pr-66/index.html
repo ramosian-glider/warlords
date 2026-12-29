@@ -2766,29 +2766,42 @@
           line(15, 14, 17, 19, '#37474f'); p(18, 19, '#90a4ae'); // shorter front striding leg
           line(14, 14, 14, 19, '#1f1916');
           break;
-        case 'UND_DEMON': // Gen 2 Abyssal Oni: towering silhouette, sweeping curved horns, 3-tone crimson torso, Blight armor & spiked iron kanabo
-          // Massive spiked iron kanabo war-club on the right
-          r(19, 12, 2, 7, '#463b30'); p(19, 12, '#6d4c41'); // heavy wooden haft
-          r(18, 2, 4, 10, '#455a64'); r(18, 2, 2, 10, '#546e7a'); p(19, 1, '#cfd8dc'); // iron club head
-          p(17, 3, '#f7f5f0'); p(22, 4, '#f7f5f0'); p(17, 6, '#f7f5f0'); p(22, 7, '#f7f5f0'); p(17, 9, '#f7f5f0'); // crisp iron studs
-          // Sweeping curved ivory-gold horns
-          p(5, 1, '#ffe082'); p(6, 2, '#f4bf45'); p(7, 3, '#e5a024'); p(8, 4, '#e5a024');
-          p(15, 1, '#ffe082'); p(14, 2, '#f4bf45'); p(13, 3, '#e5a024'); p(12, 4, '#e5a024');
-          // Fierce crimson Oni head with glowing eyes & white fangs
-          r(7, 4, 7, 5, '#a83c3c'); r(7, 4, 4, 2, '#c45b58'); r(13, 5, 1, 4, '#6e2226');
-          p(9, 6, '#ffe082'); p(12, 6, '#ffe082'); // glowing eyes
-          r(9, 8, 4, 1, '#1f1916'); p(9, 8, '#f7f5f0'); p(12, 8, '#f7f5f0'); // fangs
-          // Broad muscular crimson shoulders & torso
-          r(4, 9, 13, 6, '#a83c3c'); r(4, 9, 5, 2, '#c45b58'); r(14, 9, 3, 6, '#6e2226');
-          r(4, 10, 2, 5, '#8c2d30'); p(4, 10, '#c45b58'); // left clenched arm
-          r(16, 11, 3, 2, '#a83c3c'); r(18, 12, 2, 2, '#c45b58'); // right arm gripping kanabo
-          // Plated Blight purple waistguard & gold belt clasp
-          r(6, 13, 9, 4, '#6a1b9a'); r(6, 13, 7, 1, '#ab47bc'); r(13, 14, 2, 3, '#4a148c');
-          r(9, 13, 3, 2, '#f4bf45'); p(10, 13, '#ffe082'); // gold belt buckle
-          // Heavy planted legs & dark iron greaves
-          r(5, 17, 4, 4, '#6e2226'); r(5, 17, 2, 2, '#8c2d30'); r(5, 19, 4, 2, '#4a148c');
-          r(12, 17, 4, 4, '#6e2226'); r(12, 17, 2, 2, '#8c2d30'); r(12, 19, 4, 2, '#4a148c');
+        case 'UND_DEMON': { // User-supplied 24x24 Abyssal Oni sprite (verbatim, pre-outlined)
+          const oniPal = { A: '#1f1916', B: '#f4bf45', C: '#cfd8dc', D: '#e5a024', E: '#546e7a', F: '#455a64', G: '#c45b58', H: '#a83c3c', I: '#6e2226', J: '#f7f5f0', K: '#8c2d30', L: '#463b30', M: '#ab47bc', N: '#ffe082', O: '#6a1b9a', P: '#4a148c' };
+          const oniRows = [
+            '......A.......A...AAA...',
+            '.....ABA.....ABA.AACAAA.',
+            '.....ABBA...ABDAAAEEFFA.',
+            '.....ADDBAAABDDAACEEFFAA',
+            '......ABGGGHHBA.AAEEFFCA',
+            '......AGGAGHAIA.AAEEFFAA',
+            '......AHHDAADIA.ACEEFFAA',
+            '......AHHHHHHIA.AAEEFFCA',
+            '...AAAAHHJAAJIAAAAEEFFAA',
+            '...AGGGGGHHHHHIIICEEFFA.',
+            '...AGKGGGHHHHHIIIAEEFFA.',
+            '...AKKHHHHHHHHIIHHHEFFA.',
+            '...AKKHHHHHHHHIIHHGGLAA.',
+            '...AKKMMMBNBMOOIIAGGLA..',
+            '...AKKOOOBBBOPPIIAALLA..',
+            '...AAAOOOOOOOPPAAAALLA..',
+            '....AAOOOOOOOPPAA.ALLA..',
+            '....AKKIIAAAKKIIA.ALLA..',
+            '....AKKIIA.AKKIIA.ALLA..',
+            '....APPPPA.APPPPA.AAAA..',
+            '....APPPPA.APPPPA.......',
+            '....AAAAAA.AAAAAA.......',
+            '........................',
+            '........................'
+          ];
+          oniRows.forEach((row, y) => {
+            for (let x = 0; x < row.length; x++) {
+              const col = oniPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         default: // Neutral Militia: muted brown/grey peasant guard with slim side shield, clear legs & tall spear
           line(17, 5, 17, 20, '#6d4c41'); r(17, 2, 1, 2, '#cfd8dc'); r(16, 4, 3, 1, '#90a4ae'); // tall pike tip + crossbar
           r(11, 5, 4, 2, '#6d4c41'); r(11, 7, 4, 2, '#d7ccc8'); // cap & face
@@ -2798,7 +2811,7 @@
           break;
       }
 
-      const outlined = (type === 'EMP_EAGLE' || type === 'UND_BAT') ? c : addOutline(c, '#1f1916');
+      const outlined = (type === 'EMP_EAGLE' || type === 'UND_BAT' || type === 'UND_DEMON') ? c : addOutline(c, '#1f1916');
       if (type === 'EMP_GUARD') {
         const og = outlined.getContext('2d');
         [[4,8],[4,15],[9,3],[14,1],[16,1]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
