@@ -2549,26 +2549,42 @@
           });
           break;
         }
-        case 'EMP_PALADIN': // Gen 2 Paladin: plumed golden greathelm, 3-tone silver/blue armor, cross kite shield & two-tone broadsword
-          // Two-tone silver broadsword cleanly separated on the right
-          p(19, 2, '#f7f5f0'); r(18, 3, 1, 10, '#f7f5f0'); r(19, 3, 1, 10, '#cfd8dc');
-          r(17, 13, 4, 1, '#ffe082'); r(17, 14, 4, 1, '#e5a024'); r(18, 15, 2, 2, '#6d4c41'); p(18, 17, '#e5a024');
-          // Sweeping white/blue helm plume & 3-tone golden T-visor greathelm
-          r(9, 2, 4, 1, '#f7f5f0'); r(8, 3, 3, 1, '#cfd8dc'); p(12, 3, '#1e88e5');
-          r(10, 4, 5, 5, '#f4bf45'); r(10, 4, 3, 1, '#ffe082'); r(14, 5, 1, 4, '#e5a024');
-          r(11, 6, 3, 1, '#1f1916'); r(12, 7, 1, 2, '#1f1916'); // crisp T-visor
-          r(10, 9, 5, 1, '#1f1916'); // neckline separation
-          // 3-tone steel breastplate, blue tabard & armored greaves
-          r(10, 10, 5, 4, '#cfd8dc'); r(10, 10, 3, 2, '#f7f5f0'); r(14, 10, 1, 4, '#90a4ae');
-          r(15, 11, 2, 2, '#cfd8dc'); p(17, 12, '#e5a024'); // gauntlet reaching to hilt
-          r(10, 14, 5, 3, '#1e88e5'); r(14, 14, 1, 3, '#1565c0'); r(12, 14, 1, 3, '#ffe082');
-          r(10, 17, 2, 3, '#f4bf45'); p(10, 17, '#ffe082'); r(13, 17, 2, 3, '#e5a024');
-          // Shaded kite shield on the left with golden cross & crisp dark right border
-          r(4, 9, 6, 6, '#cfd8dc'); r(4, 9, 3, 1, '#f7f5f0'); r(5, 15, 4, 2, '#90a4ae'); r(6, 17, 2, 1, '#90a4ae');
-          r(5, 10, 4, 5, '#1e88e5'); r(6, 15, 2, 1, '#1565c0');
-          r(6, 11, 2, 4, '#ffe082'); r(5, 12, 4, 1, '#f4bf45');
-          r(10, 9, 1, 6, '#1f1916'); p(9, 15, '#1f1916'); p(9, 16, '#1f1916');
+        case 'EMP_PALADIN': { // User-supplied 24x24 Paladin sprite (verbatim, pre-outlined)
+          const palPal = { A: '#1f1916', B: '#f7f5f0', C: '#cfd8dc', D: '#1e88e5', E: '#f4bf45', F: '#ffe082', G: '#e5a024', H: '#1565c0', I: '#90a4ae', J: '#6d4c41' };
+          const palRows = [
+            '.........AAAA......A....',
+            '........ABBBBA....ACA...',
+            '.......ABCCADA...ABCA...',
+            '........ACAEFGA..ABCA...',
+            '.........AGEEEGA.ABCA...',
+            '.........AGAAAAA.ABCA...',
+            '.........AGGGAGA.ABCA...',
+            '........AAEEGAGA.ABCA...',
+            '...AAAAAAFAAGAGEAABCA...',
+            '...AGGGGGAAAAAAGGABCA...',
+            '..AGDDHHHGACBCIAGABCA...',
+            '..AGDDEHHGACCCIAAABCA...',
+            '..AGDEEEHGAICIIAGEGGGA..',
+            '..AGDDEHHGAJJJAACAJJA...',
+            '..AGDDEHHGADGDHAAAJJA...',
+            '...AGDHHGAHDGDHA.AJA....',
+            '....AGHGAAAHEHAA.AJA....',
+            '.....AGAAFEAAAGA.AEA....',
+            '......A.AGGA.AGA..A.....',
+            '........AJJA.AJJA.......',
+            '........AAA..AAAA.......',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          palRows.forEach((row, y) => {
+            for (let x = 0; x < row.length; x++) {
+              const col = palPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         case 'EMP_KNIGHT': // Heavy Knight: user's refined 24x24 jousting knight (silver-trimmed blue barding, sweeping cape & silver-tipped lance)
           // Brown warhorse facing right with pointed ear, lighter muzzle & white fetlocks
           r(4, 11, 1, 3, '#463b30'); p(3, 13, '#463b30'); // dark tail
@@ -2901,7 +2917,7 @@
           break;
       }
 
-      const outlined = (type === 'EMP_GUARD' || type === 'EMP_EAGLE' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
+      const outlined = (type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_EAGLE' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
       if (type === 'EMP_KNIGHT') {
         const og = outlined.getContext('2d');
         [[9,2],[14,2],[22,4],[21,5],[20,6],[21,6],[11,15]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
