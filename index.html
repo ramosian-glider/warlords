@@ -2723,24 +2723,42 @@
           });
           break;
         }
-        case 'SYL_ELF': // Gen 2 Sylvan Archer: pointed forest hood, shoulder quiver, shaded tunic & tall recurve longbow
-          // Quiver & white fletching peeking over left shoulder
-          p(6, 5, '#f7f5f0'); p(7, 4, '#f7f5f0'); r(6, 6, 2, 4, '#6d4c41'); p(7, 6, '#e5a024');
-          // Pointed Sylvan hood & face
-          p(10, 2, '#1b5e20'); r(9, 3, 4, 2, '#43a047'); r(8, 5, 6, 2, '#2e7d32'); r(9, 4, 2, 1, '#81c784');
-          r(10, 6, 4, 3, '#ffe0b2'); p(13, 7, '#1f1916'); // face + eye
-          // Shaded forest cloak, leather jerkin & gold belt
-          r(7, 9, 3, 5, '#1b5e20'); r(8, 9, 2, 4, '#2e7d32'); // back cloak
-          r(9, 9, 5, 4, '#6d4c41'); r(9, 9, 3, 1, '#43a047'); r(9, 13, 5, 1, '#f4bf45');
-          r(13, 10, 3, 1, '#43a047'); p(16, 10, '#ffe0b2'); // outstretched bow arm
-          // Striding leggings & dark leather boots
-          r(8, 14, 2, 3, '#1b5e20'); r(12, 14, 2, 3, '#1b5e20');
-          r(7, 17, 2, 3, '#463b30'); r(12, 17, 2, 3, '#463b30');
-          // Tall curved recurve longbow & nocked arrow
-          p(16, 3, '#e5a024'); p(17, 4, '#6d4c41'); p(18, 5, '#6d4c41'); r(19, 6, 1, 8, '#6d4c41'); p(19, 6, '#8d6e63'); p(18, 14, '#6d4c41'); p(17, 15, '#6d4c41'); p(16, 16, '#e5a024');
-          line(16, 4, 16, 15, '#78909c'); // dimmed bowstring so arrow shaft stays dominant
-          r(14, 9, 6, 1, '#f7f5f0'); p(20, 9, '#cfd8dc'); // nocked arrow + steel tip
+        case 'SYL_ELF': { // User-supplied 24x24 Sylvan Archer sprite (verbatim, pre-outlined)
+          const elfPal = { A: '#1f1916', B: '#1b5e20', C: '#43a047', D: '#e5a024', E: '#f7f5f0', G: '#78909c', H: '#6d4c41', I: '#2e7d32', J: '#ffe0b2', N: '#463b30' };
+          const elfRows = [
+            '........................',
+            '........................',
+            '.....AA.AAA....AA.......',
+            '.....ADAICCAA..ADA......',
+            '......ADDBCCCA..HHA.....',
+            '....AAABICCCCCAE.AHA....',
+            '...AAEABNNJJJAE..AHA....',
+            '...AEGAAJNEAJE....AHA...',
+            '....AHHANEEEEA....AHA...',
+            '....ANNINNJEJAAAAAAHAA..',
+            '...ACCHHEEHEEEEEEEEEEDA.',
+            '...ABINNEEBHCBBBNNHEAA..',
+            '....AANABBHECAAAAAAHA...',
+            '.....ANABCCHEA....AHA...',
+            '......AANHDDNE....AHA...',
+            '......ABICIICAE..AHA....',
+            '......ABCCBBCBAEAHA.....',
+            '......ABIAAAIBAADA......',
+            '.....ABIBA.AIIIAA.......',
+            '.....AHHA...AHHA........',
+            '.....ANA....ANNA........',
+            '....ANHA....ANNHA.......',
+            '....AAAA....AAAAA.......',
+            '........................'
+          ];
+          elfRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = elfPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         case 'SYL_TROLL': { // User-supplied 24x24 Moss Troll sprite (verbatim, pre-outlined)
           const trollPal = { A: '#1f1916', B: '#6d4c41', C: '#9ccc65', D: '#556b2f', E: '#2e7d32', G: '#f7f5f0', H: '#463b30', I: '#4e5d32', J: '#3e4a27', K: '#fff59d' };
           const trollRows = [
@@ -3041,7 +3059,7 @@
           break;
       }
 
-      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_PIXIE' || type === 'SYL_TROLL' || type === 'SYL_UNICORN' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
+      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_PIXIE' || type === 'SYL_ELF' || type === 'SYL_TROLL' || type === 'SYL_UNICORN' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
       if (type === 'NEU_MILITIA') {
         const og = outlined.getContext('2d');
         [[16,1],[18,1],[19,3],[19,5],[8,9],[9,20]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
