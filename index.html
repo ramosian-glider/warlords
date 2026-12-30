@@ -2504,105 +2504,181 @@
       };
 
       switch (type) {
-        case 'EMP_SCOUT': // Agile hooded Crown scout: pointed cowl, shadowed face, swept cloak, striding stance & gold-hilted dirk
-          p(12, 3, '#64b5f6'); r(11, 4, 4, 1, '#64b5f6'); r(10, 5, 5, 3, '#1976d2'); r(12, 6, 3, 2, '#1f1916'); p(13, 7, '#d7ccc8'); // pointed hood & shadowed face
-          r(9, 8, 5, 2, '#0d47a1'); r(7, 10, 3, 5, '#0d47a1'); r(8, 10, 2, 4, '#1976d2'); p(7, 15, '#0d47a1'); // swept-back ranger cloak
-          r(10, 10, 4, 4, '#6d4c41'); r(10, 13, 4, 1, '#f4bf45'); // leaner leather jerkin & gold belt
-          r(9, 14, 2, 3, '#455a64'); r(13, 14, 2, 3, '#455a64'); // striding trousers
-          r(8, 17, 2, 3, '#463b30'); r(13, 17, 2, 3, '#463b30'); // striding boots
-          p(14, 11, '#6d4c41'); r(15, 10, 1, 3, '#f4bf45'); // hilt & gold crossguard
-          p(16, 10, '#cfd8dc'); p(17, 9, '#f7f5f0'); p(18, 8, '#f7f5f0'); p(19, 7, '#f7f5f0'); // tapered shortsword/dirk
+        case 'EMP_SCOUT': { // User-supplied 24x24 Shadow Scout sprite (verbatim, pre-outlined)
+          const scoutPal = { A: '#1f1916', B: '#64b5f6', C: '#1976d2', D: '#d7ccc8', E: '#f7f5f0', F: '#0d47a1', G: '#6d4c41', H: '#f4bf45', I: '#cfd8dc', J: '#455a64', K: '#463b30' };
+          const scoutRows = [
+            '........................',
+            '..........AAAA..........',
+            '.........ACCCCA.........',
+            '.........AFCCCCA........',
+            '........AFCCAAACA....AA.',
+            '........AFCADADFA...AEA.',
+            '........AFCAAAAFA..AEEA.',
+            '........AFFCAAFA..AEEA..',
+            '.......ACCFFFFA..AEEA...',
+            '......ACCCCCCKFAGEEA....',
+            '.....ACCAACGKFFFAGA.....',
+            '....ACCAGAGKCFAGGAG.....',
+            '...ACCFAGAGHHA.AA.......',
+            '..ACCFFFAFCCCCA.........',
+            '...AAFFFAJJAAJJA........',
+            '.....AAAJJA.AKJA........',
+            '.......AKKA..AKA........',
+            '......AKKA...AKA........',
+            '......AGA....AKGA.......',
+            '......AAA....AAAA.......',
+            '........................',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          scoutRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = scoutPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
-        case 'EMP_GUARD': // Royal Guard: symmetrical legs, foreground spear + gold fist & shaded shield
-          r(10, 4, 4, 3, '#90a4ae'); r(11, 4, 2, 1, '#cfd8dc'); p(11, 5, '#455a64'); r(10, 7, 4, 2, '#455a64'); // steel helm + subtle brow hint
-          r(11, 9, 4, 5, '#1976d2'); r(12, 10, 1, 3, '#f4bf45'); // blue cuirass & 1px gold stripe
-          r(10, 15, 2, 5, '#90a4ae'); p(11, 14, '#90a4ae'); r(13, 14, 2, 6, '#90a4ae'); r(12, 14, 1, 6, '#1f1916'); // symmetrical legs
-          r(10, 18, 2, 2, '#455a64'); r(13, 18, 2, 2, '#455a64');
-          r(15, 6, 1, 14, '#6d4c41'); p(15, 2, '#f7f5f0'); r(15, 3, 1, 3, '#f7f5f0'); // spear
-          p(15, 10, '#1f1916'); p(15, 13, '#1f1916'); r(14, 11, 1, 2, '#1f1916'); r(15, 11, 1, 2, '#f4bf45'); // gold fist
-          r(5, 9, 5, 6, '#1565c0'); r(5, 9, 2, 1, '#1976d2'); p(5, 10, '#1976d2'); // shaded shield rim
-          r(6, 10, 3, 4, '#42a5f5'); r(7, 11, 1, 2, '#f4bf45'); r(10, 9, 1, 6, '#1f1916'); // shield center & divider
+        }
+        case 'EMP_GUARD': { // User-supplied 24x24 Royal Guard sprite (verbatim, pre-outlined)
+          const guardPal = { A: '#1f1916', B: '#f7f5f0', C: '#42a5f5', D: '#1976d2', E: '#1565c0', F: '#90a4ae', G: '#cfd8dc', H: '#6d4c41', I: '#ffcc80', J: '#455a64', K: '#f4bf45', L: '#463b30', M: '#e8e0cc' };
+          const guardRows = [
+            '..................A.....',
+            '.........AAA.....ABA....',
+            '........ACDDA....ABA....',
+            '......AECEFFFA...ABA....',
+            '.......AAFFFFFA.AGGBA...',
+            '........AFFFFFA..AGA....',
+            '........AFAAFAA..AHA....',
+            '........AFFIFIA..AHA....',
+            '.......AAFFIIIAA.AHA....',
+            '......AGFAJAAAFFAAHA....',
+            '....AAAAAAAJJDAFFAHA....',
+            '....ACCCCDADKDAJAAHA....',
+            '....ACDKDEADKDAJFLMMA...',
+            '....ADKKKEADKDAAFLMMA...',
+            '....ADDKDEAHHHA.AAHA....',
+            '....ADEKEEADKDA..AHA....',
+            '.....AEEEADEADDA.AHA....',
+            '......AEAJJAAJJA.AHA....',
+            '.......AJJJAAJJA.AHA....',
+            '.......ALLA.ALLA.AHA....',
+            '.......AHHA.ALHHAAHA....',
+            '.......AAAA.AAAAAAAA....',
+            '........................',
+            '........................'
+          ];
+          guardRows.forEach((row, y) => {
+            for (let x = 0; x < row.length; x++) {
+              const col = guardPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
-        case 'EMP_PALADIN': // Gen 2 Paladin: plumed golden greathelm, 3-tone silver/blue armor, cross kite shield & two-tone broadsword
-          // Two-tone silver broadsword cleanly separated on the right
-          p(19, 2, '#f7f5f0'); r(18, 3, 1, 10, '#f7f5f0'); r(19, 3, 1, 10, '#cfd8dc');
-          r(17, 13, 4, 1, '#ffe082'); r(17, 14, 4, 1, '#e5a024'); r(18, 15, 2, 2, '#6d4c41'); p(18, 17, '#e5a024');
-          // Sweeping white/blue helm plume & 3-tone golden T-visor greathelm
-          r(9, 2, 4, 1, '#f7f5f0'); r(8, 3, 3, 1, '#cfd8dc'); p(12, 3, '#1e88e5');
-          r(10, 4, 5, 5, '#f4bf45'); r(10, 4, 3, 1, '#ffe082'); r(14, 5, 1, 4, '#e5a024');
-          r(11, 6, 3, 1, '#1f1916'); r(12, 7, 1, 2, '#1f1916'); // crisp T-visor
-          r(10, 9, 5, 1, '#1f1916'); // neckline separation
-          // 3-tone steel breastplate, blue tabard & armored greaves
-          r(10, 10, 5, 4, '#cfd8dc'); r(10, 10, 3, 2, '#f7f5f0'); r(14, 10, 1, 4, '#90a4ae');
-          r(15, 11, 2, 2, '#cfd8dc'); p(17, 12, '#e5a024'); // gauntlet reaching to hilt
-          r(10, 14, 5, 3, '#1e88e5'); r(14, 14, 1, 3, '#1565c0'); r(12, 14, 1, 3, '#ffe082');
-          r(10, 17, 2, 3, '#f4bf45'); p(10, 17, '#ffe082'); r(13, 17, 2, 3, '#e5a024');
-          // Shaded kite shield on the left with golden cross & crisp dark right border
-          r(4, 9, 6, 6, '#cfd8dc'); r(4, 9, 3, 1, '#f7f5f0'); r(5, 15, 4, 2, '#90a4ae'); r(6, 17, 2, 1, '#90a4ae');
-          r(5, 10, 4, 5, '#1e88e5'); r(6, 15, 2, 1, '#1565c0');
-          r(6, 11, 2, 4, '#ffe082'); r(5, 12, 4, 1, '#f4bf45');
-          r(10, 9, 1, 6, '#1f1916'); p(9, 15, '#1f1916'); p(9, 16, '#1f1916');
+        }
+        case 'EMP_PALADIN': { // User-supplied 24x24 Paladin sprite (verbatim, pre-outlined)
+          const palPal = { A: '#1f1916', B: '#f7f5f0', C: '#cfd8dc', D: '#1e88e5', E: '#f4bf45', F: '#ffe082', G: '#e5a024', H: '#1565c0', I: '#90a4ae', J: '#6d4c41' };
+          const palRows = [
+            '.........AAAA......A....',
+            '........ABBBBA....ACA...',
+            '.......ABCCADA...ABCA...',
+            '........ACAEFGA..ABCA...',
+            '.........AGEEEGA.ABCA...',
+            '.........AGAAAAA.ABCA...',
+            '.........AGGGAGA.ABCA...',
+            '........AAEEGAGA.ABCA...',
+            '...AAAAAAFAAGAGEAABCA...',
+            '...AGGGGGAAAAAAGGABCA...',
+            '..AGDDHHHGACBCIAGABCA...',
+            '..AGDDEHHGACCCIAAABCA...',
+            '..AGDEEEHGAICIIAGEGGGA..',
+            '..AGDDEHHGAJJJAACAJJA...',
+            '..AGDDEHHGADGDHAAAJJA...',
+            '...AGDHHGAHDGDHA.AJA....',
+            '....AGHGAAAHEHAA.AJA....',
+            '.....AGAAFEAAAGA.AEA....',
+            '......A.AGGA.AGA..A.....',
+            '........AJJA.AJJA.......',
+            '........AAA..AAAA.......',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          palRows.forEach((row, y) => {
+            for (let x = 0; x < row.length; x++) {
+              const col = palPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
-        case 'EMP_KNIGHT': // Heavy Knight: user's refined 24x24 jousting knight (silver-trimmed blue barding, sweeping cape & silver-tipped lance)
-          // Brown warhorse facing right with pointed ear, lighter muzzle & white fetlocks
-          r(4, 11, 1, 3, '#463b30'); p(3, 13, '#463b30'); // dark tail
-          r(5, 11, 11, 4, '#6d4c41'); // horse barrel
-          r(15, 8, 2, 4, '#6d4c41'); p(16, 6, '#6d4c41'); r(16, 7, 3, 3, '#6d4c41'); r(19, 8, 2, 2, '#8d6e63');
-          r(6, 16, 2, 4, '#463b30'); r(13, 16, 2, 4, '#463b30'); p(6, 19, '#f7f5f0'); p(13, 19, '#f7f5f0');
-          // Blue horse barding with crisp silver (#cfd8dc) edge & bottom trim + sweeping blue cape
-          r(5, 11, 11, 4, '#1976d2');
-          r(5, 11, 1, 4, '#cfd8dc'); r(5, 15, 4, 1, '#cfd8dc'); r(11, 15, 5, 1, '#cfd8dc'); // silver barding trim
-          p(15, 11, '#cfd8dc'); p(15, 12, '#cfd8dc'); p(15, 13, '#cfd8dc'); p(15, 14, '#cfd8dc');
-          r(7, 7, 3, 1, '#1976d2'); r(6, 8, 4, 1, '#1976d2'); r(6, 9, 3, 1, '#1976d2'); p(7, 10, '#1976d2'); r(9, 9, 1, 2, '#1f1916');
-          // Dark-steel armored rider torso, gloved hand & steel leg/stirrup
-          r(10, 9, 3, 3, '#546e7a'); r(10, 10, 4, 1, '#1f1916'); p(13, 9, '#ffcc80');
-          p(10, 11, '#546e7a'); p(10, 12, '#546e7a'); p(9, 13, '#546e7a');
-          // Clean diagonal blue-and-white lance with bright silver (#cfd8dc) tip
-          p(7, 11, '#1f1916'); p(9, 11, '#1f1916'); p(9, 14, '#1f1916'); p(11, 11, '#1f1916'); p(11, 12, '#1f1916');
-          p(10, 13, '#1f1916'); p(12, 10, '#1f1916'); p(12, 11, '#1f1916'); p(11, 14, '#1f1916'); p(13, 12, '#1f1916'); p(14, 11, '#1f1916');
-          p(11, 13, '#f7f5f0'); p(12, 12, '#1976d2'); p(14, 10, '#f7f5f0'); p(15, 9, '#1976d2');
-          p(16, 8, '#1976d2'); p(17, 7, '#f7f5f0'); p(18, 6, '#1976d2'); p(19, 5, '#1976d2');
-          p(20, 4, '#cfd8dc'); p(21, 3, '#cfd8dc'); // bright silver lance tip
-          p(15, 8, '#1f1916'); p(15, 10, '#1f1916'); p(16, 7, '#1f1916'); p(16, 9, '#1f1916'); p(17, 8, '#1f1916'); p(18, 7, '#1f1916');
-          // Steel T-visor helmet with crisp dark neckline & neck separation
-          r(10, 3, 4, 5, '#90a4ae'); r(11, 3, 2, 1, '#cfd8dc');
-          r(11, 5, 3, 1, '#1f1916'); r(12, 6, 1, 1, '#1f1916');
-          r(10, 8, 4, 1, '#1f1916'); r(14, 6, 1, 4, '#1f1916');
+        }
+        case 'EMP_KNIGHT': { // User-supplied 24x24 Heavy Knight sprite (verbatim, pre-outlined)
+          const knightPal = { K: '#1f1916', B: '#1976d2', W: '#f7f5f0', S: '#cfd8dc', G: '#90a4ae', N: '#6d4c41', n: '#463b30', O: '#e5a024' };
+          const knightRows = [
+            '........................',
+            '........KKK........KK...',
+            '.......KBBBK......KWK...',
+            '.......KBKGSK....KWK....',
+            '........KGSSSK..KNK.....',
+            '........KGSKKK.KNK......',
+            '........KGGSSKKNK.K.K...',
+            '.......KSSKKKGSKKKNKK...',
+            '......KKKKKSGNGKnKNNK...',
+            '.....KBBBBBKNKKnKNNKNK..',
+            '.....KBBOBBKKKnKNnNNNNK.',
+            '....KKBOOOBKSKKNNnKKNNK.',
+            '...KnKBBOBBKGBNNNK..KK..',
+            '..KnKBKBOBKSKBBNNK......',
+            '..KnKBBKBKGSKBBBBK......',
+            '..KnKBBBKKSKBBBBOK......',
+            '.KnKKOOOOKGSKOOOKnK.....',
+            '.KK.KNNKnKKKKKNKKnnK....',
+            '...KNNKnK....KNK.KnK....',
+            '...KNK.KK....KNKKnK.....',
+            '...KNK.KnK...KNKKK......',
+            '...KNK..KK...KNK........',
+            '....KK.......KKK........',
+            '........................'
+          ];
+          knightRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = knightPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
-        case 'EMP_EAGLE': { // User's hand-crafted 24x24 soaring Bald Eagle with royal-blue Empire collar
+        }
+        case 'EMP_EAGLE': { // User-supplied 24x24 Giant Eagle sprite (verbatim, pre-outlined)
           const pal = {
-            A: '#1f1916', B: '#463b30', C: '#6d4c41', D: '#f7f5f0', E: '#bcaaa4',
-            F: '#d7ccc8', G: '#ff8f00', H: '#f4bf45', I: '#8d6e63', J: '#1976d2'
+            A: '#1f1916', B: '#463b30', C: '#6d4c41', D: '#d7ccc8', E: '#f7f5f0',
+            F: '#f4bf45', G: '#ff8f00', H: '#1976d2', I: '#bcaaa4'
           };
           const rows = [
             '........................',
             '...AAAAAAA..............',
-            '...AABBBBAAAA...........',
-            '....AABCCBBBBA..........',
-            '.AAAAAAAACCCBA..........',
-            '.ABBBBBBBABCCA..........',
-            '.ABBCCCCCBABBAAAAAA.....',
-            '..ABBCCCCCCABDEFFFFA....',
-            '...ABBCCCCCCAJEEFAAAAAA.',
-            '...AAABBCCCCADEEEDAHHHA.',
-            '.....ABBBBCIAGEEEEEHHGA.',
-            '.....AAAAABBBDEFEEEAAGA.',
-            '........ABBCIJICAAA.AAA.',
-            '......AAABCIBIDJA.......',
-            '.....ABBCIIIIIIBA.......',
-            '.....BBCICIICCBC........',
-            '....BBCCCIICBHH.........',
-            '.DDBBDCCCBBBBHHHH.......',
-            '..DDDBBBBBHAHHH.HH......',
-            '.DD.DD...HHH..H.........',
-            '...DD....H.H............',
-            '..DD....................',
+            '...ABBBBBBAAA...........',
+            '....ABBBBBBBBA..........',
+            '.AAAAAAAABBBBA..........',
+            '.ACCCCCCCABBBA..........',
+            '..ABBBBBCCABBAAAAAA.....',
+            '..ACCCBBBCCABADEEEEA....',
+            '...ABBBBBBCCADEEEDDEAA..',
+            '...ABBBBBBBCAEEEEEAFFFA.',
+            '....AABBBBBCAEEEEEEFFGA.',
+            '......AABBBCCHEEDDDAAGA.',
+            '........AABCCHHEDAA..A..',
+            '.......ABBCCCCHHA.......',
+            '......ABCCCCCCCBA.......',
+            '....AABCCCCCCBBA........',
+            '..AAEBBCCCCBBBAAA.......',
+            '.AEEDEBBBCBBAAFFFA......',
+            '..AEEDIAABFA.AFAFA......',
+            '.AEEDEA..AFFA.A.A.......',
+            '..AEEA..AFAFA...........',
+            '...AA....A.A............',
             '........................',
             '........................'
           ];
-          // Also replace the collar orange pixel at (13, 10) with royal blue J
-          rows[8]  = '...ABBCCCCCCAJEEFAAAAAA.'.replace('AJEEF', 'AJEFF');
-          rows[10] = '.....ABBBBCIAGEEEEEHHGA.'.replace('CIAGE', 'CIAJE');
           for (let y = 0; y < 24; y++) {
             for (let x = 0; x < 24; x++) {
               const col = pal[rows[y][x]];
@@ -2611,78 +2687,186 @@
           }
           break;
         }
-        case 'SYL_PIXIE': // Forest Pixie: high compact wings with near-white edge, warm pink hair & highlighted green leaf dress
-          // Compact translucent wings with crisp 1px near-white top/outer edge highlight
-          r(6, 6, 3, 2, '#80deea'); r(6, 6, 2, 1, '#f7f5f0'); p(6, 7, '#f7f5f0'); p(8, 8, '#b2ebf2');
-          r(15, 6, 3, 2, '#80deea'); r(16, 6, 2, 1, '#f7f5f0'); p(17, 7, '#f7f5f0'); p(15, 8, '#b2ebf2');
-          // Clear face & fuller pink hair with warm crown highlight
-          r(9, 4, 6, 2, '#f06292'); r(10, 4, 3, 1, '#ff94c2'); p(11, 4, '#ffd1e6'); p(9, 6, '#f06292'); r(10, 6, 4, 2, '#ffe0b2');
-          // Green leaf dress with 1px lighter shoulder & hem highlights so it pops over grass/forest
-          r(10, 8, 4, 4, '#2e7d32'); p(10, 8, '#a5d6a7'); p(13, 8, '#a5d6a7');
-          r(9, 12, 6, 3, '#81c784'); r(10, 12, 4, 2, '#2e7d32'); r(9, 14, 6, 1, '#c8e6c9');
-          // Two clearly readable arms separated from wings
-          line(9, 9, 7, 11, '#ffe0b2'); // left arm angled down-left
-          line(14, 9, 16, 10, '#ffe0b2'); // right arm reaching forward
-          line(17, 10, 20, 7, '#f4bf45'); p(20, 7, '#fff9c4'); // glowing wand
-          r(10, 15, 1, 2, '#ffe0b2'); r(13, 15, 1, 2, '#ffe0b2');
+        case 'SYL_PIXIE': { // User-supplied 24x24 Forest Pixie sprite (verbatim, pre-outlined)
+          const pixiePal = { A: '#1f1916', B: '#f06292', D: '#80deea', F: '#ffe0b2', G: '#2e7d32', H: '#4caf50', I: '#81c784', J: '#ffee58', K: '#f4bf45' };
+          const pixieRows = [
+            '........................',
+            '........................',
+            '.........AAA............',
+            '.........AHHAA..........',
+            '.........ABHBBA.........',
+            '.....AA.ABBBBBBA.AA.....',
+            '.....ADAABBFFBBAADA.....',
+            '..JK.ADDABFAFABADDA.....',
+            '..KJ.ADDDAFFFFADDDA.....',
+            '...AJ.ADDAGFFGADDA......',
+            '....AJAAAFHHHHFAA.......',
+            '.....AJAFAGHHGAFA.......',
+            '......AFAAGGGGAAFA......',
+            '.......AAGHHHHGAA.......',
+            '........IIHHHGII........',
+            '........AAIIIIAA........',
+            '.........AFAAFA.........',
+            '.........AFAAFA.........',
+            '..........A..A..........',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          pixieRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = pixiePal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
-        case 'SYL_ELF': // Gen 2 Sylvan Archer: pointed forest hood, shoulder quiver, shaded tunic & tall recurve longbow
-          // Quiver & white fletching peeking over left shoulder
-          p(6, 5, '#f7f5f0'); p(7, 4, '#f7f5f0'); r(6, 6, 2, 4, '#6d4c41'); p(7, 6, '#e5a024');
-          // Pointed Sylvan hood & face
-          p(10, 2, '#1b5e20'); r(9, 3, 4, 2, '#43a047'); r(8, 5, 6, 2, '#2e7d32'); r(9, 4, 2, 1, '#81c784');
-          r(10, 6, 4, 3, '#ffe0b2'); p(13, 7, '#1f1916'); // face + eye
-          // Shaded forest cloak, leather jerkin & gold belt
-          r(7, 9, 3, 5, '#1b5e20'); r(8, 9, 2, 4, '#2e7d32'); // back cloak
-          r(9, 9, 5, 4, '#6d4c41'); r(9, 9, 3, 1, '#43a047'); r(9, 13, 5, 1, '#f4bf45');
-          r(13, 10, 3, 1, '#43a047'); p(16, 10, '#ffe0b2'); // outstretched bow arm
-          // Striding leggings & dark leather boots
-          r(8, 14, 2, 3, '#1b5e20'); r(12, 14, 2, 3, '#1b5e20');
-          r(7, 17, 2, 3, '#463b30'); r(12, 17, 2, 3, '#463b30');
-          // Tall curved recurve longbow & nocked arrow
-          p(16, 3, '#e5a024'); p(17, 4, '#6d4c41'); p(18, 5, '#6d4c41'); r(19, 6, 1, 8, '#6d4c41'); p(19, 6, '#8d6e63'); p(18, 14, '#6d4c41'); p(17, 15, '#6d4c41'); p(16, 16, '#e5a024');
-          line(16, 4, 16, 15, '#78909c'); // dimmed bowstring so arrow shaft stays dominant
-          r(14, 9, 6, 1, '#f7f5f0'); p(20, 9, '#cfd8dc'); // nocked arrow + steel tip
+        }
+        case 'SYL_ELF': { // User-supplied 24x24 Sylvan Archer sprite (verbatim, pre-outlined)
+          const elfPal = { A: '#1f1916', B: '#1b5e20', C: '#43a047', D: '#e5a024', E: '#f7f5f0', G: '#78909c', H: '#6d4c41', I: '#2e7d32', J: '#ffe0b2', N: '#463b30' };
+          const elfRows = [
+            '........................',
+            '........................',
+            '.....AA.AAA....AA.......',
+            '.....ADAICCAA..ADA......',
+            '......ADDBCCCA..HHA.....',
+            '....AAABICCCCCAE.AHA....',
+            '...AAEABNNJJJAE..AHA....',
+            '...AEGAAJNEAJE....AHA...',
+            '....AHHANEEEEA....AHA...',
+            '....ANNINNJEJAAAAAAHAA..',
+            '...ACCHHEEHEEEEEEEEEEDA.',
+            '...ABINNEEBHCBBBNNHEAA..',
+            '....AANABBHECAAAAAAHA...',
+            '.....ANABCCHEA....AHA...',
+            '......AANHDDNE....AHA...',
+            '......ABICIICAE..AHA....',
+            '......ABCCBBCBAEAHA.....',
+            '......ABIAAAIBAADA......',
+            '.....ABIBA.AIIIAA.......',
+            '.....AHHA...AHHA........',
+            '.....ANA....ANNA........',
+            '....ANHA....ANNHA.......',
+            '....AAAA....AAAAA.......',
+            '........................'
+          ];
+          elfRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = elfPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
-        case 'SYL_TROLL': // Moss Troll: sculpted brute shoulders, brow/jaw shading, vine club & separated leg stance
-          line(19, 3, 19, 18, '#463b30'); r(18, 3, 4, 5, '#6d4c41'); r(18, 4, 3, 2, '#9ccc65'); p(21, 6, '#2e7d32'); // vine-wrapped club
-          r(8, 4, 6, 2, '#9ccc65'); r(8, 6, 6, 3, '#556b2f'); // heavy mossy brow & sculpted jaw
-          p(10, 6, '#1f1916'); p(13, 6, '#1f1916'); p(10, 7, '#b2ff59'); p(13, 7, '#b2ff59'); // sunken fierce eyes
-          p(9, 8, '#f7f5f0'); p(13, 8, '#f7f5f0'); // tusks
-          r(5, 9, 11, 3, '#9ccc65'); r(6, 11, 9, 4, '#4e5d32'); r(8, 12, 5, 4, '#6d4c41'); // shaded brute torso
-          r(4, 10, 2, 5, '#556b2f'); r(16, 11, 3, 2, '#556b2f'); // left brute arm & right gripping hand
-          r(6, 16, 3, 4, '#3e4a27'); r(12, 16, 3, 4, '#3e4a27'); // wide separated leg stance
+        }
+        case 'SYL_TROLL': { // User-supplied 24x24 Moss Troll sprite (verbatim, pre-outlined)
+          const trollPal = { A: '#1f1916', B: '#6d4c41', C: '#9ccc65', D: '#556b2f', E: '#2e7d32', G: '#f7f5f0', H: '#463b30', I: '#4e5d32', J: '#3e4a27', K: '#fff59d' };
+          const trollRows = [
+            '........................',
+            '........................',
+            '..................AAAA..',
+            '.........AAAA....ABHBBA.',
+            '........AECCEA...ABEBBA.',
+            '......AAECCDCCAA.ADBBHD.',
+            '......ACDAADAACA.ABHBEA.',
+            '......AACDKDKCA..ABHBHA.',
+            '.....AEADGDDDGAA..ABAA..',
+            '....AECCACCCCCAEA.ABA...',
+            '...AEDCDDAAAAAIDEAAHA...',
+            '..ADDJJDDCDDDDAJDDCACA..',
+            '..ADDCADCBBDCDADDDADCA..',
+            '..AJDCCABBBBCBAAAAADCA..',
+            '...ADDIAHBBBBBA...AAA...',
+            '....AAAAHHHHBAA...ABA...',
+            '......AIAHABAEEA..ABA...',
+            '.....AJEJA.AJEEA..ABA...',
+            '.....AJJA..AJJA...ABA...',
+            '.....AECCA.AJCCA...A....',
+            '.....AAAAA.AAAAA........',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          trollRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = trollPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
-        case 'SYL_UNICORN': // Unicorn: seamless mane-to-head connection, pointed ear, compact snout & centered horn
-          line(16, 2, 14, 5, '#c79100'); p(16, 2, '#f4bf45'); p(15, 3, '#fff59d'); // golden horn centered on forehead
-          p(12, 4, '#e8e0cc'); // pointed horse ear behind horn
-          r(12, 5, 4, 3, '#e8e0cc'); r(16, 6, 2, 2, '#e8e0cc'); p(15, 6, '#1f1916'); // compact head/snout directly touching mane
-          r(11, 7, 4, 4, '#e8e0cc'); r(9, 6, 3, 5, '#00897b'); r(10, 6, 2, 4, '#26a69a'); // arched neck & seamless teal mane
-          r(6, 10, 10, 4, '#e8e0cc'); r(7, 10, 8, 2, '#f7f5f0'); r(7, 13, 8, 1, '#90a4ae'); // sleek barrel & belly shade
-          p(11, 5, '#80cbc4'); p(11, 6, '#80cbc4'); p(9, 10, '#80cbc4'); p(10, 10, '#26a69a'); // mane crest & shoulder spill
-          r(4, 11, 2, 3, '#00897b'); r(3, 13, 2, 3, '#26a69a'); // chunky flowing teal tail
-          r(6, 14, 2, 5, '#90a4ae'); r(9, 15, 2, 4, '#78909c'); r(14, 14, 2, 5, '#90a4ae'); // chunky cohesive legs
-          r(6, 19, 2, 1, '#80cbc4'); r(14, 19, 2, 1, '#80cbc4'); // teal hoof glow
+        }
+        case 'SYL_UNICORN': { // User-supplied 24x24 Unicorn sprite (verbatim, pre-outlined)
+          const uniPal = { A: '#1f1916', B: '#f7f5f0', C: '#cfd8dc', E: '#f4bf45', F: '#fff59d', G: '#80deea', H: '#26a69a' };
+          const uniRows = [
+            '........................',
+            '...................A....',
+            '..................AFA...',
+            '..............A..AFA....',
+            '.............ABAAEA.....',
+            '............AHBBBA......',
+            '...........AGHBABBA.....',
+            '..........AGHHBBBBBA....',
+            '..........AGHBBBBBBA....',
+            '.........AGHHBBCAAA.....',
+            '....AA.AAAHHBBBBA.......',
+            '...AGHABBBBBBBBBA.......',
+            '..AGHABBBBBBBBBBA.......',
+            '..AGHABBBBBBBBBBA.......',
+            '..AHHABBBCBBCBBACA......',
+            '.AHHA.ABBAAAABBACA......',
+            '..AA.ABBACA.ABBAACA.....',
+            '.....ABACA...ABAAEA.....',
+            '.....ABAACA..ABAAA......',
+            '.....AEAAEA..AEA........',
+            '.....AAAAAA..AAA........',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          uniRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = uniPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
-        case 'SYL_DRAGON': // Fierce Emerald Dragon: tapered reptilian torso, fierce head/eye & wing clear of top-left button
-          // Raised emerald wing trimmed/shifted right for clean top-left marker clearance
-          line(7, 4, 12, 9, '#1b5e20'); line(8, 4, 12, 8, '#81c784');
-          r(7, 5, 5, 4, '#2e7d32'); r(7, 7, 3, 2, '#1b5e20'); p(7, 4, '#f4bf45'); p(6, 4, '#1b5e20'); // upper-left wingtip bump
-          // Arched neck & fierce horned dragon head facing right
-          r(13, 6, 3, 4, '#2e7d32'); r(14, 7, 2, 3, '#ff7043');
-          line(14, 2, 16, 4, '#f4bf45'); p(15, 3, '#f4bf45'); // swept-back horn
-          r(15, 4, 6, 2, '#1b5e20'); r(16, 4, 4, 1, '#81c784'); p(18, 5, '#ffee58'); // sharp brow & stern eye
-          r(17, 6, 5, 1, '#2e7d32'); p(20, 7, '#f7f5f0'); r(16, 7, 4, 1, '#1b5e20'); // fierce snarling jaw & fang
-          // Tapered organic reptilian chest & curved fiery underbelly (no boxy rectangle)
-          r(12, 9, 5, 5, '#1b5e20'); r(13, 10, 3, 3, '#2e7d32');
-          r(8, 10, 4, 4, '#1b5e20'); r(9, 10, 3, 2, '#2e7d32');
-          r(11, 13, 5, 2, '#ff7043'); r(12, 13, 3, 1, '#f4bf45'); r(9, 13, 2, 1, '#ff7043');
-          // Cohesive sweeping tail to the left with barbed tip
-          line(8, 12, 4, 15, '#1b5e20'); line(4, 15, 2, 13, '#81c784'); p(2, 12, '#f4bf45');
-          // Clawed legs
-          r(9, 14, 2, 4, '#2e7d32'); p(10, 18, '#f4bf45');
-          r(14, 14, 2, 4, '#2e7d32'); p(15, 18, '#f4bf45');
+        }
+        case 'SYL_DRAGON': { // User-supplied 24x24 Emerald Dragon sprite (verbatim, pre-outlined)
+          const dragPal = { A: '#1f1916', B: '#f4bf45', C: '#1b5e20', D: '#4caf50', E: '#2e7d32', F: '#ffee58', G: '#ff7043', H: '#f7f5f0' };
+          const dragRows = [
+            '........................',
+            '.............AA.........',
+            '.............AFAAA......',
+            '...AAAAA......ABFAA.....',
+            '....AEEEAA.....AEEDA....',
+            '.....ADDEEAA.AAEEFAEAA..',
+            '.....ADDCCEEA.AEEEEEEDA.',
+            '....ACCEDCCA.ACAEECHEEA.',
+            '.....ADDCDCA.ACCGAAAEA..',
+            '......ACDDCA.ACEBA..A...',
+            '..A...AAADCEA.AEBBA.....',
+            '.ABA.....ACCEACEEBA.....',
+            '..BA...AACCACEEEEGBA....',
+            '.AA...AEEEEEEEEEEBBA....',
+            '.AA..AEEEEEEEEEEEGGA....',
+            '.AEAAEECEEACCAEEGBBA....',
+            '..AEECAAEEAGGAECGGA.....',
+            '...AAA.AEEAAAEEAACA.....',
+            '......AECAEA.AEA.AC.....',
+            '......AEA.ACA.AE.ACA....',
+            '......AEBAAAA.AEAAABA...',
+            '.......AAA.....ABA......',
+            '........................',
+            '........................'
+          ];
+          dragRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = dragPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         case 'UND_BAT': { // User's hand-crafted 24x24 Dread Bat
           const pal = {
             A: '#1f1916', B: '#8e24aa', C: '#4a148c', D: '#6a1b9a', E: '#8e3b52',
@@ -2875,14 +3059,8 @@
           break;
       }
 
-      const outlined = (type === 'EMP_EAGLE' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
-      if (type === 'EMP_GUARD') {
-        const og = outlined.getContext('2d');
-        [[4,8],[4,15],[9,3],[14,1],[16,1]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
-      } else if (type === 'EMP_KNIGHT') {
-        const og = outlined.getContext('2d');
-        [[9,2],[14,2],[22,4],[21,5],[20,6],[21,6],[11,15]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
-      } else if (type === 'NEU_MILITIA') {
+      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_PIXIE' || type === 'SYL_ELF' || type === 'SYL_TROLL' || type === 'SYL_UNICORN' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
+      if (type === 'NEU_MILITIA') {
         const og = outlined.getContext('2d');
         [[16,1],[18,1],[19,3],[19,5],[8,9],[9,20]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
       }
