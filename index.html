@@ -2720,15 +2720,42 @@
           line(16, 4, 16, 15, '#78909c'); // dimmed bowstring so arrow shaft stays dominant
           r(14, 9, 6, 1, '#f7f5f0'); p(20, 9, '#cfd8dc'); // nocked arrow + steel tip
           break;
-        case 'SYL_TROLL': // Moss Troll: sculpted brute shoulders, brow/jaw shading, vine club & separated leg stance
-          line(19, 3, 19, 18, '#463b30'); r(18, 3, 4, 5, '#6d4c41'); r(18, 4, 3, 2, '#9ccc65'); p(21, 6, '#2e7d32'); // vine-wrapped club
-          r(8, 4, 6, 2, '#9ccc65'); r(8, 6, 6, 3, '#556b2f'); // heavy mossy brow & sculpted jaw
-          p(10, 6, '#1f1916'); p(13, 6, '#1f1916'); p(10, 7, '#b2ff59'); p(13, 7, '#b2ff59'); // sunken fierce eyes
-          p(9, 8, '#f7f5f0'); p(13, 8, '#f7f5f0'); // tusks
-          r(5, 9, 11, 3, '#9ccc65'); r(6, 11, 9, 4, '#4e5d32'); r(8, 12, 5, 4, '#6d4c41'); // shaded brute torso
-          r(4, 10, 2, 5, '#556b2f'); r(16, 11, 3, 2, '#556b2f'); // left brute arm & right gripping hand
-          r(6, 16, 3, 4, '#3e4a27'); r(12, 16, 3, 4, '#3e4a27'); // wide separated leg stance
+        case 'SYL_TROLL': { // User-supplied 24x24 Moss Troll sprite (verbatim, pre-outlined)
+          const trollPal = { A: '#1f1916', B: '#6d4c41', C: '#9ccc65', D: '#556b2f', E: '#2e7d32', G: '#f7f5f0', H: '#463b30', I: '#4e5d32', J: '#3e4a27', K: '#fff59d' };
+          const trollRows = [
+            '........................',
+            '........................',
+            '..................AAAA..',
+            '.........AAAA....ABHBBA.',
+            '........AECCEA...ABEBBA.',
+            '......AAECCDCCAA.ADBBHD.',
+            '......ACDAADAACA.ABHBEA.',
+            '......AACDKDKCA..ABHBHA.',
+            '.....AEADGDDDGAA..ABAA..',
+            '....AECCACCCCCAEA.ABA...',
+            '...AEDCDDAAAAAIDEAAHA...',
+            '..ADDJJDDCDDDDAJDDCACA..',
+            '..ADDCADCBBDCDADDDADCA..',
+            '..AJDCCABBBBCBAAAAADCA..',
+            '...ADDIAHBBBBBA...AAA...',
+            '....AAAAHHHHBAA...ABA...',
+            '......AIAHABAEEA..ABA...',
+            '.....AJEJA.AJEEA..ABA...',
+            '.....AJJA..AJJA...ABA...',
+            '.....AECCA.AJCCA...A....',
+            '.....AAAAA.AAAAA........',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          trollRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = trollPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         case 'SYL_UNICORN': // Unicorn: seamless mane-to-head connection, pointed ear, compact snout & centered horn
           line(16, 2, 14, 5, '#c79100'); p(16, 2, '#f4bf45'); p(15, 3, '#fff59d'); // golden horn centered on forehead
           p(12, 4, '#e8e0cc'); // pointed horse ear behind horn
@@ -2968,7 +2995,7 @@
           break;
       }
 
-      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
+      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_TROLL' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
       if (type === 'NEU_MILITIA') {
         const og = outlined.getContext('2d');
         [[16,1],[18,1],[19,3],[19,5],[8,9],[9,20]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
