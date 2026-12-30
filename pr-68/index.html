@@ -2740,25 +2740,42 @@
           r(6, 14, 2, 5, '#90a4ae'); r(9, 15, 2, 4, '#78909c'); r(14, 14, 2, 5, '#90a4ae'); // chunky cohesive legs
           r(6, 19, 2, 1, '#80cbc4'); r(14, 19, 2, 1, '#80cbc4'); // teal hoof glow
           break;
-        case 'SYL_DRAGON': // Fierce Emerald Dragon: tapered reptilian torso, fierce head/eye & wing clear of top-left button
-          // Raised emerald wing trimmed/shifted right for clean top-left marker clearance
-          line(7, 4, 12, 9, '#1b5e20'); line(8, 4, 12, 8, '#81c784');
-          r(7, 5, 5, 4, '#2e7d32'); r(7, 7, 3, 2, '#1b5e20'); p(7, 4, '#f4bf45'); p(6, 4, '#1b5e20'); // upper-left wingtip bump
-          // Arched neck & fierce horned dragon head facing right
-          r(13, 6, 3, 4, '#2e7d32'); r(14, 7, 2, 3, '#ff7043');
-          line(14, 2, 16, 4, '#f4bf45'); p(15, 3, '#f4bf45'); // swept-back horn
-          r(15, 4, 6, 2, '#1b5e20'); r(16, 4, 4, 1, '#81c784'); p(18, 5, '#ffee58'); // sharp brow & stern eye
-          r(17, 6, 5, 1, '#2e7d32'); p(20, 7, '#f7f5f0'); r(16, 7, 4, 1, '#1b5e20'); // fierce snarling jaw & fang
-          // Tapered organic reptilian chest & curved fiery underbelly (no boxy rectangle)
-          r(12, 9, 5, 5, '#1b5e20'); r(13, 10, 3, 3, '#2e7d32');
-          r(8, 10, 4, 4, '#1b5e20'); r(9, 10, 3, 2, '#2e7d32');
-          r(11, 13, 5, 2, '#ff7043'); r(12, 13, 3, 1, '#f4bf45'); r(9, 13, 2, 1, '#ff7043');
-          // Cohesive sweeping tail to the left with barbed tip
-          line(8, 12, 4, 15, '#1b5e20'); line(4, 15, 2, 13, '#81c784'); p(2, 12, '#f4bf45');
-          // Clawed legs
-          r(9, 14, 2, 4, '#2e7d32'); p(10, 18, '#f4bf45');
-          r(14, 14, 2, 4, '#2e7d32'); p(15, 18, '#f4bf45');
+        case 'SYL_DRAGON': { // User-supplied 24x24 Emerald Dragon sprite (verbatim, pre-outlined)
+          const dragPal = { A: '#1f1916', B: '#f4bf45', C: '#1b5e20', D: '#4caf50', E: '#2e7d32', F: '#ffee58', G: '#ff7043', H: '#f7f5f0' };
+          const dragRows = [
+            '........................',
+            '.............AA.........',
+            '.............AFAAA......',
+            '...AAAAA......ABFAA.....',
+            '....AEEEAA.....AEEDA....',
+            '.....ADDEEAA.AAEEFAEAA..',
+            '.....ADDCCEEA.AEEEEEEDA.',
+            '....ACCEDCCA.ACAEECHEEA.',
+            '.....ADDCDCA.ACCGAAAEA..',
+            '......ACDDCA.ACEBA..A...',
+            '..A...AAADCEA.AEBBA.....',
+            '.ABA.....ACCEACEEBA.....',
+            '..BA...AACCACEEEEGBA....',
+            '.AA...AEEEEEEEEEEBBA....',
+            '.AA..AEEEEEEEEEEEGGA....',
+            '.AEAAEECEEACCAEEGBBA....',
+            '..AEECAAEEAGGAECGGA.....',
+            '...AAA.AEEAAAEEAACA.....',
+            '......AECAEA.AEA.AC.....',
+            '......AEA.ACA.AE.ACA....',
+            '......AEBAAAA.AEAAABA...',
+            '.......AAA.....ABA......',
+            '........................',
+            '........................'
+          ];
+          dragRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = dragPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         case 'UND_BAT': { // User's hand-crafted 24x24 Dread Bat
           const pal = {
             A: '#1f1916', B: '#8e24aa', C: '#4a148c', D: '#6a1b9a', E: '#8e3b52',
@@ -2951,7 +2968,7 @@
           break;
       }
 
-      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
+      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
       if (type === 'NEU_MILITIA') {
         const og = outlined.getContext('2d');
         [[16,1],[18,1],[19,3],[19,5],[8,9],[9,20]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
