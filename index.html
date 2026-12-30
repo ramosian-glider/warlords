@@ -2687,21 +2687,42 @@
           }
           break;
         }
-        case 'SYL_PIXIE': // Forest Pixie: high compact wings with near-white edge, warm pink hair & highlighted green leaf dress
-          // Compact translucent wings with crisp 1px near-white top/outer edge highlight
-          r(6, 6, 3, 2, '#80deea'); r(6, 6, 2, 1, '#f7f5f0'); p(6, 7, '#f7f5f0'); p(8, 8, '#b2ebf2');
-          r(15, 6, 3, 2, '#80deea'); r(16, 6, 2, 1, '#f7f5f0'); p(17, 7, '#f7f5f0'); p(15, 8, '#b2ebf2');
-          // Clear face & fuller pink hair with warm crown highlight
-          r(9, 4, 6, 2, '#f06292'); r(10, 4, 3, 1, '#ff94c2'); p(11, 4, '#ffd1e6'); p(9, 6, '#f06292'); r(10, 6, 4, 2, '#ffe0b2');
-          // Green leaf dress with 1px lighter shoulder & hem highlights so it pops over grass/forest
-          r(10, 8, 4, 4, '#2e7d32'); p(10, 8, '#a5d6a7'); p(13, 8, '#a5d6a7');
-          r(9, 12, 6, 3, '#81c784'); r(10, 12, 4, 2, '#2e7d32'); r(9, 14, 6, 1, '#c8e6c9');
-          // Two clearly readable arms separated from wings
-          line(9, 9, 7, 11, '#ffe0b2'); // left arm angled down-left
-          line(14, 9, 16, 10, '#ffe0b2'); // right arm reaching forward
-          line(17, 10, 20, 7, '#f4bf45'); p(20, 7, '#fff9c4'); // glowing wand
-          r(10, 15, 1, 2, '#ffe0b2'); r(13, 15, 1, 2, '#ffe0b2');
+        case 'SYL_PIXIE': { // User-supplied 24x24 Forest Pixie sprite (verbatim, pre-outlined)
+          const pixiePal = { A: '#1f1916', B: '#f06292', D: '#80deea', F: '#ffe0b2', G: '#2e7d32', H: '#4caf50', I: '#81c784', J: '#ffee58', K: '#f4bf45' };
+          const pixieRows = [
+            '........................',
+            '........................',
+            '.........AAA............',
+            '.........AHHAA..........',
+            '.........ABHBBA.........',
+            '.....AA.ABBBBBBA.AA.....',
+            '.....ADAABBFFBBAADA.....',
+            '..JK.ADDABFAFABADDA.....',
+            '..KJ.ADDDAFFFFADDDA.....',
+            '...AJ.ADDAGFFGADDA......',
+            '....AJAAAFHHHHFAA.......',
+            '.....AJAFAGHHGAFA.......',
+            '......AFAAGGGGAAFA......',
+            '.......AAGHHHHGAA.......',
+            '........IIHHHGII........',
+            '........AAIIIIAA........',
+            '.........AFAAFA.........',
+            '.........AFAAFA.........',
+            '..........A..A..........',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          pixieRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = pixiePal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         case 'SYL_ELF': // Gen 2 Sylvan Archer: pointed forest hood, shoulder quiver, shaded tunic & tall recurve longbow
           // Quiver & white fletching peeking over left shoulder
           p(6, 5, '#f7f5f0'); p(7, 4, '#f7f5f0'); r(6, 6, 2, 4, '#6d4c41'); p(7, 6, '#e5a024');
@@ -2995,7 +3016,7 @@
           break;
       }
 
-      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_TROLL' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
+      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_PIXIE' || type === 'SYL_TROLL' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
       if (type === 'NEU_MILITIA') {
         const og = outlined.getContext('2d');
         [[16,1],[18,1],[19,3],[19,5],[8,9],[9,20]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
