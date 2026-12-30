@@ -2504,15 +2504,42 @@
       };
 
       switch (type) {
-        case 'EMP_SCOUT': // Agile hooded Crown scout: pointed cowl, shadowed face, swept cloak, striding stance & gold-hilted dirk
-          p(12, 3, '#64b5f6'); r(11, 4, 4, 1, '#64b5f6'); r(10, 5, 5, 3, '#1976d2'); r(12, 6, 3, 2, '#1f1916'); p(13, 7, '#d7ccc8'); // pointed hood & shadowed face
-          r(9, 8, 5, 2, '#0d47a1'); r(7, 10, 3, 5, '#0d47a1'); r(8, 10, 2, 4, '#1976d2'); p(7, 15, '#0d47a1'); // swept-back ranger cloak
-          r(10, 10, 4, 4, '#6d4c41'); r(10, 13, 4, 1, '#f4bf45'); // leaner leather jerkin & gold belt
-          r(9, 14, 2, 3, '#455a64'); r(13, 14, 2, 3, '#455a64'); // striding trousers
-          r(8, 17, 2, 3, '#463b30'); r(13, 17, 2, 3, '#463b30'); // striding boots
-          p(14, 11, '#6d4c41'); r(15, 10, 1, 3, '#f4bf45'); // hilt & gold crossguard
-          p(16, 10, '#cfd8dc'); p(17, 9, '#f7f5f0'); p(18, 8, '#f7f5f0'); p(19, 7, '#f7f5f0'); // tapered shortsword/dirk
+        case 'EMP_SCOUT': { // User-supplied 24x24 Shadow Scout sprite (verbatim, pre-outlined)
+          const scoutPal = { A: '#1f1916', B: '#64b5f6', C: '#1976d2', D: '#d7ccc8', E: '#f7f5f0', F: '#0d47a1', G: '#6d4c41', H: '#f4bf45', I: '#cfd8dc', J: '#455a64', K: '#463b30' };
+          const scoutRows = [
+            '........................',
+            '..........AAAA..........',
+            '.........ACCCCA.........',
+            '.........AFCCCCA........',
+            '........AFCCAAACA....AA.',
+            '....AAA.AFCADADFA...AEA.',
+            '...ACCCAAACAAAAFA..AEEA.',
+            '...AAAAFFFFCAAFA..AEEA..',
+            '.......ACCFFFFA..AEEA...',
+            '......ACCCCCCKFAGEEA....',
+            '.....ACCAACGKFFFAGA.....',
+            '....ACCAGAGKCFAGGAG.....',
+            '...ACCFAGAGHHA.AA.......',
+            '..ACCFFFAFCCCCA.........',
+            '...AAFFFAJJAAJJA........',
+            '.....AAAJJA.AKJA........',
+            '.......AKKA..AKA........',
+            '......AKKA...AKA........',
+            '......AGA....AKGA.......',
+            '......AAA....AAAA.......',
+            '........................',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          scoutRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = scoutPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         case 'EMP_GUARD': { // User-supplied 24x24 Royal Guard sprite (verbatim, pre-outlined)
           const guardPal = { A: '#1f1916', B: '#f7f5f0', C: '#42a5f5', D: '#1976d2', E: '#1565c0', F: '#90a4ae', G: '#cfd8dc', H: '#6d4c41', I: '#ffcc80', J: '#455a64', K: '#f4bf45', L: '#463b30', M: '#e8e0cc' };
           const guardRows = [
@@ -2917,7 +2944,7 @@
           break;
       }
 
-      const outlined = (type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_EAGLE' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
+      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_EAGLE' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
       if (type === 'EMP_KNIGHT') {
         const og = outlined.getContext('2d');
         [[9,2],[14,2],[22,4],[21,5],[20,6],[21,6],[11,15]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
