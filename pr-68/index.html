@@ -2777,17 +2777,42 @@
           });
           break;
         }
-        case 'SYL_UNICORN': // Unicorn: seamless mane-to-head connection, pointed ear, compact snout & centered horn
-          line(16, 2, 14, 5, '#c79100'); p(16, 2, '#f4bf45'); p(15, 3, '#fff59d'); // golden horn centered on forehead
-          p(12, 4, '#e8e0cc'); // pointed horse ear behind horn
-          r(12, 5, 4, 3, '#e8e0cc'); r(16, 6, 2, 2, '#e8e0cc'); p(15, 6, '#1f1916'); // compact head/snout directly touching mane
-          r(11, 7, 4, 4, '#e8e0cc'); r(9, 6, 3, 5, '#00897b'); r(10, 6, 2, 4, '#26a69a'); // arched neck & seamless teal mane
-          r(6, 10, 10, 4, '#e8e0cc'); r(7, 10, 8, 2, '#f7f5f0'); r(7, 13, 8, 1, '#90a4ae'); // sleek barrel & belly shade
-          p(11, 5, '#80cbc4'); p(11, 6, '#80cbc4'); p(9, 10, '#80cbc4'); p(10, 10, '#26a69a'); // mane crest & shoulder spill
-          r(4, 11, 2, 3, '#00897b'); r(3, 13, 2, 3, '#26a69a'); // chunky flowing teal tail
-          r(6, 14, 2, 5, '#90a4ae'); r(9, 15, 2, 4, '#78909c'); r(14, 14, 2, 5, '#90a4ae'); // chunky cohesive legs
-          r(6, 19, 2, 1, '#80cbc4'); r(14, 19, 2, 1, '#80cbc4'); // teal hoof glow
+        case 'SYL_UNICORN': { // User-supplied 24x24 Unicorn sprite (verbatim, pre-outlined)
+          const uniPal = { A: '#1f1916', B: '#f7f5f0', C: '#cfd8dc', E: '#f4bf45', F: '#fff59d', G: '#80deea', H: '#26a69a' };
+          const uniRows = [
+            '........................',
+            '...................A....',
+            '..................AFA...',
+            '..............A..AFA....',
+            '.............ABAAEA.....',
+            '............AHBBBA......',
+            '...........AGHBABBA.....',
+            '..........AGHHBBBBBA....',
+            '..........AGHBBBBBBA....',
+            '.........AGHHBBCAAA.....',
+            '....AA.AAAHHBBBBA.......',
+            '...AGHABBBBBBBBBA.......',
+            '..AGHABBBBBBBBBBA.......',
+            '..AGHABBBBBBBBBBA.......',
+            '..AHHABBBCBBCBBACA......',
+            '.AHHA.ABBAAAABBACA......',
+            '..AA.ABBACA.ABBAACA.....',
+            '.....ABACA...ABAAEA.....',
+            '.....ABAACA..ABAAA......',
+            '.....AEAAEA..AEA........',
+            '.....AAAAAA..AAA........',
+            '........................',
+            '........................',
+            '........................'
+          ];
+          uniRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = uniPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
         case 'SYL_DRAGON': { // User-supplied 24x24 Emerald Dragon sprite (verbatim, pre-outlined)
           const dragPal = { A: '#1f1916', B: '#f4bf45', C: '#1b5e20', D: '#4caf50', E: '#2e7d32', F: '#ffee58', G: '#ff7043', H: '#f7f5f0' };
           const dragRows = [
@@ -3016,7 +3041,7 @@
           break;
       }
 
-      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_PIXIE' || type === 'SYL_TROLL' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
+      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_PIXIE' || type === 'SYL_TROLL' || type === 'SYL_UNICORN' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
       if (type === 'NEU_MILITIA') {
         const og = outlined.getContext('2d');
         [[16,1],[18,1],[19,3],[19,5],[8,9],[9,20]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
