@@ -2656,32 +2656,29 @@
           const rows = [
             '........................',
             '...AAAAAAA..............',
-            '...AABBBBAAAA...........',
-            '....AABCCBBBBA..........',
-            '.AAAAAAAACCCBA..........',
-            '.ABBBBBBBABCCA..........',
-            '.ABBCCCCCBABBAAAAAA.....',
-            '..ABBCCCCCCABDEFFFFA....',
-            '...ABBCCCCCCAJEEFAAAAAA.',
-            '...AAABBCCCCADEEEDAHHHA.',
-            '.....ABBBBCIAGEEEEEHHGA.',
-            '.....AAAAABBBDEFEEEAAGA.',
-            '........ABBCIJICAAA.AAA.',
-            '......AAABCIBIDJA.......',
-            '.....ABBCIIIIIIBA.......',
-            '.....BBCICIICCBC........',
-            '....BBCCCIICBHH.........',
-            '.DDBBDCCCBBBBHHHH.......',
-            '..DDDBBBBBHAHHH.HH......',
-            '.DD.DD...HHH..H.........',
-            '...DD....H.H............',
-            '..DD....................',
+            '...ABBBBBBAAA...........',
+            '....ABBBBBBBBA..........',
+            '.AAAAAAAABBBBA..........',
+            '.ACCCCCCCABBBA..........',
+            '..ABBBBBCCABBAAAAAA.....',
+            '..ACCCBBBCCABAFDDDDA....',
+            '...ABBBBBBCCAFDDDCCDAA..',
+            '...ABBBBBBBCADDDDDAHHHA.',
+            '....AABBBBBCADDDDDDHHGA.',
+            '......AABBBCCJDDFFFAAGA.',
+            '........AABCCJJDFAA..A..',
+            '.......ABBCCCCJJA.......',
+            '......ABCCCCCCCBA.......',
+            '....AABCCCCCCBBA........',
+            '..AADBBCCCCBBBAAA.......',
+            '.ADDFDBBBCBBAAHHHA......',
+            '..ADDFEAABHA.AHAHA......',
+            '.ADDFDA..AHHA.A.A.......',
+            '..ADDA..AHAHA...........',
+            '...AA....A.A............',
             '........................',
             '........................'
           ];
-          // Also replace the collar orange pixel at (13, 10) with royal blue J
-          rows[8]  = '...ABBCCCCCCAJEEFAAAAAA.'.replace('AJEEF', 'AJEFF');
-          rows[10] = '.....ABBBBCIAGEEEEEHHGA.'.replace('CIAGE', 'CIAJE');
           for (let y = 0; y < 24; y++) {
             for (let x = 0; x < 24; x++) {
               const col = pal[rows[y][x]];
