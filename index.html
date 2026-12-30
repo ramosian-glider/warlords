@@ -2648,40 +2648,37 @@
           });
           break;
         }
-        case 'EMP_EAGLE': { // User's hand-crafted 24x24 soaring Bald Eagle with royal-blue Empire collar
+        case 'EMP_EAGLE': { // User-supplied 24x24 Giant Eagle sprite (verbatim, pre-outlined)
           const pal = {
-            A: '#1f1916', B: '#463b30', C: '#6d4c41', D: '#f7f5f0', E: '#bcaaa4',
-            F: '#d7ccc8', G: '#ff8f00', H: '#f4bf45', I: '#8d6e63', J: '#1976d2'
+            A: '#1f1916', B: '#463b30', C: '#6d4c41', D: '#d7ccc8', E: '#f7f5f0',
+            F: '#f4bf45', G: '#ff8f00', H: '#1976d2', I: '#bcaaa4'
           };
           const rows = [
             '........................',
             '...AAAAAAA..............',
-            '...AABBBBAAAA...........',
-            '....AABCCBBBBA..........',
-            '.AAAAAAAACCCBA..........',
-            '.ABBBBBBBABCCA..........',
-            '.ABBCCCCCBABBAAAAAA.....',
-            '..ABBCCCCCCABDEFFFFA....',
-            '...ABBCCCCCCAJEEFAAAAAA.',
-            '...AAABBCCCCADEEEDAHHHA.',
-            '.....ABBBBCIAGEEEEEHHGA.',
-            '.....AAAAABBBDEFEEEAAGA.',
-            '........ABBCIJICAAA.AAA.',
-            '......AAABCIBIDJA.......',
-            '.....ABBCIIIIIIBA.......',
-            '.....BBCICIICCBC........',
-            '....BBCCCIICBHH.........',
-            '.DDBBDCCCBBBBHHHH.......',
-            '..DDDBBBBBHAHHH.HH......',
-            '.DD.DD...HHH..H.........',
-            '...DD....H.H............',
-            '..DD....................',
+            '...ABBBBBBAAA...........',
+            '....ABBBBBBBBA..........',
+            '.AAAAAAAABBBBA..........',
+            '.ACCCCCCCABBBA..........',
+            '..ABBBBBCCABBAAAAAA.....',
+            '..ACCCBBBCCABADEEEEA....',
+            '...ABBBBBBCCADEEEDDEAA..',
+            '...ABBBBBBBCAEEEEEAFFFA.',
+            '....AABBBBBCAEEEEEEFFGA.',
+            '......AABBBCCHEEDDDAAGA.',
+            '........AABCCHHEDAA..A..',
+            '.......ABBCCCCHHA.......',
+            '......ABCCCCCCCBA.......',
+            '....AABCCCCCCBBA........',
+            '..AAEBBCCCCBBBAAA.......',
+            '.AEEDEBBBCBBAAFFFA......',
+            '..AEEDIAABFA.AFAFA......',
+            '.AEEDEA..AFFA.A.A.......',
+            '..AEEA..AFAFA...........',
+            '...AA....A.A............',
             '........................',
             '........................'
           ];
-          // Also replace the collar orange pixel at (13, 10) with royal blue J
-          rows[8]  = '...ABBCCCCCCAJEEFAAAAAA.'.replace('AJEEF', 'AJEFF');
-          rows[10] = '.....ABBBBCIAGEEEEEHHGA.'.replace('CIAGE', 'CIAJE');
           for (let y = 0; y < 24; y++) {
             for (let x = 0; x < 24; x++) {
               const col = pal[rows[y][x]];
