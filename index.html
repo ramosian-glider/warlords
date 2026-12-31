@@ -1585,7 +1585,8 @@
         ['test_restore_save_transitions_to_player_turn', this.test_restore_save_transitions_to_player_turn],
         ['test_hotseat_menu_resume_and_end_turn_guard', this.test_hotseat_menu_resume_and_end_turn_guard],
         ['test_end_turn_reenabled_after_attack_in_progress', this.test_end_turn_reenabled_after_attack_in_progress],
-        ['test_player_action_fuzzer', this.test_player_action_fuzzer]
+        ['test_player_action_fuzzer', this.test_player_action_fuzzer],
+        ['test_connected_terrain_bake_and_cache', this.test_connected_terrain_bake_and_cache]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -2435,6 +2436,17 @@
         TurnPhaseMachine.transition(prevPhase, { silent: true });
         if (gameState) updateHUD();
       }
+    },
+
+    test_connected_terrain_bake_and_cache() {
+      const s1 = MapGen.generate('EMPIRE', 101, 'normal', 'S');
+      const c1 = PixelArt.getConnectedTerrainCanvas(s1.map);
+      TestRunner.assert(c1 && c1.width === s1.map.width * 24 && c1.height === s1.map.height * 24, 'Connected terrain canvas matches native 24px-per-tile size');
+      const c2 = PixelArt.getConnectedTerrainCanvas(s1.map);
+      TestRunner.assert(c1 === c2, 'Connected terrain canvas is cached and not rebaked for the same map');
+      const s2 = MapGen.generate('EMPIRE', 202, 'normal', 'M');
+      const c3 = PixelArt.getConnectedTerrainCanvas(s2.map);
+      TestRunner.assert(c3 !== c1 && c3.width === s2.map.width * 24 && c3.height === s2.map.height * 24, 'Connected terrain canvas rebakes when a new map loads');
     }
   };
   if (typeof window !== 'undefined') window.TestRunner = TestRunner;
@@ -2625,6 +2637,9 @@
   let pixelArtMode = (() => {
     try { return localStorage.getItem('lords_of_ilduria_pixel_mode') !== '0'; } catch (e) { return true; }
   })();
+  let connectedTerrain = (() => {
+    try { return localStorage.getItem('lords_of_ilduria_connected_terrain') !== '0'; } catch (e) { return true; }
+  })();
 
   const PixelArt = (() => {
     const cache = new Map();
@@ -2708,6 +2723,632 @@
         else { r(8, 12, 12, 8, '#cfd8dc'); r(1, 2, 7, 6, '#bec7cd'); r(6, 17, 1, 1, '#b4c4ce'); }
       }
       cache.set(key, c);
+      return c;
+    };
+
+    let bakedTerrainSig = '';
+    let bakedTerrainCanvas = null;
+
+    const getConnectedTerrainCanvas = (map, towns = null) => {
+      if (!map || !map.tiles) return null;
+      const mw = map.width, mh = map.height;
+      let sig = `${mw}x${mh}:`;
+      for (let i = 0; i < map.tiles.length; i++) sig += map.tiles[i].terrain[0];
+      if (towns && towns.length) {
+        sig += '|T:';
+        for (let i = 0; i < towns.length; i++) sig += `${towns[i].x},${towns[i].y};`;
+      }
+      if (bakedTerrainCanvas && bakedTerrainSig === sig) return bakedTerrainCanvas;
+
+      const TILE = 24;
+      const W = mw * TILE, H = mh * TILE;
+      const c = mkCanvas(W, H);
+      const g = c.getContext('2d');
+      const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+
+      const hash2 = (ix, iy, seed) => {
+        let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+        n = (n ^ (n >>> 13)) >>> 0;
+        n = Math.imul(n, 1274126177) >>> 0;
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+      };
+      const valNoise = (x, y, seed) => {
+        const ix = Math.floor(x), iy = Math.floor(y);
+        const fx = x - ix, fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+        const a = hash2(ix, iy, seed), b = hash2(ix + 1, iy, seed);
+        const d = hash2(ix, iy + 1, seed), e = hash2(ix + 1, iy + 1, seed);
+        return (a + (b - a) * ux) + ((d + (e - d) * ux) - (a + (b - a) * ux)) * uy;
+      };
+
+      const tCode = (t) => t === 'PLAINS' ? 0 : t === 'WOODS' ? 1 : t === 'MOUNTAINS' ? 2 : 3;
+      const tileGrid = new Uint8Array(mw * mh);
+      for (let i = 0; i < mw * mh; i++) tileGrid[i] = tCode(map.tiles[i].terrain);
+
+      // Ground-only grid: exclude mountains (2) by filling each mountain tile with its surrounding ground biome
+      const groundGrid = new Uint8Array(tileGrid);
+      for (let iter = 0; iter < 8; iter++) {
+        let changed = false;
+        const nextGrid = new Uint8Array(groundGrid);
+        for (let ty = 0; ty < mh; ty++) {
+          for (let tx = 0; tx < mw; tx++) {
+            const idx = ty * mw + tx;
+            if (groundGrid[idx] !== 2) continue;
+            const counts = [0, 0, 0, 0];
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const nx = tx + dx, ny = ty + dy;
+                if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
+                const nb = groundGrid[ny * mw + nx];
+                if (nb !== 2) counts[nb] += (dx === 0 || dy === 0) ? 2 : 1;
+              }
+            }
+            let best = -1, bestC = 0;
+            for (const b of [0, 1, 3]) {
+              if (counts[b] > bestC) { bestC = counts[b]; best = b; }
+            }
+            if (best !== -1) { nextGrid[idx] = best; changed = true; }
+          }
+        }
+        groundGrid.set(nextGrid);
+        if (!changed) break;
+      }
+      for (let i = 0; i < mw * mh; i++) if (groundGrid[i] === 2) groundGrid[i] = 0;
+
+      // Visual-only cleanup: remove isolated 1-2 tile stray snow islands so ground transitions read as natural regions
+      const snowVisited = new Uint8Array(mw * mh);
+      for (let ty = 0; ty < mh; ty++) {
+        for (let tx = 0; tx < mw; tx++) {
+          const startIdx = ty * mw + tx;
+          if (groundGrid[startIdx] !== 3 || snowVisited[startIdx]) continue;
+          const comp = [startIdx];
+          snowVisited[startIdx] = 1;
+          for (let qi = 0; qi < comp.length; qi++) {
+            const cur = comp[qi], cx = cur % mw, cy = (cur / mw) | 0;
+            for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+              const nx = cx + dx, ny = cy + dy;
+              if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
+              const nIdx = ny * mw + nx;
+              if (groundGrid[nIdx] === 3 && !snowVisited[nIdx]) {
+                snowVisited[nIdx] = 1;
+                comp.push(nIdx);
+              }
+            }
+          }
+          if (comp.length <= 2) {
+            const counts = [0, 0, 0, 0];
+            for (let k = 0; k < comp.length; k++) {
+              const cx = comp[k] % mw, cy = (comp[k] / mw) | 0;
+              for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                const nx = cx + dx, ny = cy + dy;
+                if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
+                const nb = groundGrid[ny * mw + nx];
+                if (nb !== 3) counts[nb]++;
+              }
+            }
+            const rep = counts[1] > counts[0] ? 1 : 0;
+            for (let k = 0; k < comp.length; k++) groundGrid[comp[k]] = rep;
+          }
+        }
+      }
+      // Prune thin 1-tile snow necks/tendrils (drop snow tiles with <2 cardinal snow neighbors)
+      {
+        const pruned = new Uint8Array(groundGrid);
+        for (let ty = 0; ty < mh; ty++) {
+          for (let tx = 0; tx < mw; tx++) {
+            const idx = ty * mw + tx;
+            if (groundGrid[idx] !== 3) continue;
+            let snowN = 0, pN = 0, wN = 0;
+            for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+              const nx = tx + dx, ny = ty + dy;
+              if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
+              const nb = groundGrid[ny * mw + nx];
+              if (nb === 3) snowN++;
+              else if (nb === 1) wN++;
+              else pN++;
+            }
+            if (snowN < 2) pruned[idx] = wN > pN ? 1 : 0;
+          }
+        }
+        groundGrid.set(pruned);
+      }
+
+      let tMap = new Uint8Array(W * H);
+      // Bilinear weighting of the 4 nearest tile centers (ground biomes only) after gentle 10px-cell noise (-2..+2)
+      const wArr = new Float32Array(4);
+      for (let py = 0; py < H; py++) {
+        for (let px = 0; px < W; px++) {
+          const nx = (valNoise(px / 10, py / 10, 101) * 2 - 1) * 2;
+          const ny = (valNoise(px / 10, py / 10, 211) * 2 - 1) * 2;
+          const fx = (px + nx + 0.5) / TILE - 0.5;
+          const fy = (py + ny + 0.5) / TILE - 0.5;
+          const x0 = Math.floor(fx), y0 = Math.floor(fy);
+          const u = fx - x0, v = fy - y0;
+          const cx0 = x0 < 0 ? 0 : x0 >= mw ? mw - 1 : x0;
+          const cx1 = x0 + 1 < 0 ? 0 : x0 + 1 >= mw ? mw - 1 : x0 + 1;
+          const cy0 = y0 < 0 ? 0 : y0 >= mh ? mh - 1 : y0;
+          const cy1 = y0 + 1 < 0 ? 0 : y0 + 1 >= mh ? mh - 1 : y0 + 1;
+
+          wArr[0] = 0; wArr[1] = 0; wArr[3] = 0;
+          wArr[groundGrid[cy0 * mw + cx0]] += (1 - u) * (1 - v);
+          wArr[groundGrid[cy0 * mw + cx1]] += u * (1 - v);
+          wArr[groundGrid[cy1 * mw + cx0]] += (1 - u) * v;
+          wArr[groundGrid[cy1 * mw + cx1]] += u * v;
+          // Forest weight bonus (+0.1) so diagonal forests join with a thick neck
+          if (wArr[1] > 0) wArr[1] += 0.1;
+
+          let best = 0;
+          if (wArr[1] > wArr[best]) best = 1;
+          if (wArr[3] > wArr[best]) best = 3;
+          tMap[py * W + px] = best;
+        }
+      }
+
+      // Cleanup pass: any region narrower than 4px takes the terrain surrounding it
+      for (let pass = 0; pass < 2; pass++) {
+        // Horizontal runs < 4px
+        for (let py = 0; py < H; py++) {
+          const rowOff = py * W;
+          let x = 0;
+          while (x < W) {
+            const cur = tMap[rowOff + x];
+            let end = x + 1;
+            while (end < W && tMap[rowOff + end] === cur) end++;
+            if (end - x < 4 && x > 0 && end < W) {
+              const rep = tMap[rowOff + x - 1];
+              for (let k = x; k < end; k++) tMap[rowOff + k] = rep;
+            }
+            x = end;
+          }
+        }
+        // Vertical runs < 4px
+        for (let px = 0; px < W; px++) {
+          let y = 0;
+          while (y < H) {
+            const cur = tMap[y * W + px];
+            let end = y + 1;
+            while (end < H && tMap[end * W + px] === cur) end++;
+            if (end - y < 4 && y > 0 && end < H) {
+              const rep = tMap[(y - 1) * W + px];
+              for (let k = y; k < end; k++) tMap[k * W + px] = rep;
+            }
+            y = end;
+          }
+        }
+      }
+
+      // Distance from forest edge (0 = non-forest, 1..6 = pixels inside forest)
+      const forestDist = new Uint8Array(W * H);
+      for (let i = 0; i < W * H; i++) forestDist[i] = tMap[i] === 1 ? 6 : 0;
+      for (let py = 0; py < H; py++) {
+        for (let px = 0; px < W; px++) {
+          const idx = py * W + px;
+          if (forestDist[idx] === 0) continue;
+          let d = forestDist[idx];
+          if (px > 0 && forestDist[idx - 1] + 1 < d) d = forestDist[idx - 1] + 1;
+          if (py > 0 && forestDist[idx - W] + 1 < d) d = forestDist[idx - W] + 1;
+          forestDist[idx] = d;
+        }
+      }
+      for (let py = H - 1; py >= 0; py--) {
+        for (let px = W - 1; px >= 0; px--) {
+          const idx = py * W + px;
+          if (forestDist[idx] === 0) continue;
+          let d = forestDist[idx];
+          if (px + 1 < W && forestDist[idx + 1] + 1 < d) d = forestDist[idx + 1] + 1;
+          if (py + 1 < H && forestDist[idx + W] + 1 < d) d = forestDist[idx + W] + 1;
+          forestDist[idx] = d;
+        }
+      }
+
+      // Distance from mountain edge (0 = non-mountain, 1..8 = pixels inside mountain) + nearest non-mountain neighbor terrain
+      const mtnDist = new Uint8Array(W * H);
+      const mtnNeighbor = new Uint8Array(W * H);
+      for (let i = 0; i < W * H; i++) {
+        if (tMap[i] === 2) { mtnDist[i] = 8; mtnNeighbor[i] = 0; }
+        else { mtnDist[i] = 0; mtnNeighbor[i] = tMap[i]; }
+      }
+      for (let py = 0; py < H; py++) {
+        for (let px = 0; px < W; px++) {
+          const idx = py * W + px;
+          if (mtnDist[idx] === 0) continue;
+          let d = mtnDist[idx], nb = mtnNeighbor[idx];
+          if (px > 0 && mtnDist[idx - 1] + 1 < d) { d = mtnDist[idx - 1] + 1; nb = mtnNeighbor[idx - 1]; }
+          if (py > 0 && mtnDist[idx - W] + 1 < d) { d = mtnDist[idx - W] + 1; nb = mtnNeighbor[idx - W]; }
+          mtnDist[idx] = d; mtnNeighbor[idx] = nb;
+        }
+      }
+      for (let py = H - 1; py >= 0; py--) {
+        for (let px = W - 1; px >= 0; px--) {
+          const idx = py * W + px;
+          if (mtnDist[idx] === 0) continue;
+          let d = mtnDist[idx], nb = mtnNeighbor[idx];
+          if (px + 1 < W && mtnDist[idx + 1] + 1 < d) { d = mtnDist[idx + 1] + 1; nb = mtnNeighbor[idx + 1]; }
+          if (py + 1 < H && mtnDist[idx + W] + 1 < d) { d = mtnDist[idx + W] + 1; nb = mtnNeighbor[idx + W]; }
+          mtnDist[idx] = d; mtnNeighbor[idx] = nb;
+        }
+      }
+
+      const img = g.createImageData(W, H);
+      const data = img.data;
+      const baseRGB = [
+        [138, 155, 109], // 0: PLAINS #8a9b6d
+        [73, 103, 74],   // 1: WOODS  #49674a
+        [84, 110, 122],  // 2: MOUNTAINS #546e7a
+        [207, 216, 220]  // 3: SNOW   #cfd8dc
+      ];
+      const setPx = (x, y, rr, gg, bb) => {
+        if (x < 0 || x >= W || y < 0 || y >= H) return;
+        const o = (y * W + x) * 4;
+        data[o] = rr; data[o + 1] = gg; data[o + 2] = bb; data[o + 3] = 255;
+      };
+
+      // Write base pixels using the clean bilinear-rounded terrain map
+      for (let py = 0; py < H; py++) {
+        for (let px = 0; px < W; px++) {
+          const rgb = baseRGB[tMap[py * W + px]];
+          setPx(px, py, rgb[0], rgb[1], rgb[2]);
+        }
+      }
+
+      // Edges & sparse low-contrast speckles on grass and snow
+      for (let py = 0; py < H; py++) {
+        for (let px = 0; px < W; px++) {
+          const code = tMap[py * W + px];
+          // 1px darker rim on grass / shaded rim on snow just below forest
+          if (py > 0 && tMap[(py - 1) * W + px] === 1) {
+            if (code === 0) { setPx(px, py, 114, 131, 88); continue; }
+            if (code === 3) { setPx(px, py, 159, 177, 188); continue; }
+          }
+          // Sparse 1-2px low-contrast speckles on grass & snow
+          if (code === 0) {
+            const h = hash2(px, py, 307);
+            if (h < 0.016) {
+              const light = h < 0.009;
+              const sr = light ? 152 : 127, sg = light ? 169 : 144, sb = light ? 123 : 99;
+              setPx(px, py, sr, sg, sb);
+              if (px + 1 < W && tMap[py * W + px + 1] === 0 && hash2(px, py, 311) < 0.45) setPx(px + 1, py, sr, sg, sb);
+            }
+          } else if (code === 3) {
+            const h = hash2(px, py, 409);
+            if (h < 0.015) {
+              const light = h < 0.007;
+              const sr = light ? 216 : 190, sg = light ? 224 : 199, sb = light ? 228 : 205;
+              setPx(px, py, sr, sg, sb);
+              if (px + 1 < W && tMap[py * W + px + 1] === 3 && hash2(px, py, 419) < 0.45) setPx(px + 1, py, sr, sg, sb);
+            }
+          }
+        }
+      }
+      g.putImageData(img, 0, 0);
+
+      // Town dirt patches so towns sit naturally on the ground
+      const townSet = new Set();
+      if (towns && towns.length) {
+        for (let i = 0; i < towns.length; i++) {
+          const t = towns[i];
+          townSet.add(`${t.x},${t.y}`);
+          const tcx = t.x * TILE + 12, tcy = t.y * TILE + 16;
+          for (let dy = -6; dy <= 6; dy++) {
+            for (let dx = -10; dx <= 10; dx++) {
+              const px = tcx + dx, py = tcy + dy;
+              if (px < 0 || px >= W || py < 0 || py >= H) continue;
+              const dist = Math.hypot(dx / 9.5, dy / 5.5) + (valNoise(px / 4, py / 4, 809) - 0.5) * 0.35;
+              if (dist < 0.78) {
+                r(px, py, 1, 1, hash2(px, py, 811) < 0.35 ? '#7d6254' : '#8d6e63');
+              } else if (dist < 1.0 && hash2(px, py, 821) < 0.55) {
+                r(px, py, 1, 1, '#7a6354');
+              }
+            }
+          }
+        }
+      }
+
+      // Forest: staggered grid (~11px apart, jitter ±3px), 3 sizes/shades, ~15% gaps, tapered outer 5px, trunks only on bottom row of a wood
+      const treePalettes = [
+        ['#39573b', '#49674a', '#59805b', '#6d946f'], // standard forest
+        ['#344f36', '#436044', '#527654', '#658b67'], // slightly deeper
+        ['#3e5e3f', '#4f704f', '#608861', '#759c76']  // slightly warmer/lighter
+      ];
+      const drawTree = (cx, cy, size, shadeIdx, showTrunk) => {
+        const p = treePalettes[shadeIdx];
+        if (size === 0) { // small
+          if (showTrunk) r(cx - 1, cy + 4, 2, 2, '#6d4c41');
+          r(cx - 3, cy + 2, 6, 2, p[0]);
+          r(cx - 2, cy, 4, 2, p[1]);
+          r(cx - 1, cy - 1, 2, 1, p[2]);
+        } else if (size === 1) { // medium (classic)
+          if (showTrunk) r(cx - 1, cy + 6, 2, 3, '#6d4c41');
+          r(cx - 4, cy + 4, 8, 2, p[0]);
+          r(cx - 3, cy + 2, 6, 2, p[1]);
+          r(cx - 2, cy, 4, 2, p[2]);
+          r(cx - 1, cy - 1, 2, 1, p[3]);
+        } else { // large
+          if (showTrunk) r(cx - 1, cy + 7, 2, 3, '#6d4c41');
+          r(cx - 5, cy + 5, 10, 2, p[0]);
+          r(cx - 4, cy + 3, 8, 2, p[1]);
+          r(cx - 3, cy + 1, 6, 2, p[2]);
+          r(cx - 2, cy - 1, 4, 2, p[2]);
+          r(cx - 1, cy - 2, 2, 1, p[3]);
+        }
+      };
+      const trees = [];
+      const step = 11;
+      for (let gy = 0, rowIdx = 0; gy < H; gy += step, rowIdx++) {
+        const xOff = (rowIdx & 1) ? Math.floor(step / 2) : 0;
+        for (let gx = xOff; gx < W; gx += step) {
+          const jx = Math.round((hash2(gx, gy, 503) * 2 - 1) * 3);
+          const jy = Math.round((hash2(gx, gy, 521) * 2 - 1) * 3);
+          const cx = Math.max(0, Math.min(W - 1, gx + jx));
+          const cy = Math.max(0, Math.min(H - 1, gy + jy));
+          if (tMap[cy * W + cx] !== 1) continue;
+          // Skip trees inside town footprints or mountain tiles
+          const ttx = Math.floor(cx / TILE), tty = Math.floor(cy / TILE);
+          if (townSet.has(`${ttx},${tty}`) || tileGrid[tty * mw + ttx] === 2) continue;
+          const edgeDist = forestDist[cy * W + cx];
+          const isEdge = edgeDist <= 5;
+          const skipRoll = hash2(gx, gy, 541);
+          if (isEdge ? skipRoll < 0.42 : skipRoll < 0.15) continue;
+          const sizeRoll = hash2(gx, gy, 557);
+          const size = isEdge ? (sizeRoll < 0.75 ? 0 : 1) : (sizeRoll < 0.25 ? 0 : sizeRoll < 0.72 ? 1 : 2);
+          const shadeIdx = Math.floor(hash2(gx, gy, 563) * 3);
+          // Only show trunk on the bottom edge of a wood
+          const belowY = Math.min(H - 1, cy + (size === 0 ? 4 : 6));
+          const showTrunk = (belowY === H - 1) || (tMap[belowY * W + cx] !== 1);
+          trees.push({ cx, cy, size, shadeIdx, showTrunk });
+        }
+      }
+      trees.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+      for (let i = 0; i < trees.length; i++) {
+        const tr = trees[i];
+        drawTree(tr.cx, tr.cy - 3, tr.size, tr.shadeIdx, tr.showTrunk);
+      }
+
+      // Dedicated mountain overlay pass: non-repeating height tiers (0=saddle, 1=massif, 2=tall peak), diverse archetypes, merged exterior crest contour
+      const mtnC = mkCanvas(W, H), mg = mtnC.getContext('2d');
+      const mr = (x, y, w, h, col) => { mg.fillStyle = col; mg.fillRect(x, y, w, h); };
+      const foothillCols = {
+        0: ['#728358', '#62724b'], // PLAINS
+        1: ['#39573b', '#2f4a31'], // WOODS
+        3: ['#b0bec5', '#90a4ae']  // SNOW
+      };
+
+      // Pre-compute deterministic height tier (0=low saddle, 1=mid massif, 2=tall peak) ensuring adjacent horizontal neighbors differ
+      const mtnTier = new Int8Array(mw * mh).fill(-1);
+      for (let ty = 0; ty < mh; ty++) {
+        for (let tx = 0; tx < mw; tx++) {
+          if (tileGrid[ty * mw + tx] !== 2) continue;
+          let tier = Math.floor(hash2(tx, ty, 601) * 3);
+          if (tx > 0 && tileGrid[ty * mw + (tx - 1)] === 2) {
+            const prevTier = mtnTier[ty * mw + (tx - 1)];
+            if (tier === prevTier) tier = (prevTier + 1 + (hash2(tx, ty, 603) < 0.5 ? 0 : 1)) % 3;
+          }
+          mtnTier[ty * mw + tx] = tier;
+        }
+      }
+
+      // Draw rock fill onto mtnC (exterior 1px crest contour is applied after merging overlapping crests)
+      const drawPeakFill = (cx, baseY, h, snowH, wLeft, wRight, bluntTop, snowStyle, seed, minX, maxX, gCode) => {
+        minX = Math.max(0, minX);
+        maxX = Math.min(W - 1, maxX);
+        if (baseY - h < 1) h = Math.max(4, baseY - 1);
+        const fh = foothillCols[gCode] || foothillCols[0];
+        const bL = Math.max(minX + 1, cx - Math.max(1, Math.round(h * wLeft)));
+        const bR = Math.min(maxX - 1, cx + Math.max(1, Math.round(h * wRight)));
+        if (bR >= bL) {
+          if (baseY + 1 < H) mr(bL, baseY + 1, bR - bL + 1, 1, fh[0]);
+          if (baseY < H) mr(bL, baseY, bR - bL + 1, 1, '#37474f');
+        }
+        for (let i = 0; i < h; i++) {
+          const y = baseY - h + i;
+          if (y < 0 || y >= H) continue;
+          const effI = bluntTop ? i + 2 : i;
+          const cragL = (i > 2 && i < h - 1 && hash2(seed, i, 907) < 0.25) ? -1 : 0;
+          const cragR = (i > 2 && i < h - 1 && hash2(seed, i, 911) < 0.25) ? -1 : 0;
+          const xL = Math.max(minX + 1, cx - Math.max(0, Math.round(effI * wLeft) + cragL));
+          const xR = Math.min(maxX - 1, cx + Math.max(0, Math.round(effI * wRight) + cragR));
+          if (xR < xL) continue;
+          const mid = Math.max(xL, Math.min(xR, cx));
+          for (let x = xL; x <= xR; x++) {
+            const onLit = x <= mid;
+            let isSnow = false;
+            if (snowStyle === 0) {
+              const finger = hash2(x, seed, 919) < 0.45 ? 1 : 0;
+              isSnow = i < snowH + (onLit ? 2 : 0) + finger;
+            } else if (snowStyle === 1) {
+              isSnow = i < Math.min(2, snowH) && (i === 0 || onLit);
+            } else if (snowStyle === 2) {
+              isSnow = (i < 2 && onLit) || (i >= 2 && i < snowH + 2 && Math.abs(x - cx) <= 1 && hash2(x, y, 929) < 0.65);
+            }
+            const col = isSnow ? (onLit ? '#cfd8dc' : '#bec7cd') : (onLit ? '#90a4ae' : '#455a64');
+            mr(x, y, 1, 1, col);
+          }
+        }
+      };
+
+      const mounds = [];
+      for (let ty = 0; ty < mh; ty++) {
+        let tx = 0;
+        while (tx < mw) {
+          if (tileGrid[ty * mw + tx] !== 2) { tx++; continue; }
+          let runEnd = tx;
+          while (runEnd + 1 < mw && tileGrid[ty * mw + (runEnd + 1)] === 2) runEnd++;
+          const runLen = runEnd - tx + 1;
+          const oy = ty * TILE;
+
+          if (runLen >= 2) {
+            // Connected horizontal ridge silhouette: 1-2 dominant summits, continuous saddles/shoulders, stepped bottom, no internal tent outlines
+            const xStart = Math.max(1, tx * TILE + 1);
+            const xEnd = Math.min(W - 2, (runEnd + 1) * TILE - 2);
+            const span = xEnd - xStart;
+            const runSeed = tx * 131 + ty * 53;
+
+            // Place 1 dominant summit on 2-3 tile runs, or 2 dominant summits on 4+ tile runs
+            const numSummits = runLen >= 4 ? 2 : 1;
+            const summits = [];
+            if (numSummits === 1) {
+              const frac = 0.32 + hash2(tx, ty, 701) * 0.36;
+              summits.push({ x: xStart + Math.round(span * frac), h: 15 + Math.round(hash2(tx, ty, 709) * 3) });
+              // Optional lower secondary shoulder on the opposite side
+              const shFrac = frac < 0.5 ? (0.72 + hash2(tx, ty, 719) * 0.14) : (0.14 + hash2(tx, ty, 719) * 0.14);
+              summits.push({ x: xStart + Math.round(span * shFrac), h: 10 + Math.round(hash2(tx, ty, 727) * 2) });
+            } else {
+              const f1 = 0.20 + hash2(tx, ty, 701) * 0.18;
+              const f2 = 0.62 + hash2(tx, ty, 709) * 0.20;
+              const tallFirst = hash2(tx, ty, 719) < 0.5;
+              summits.push({ x: xStart + Math.round(span * f1), h: tallFirst ? (16 + Math.round(hash2(tx, ty, 727) * 2)) : (13 + Math.round(hash2(tx, ty, 727) * 2)) });
+              summits.push({ x: xStart + Math.round(span * f2), h: tallFirst ? (13 + Math.round(hash2(tx, ty, 733) * 2)) : (16 + Math.round(hash2(tx, ty, 733) * 2)) });
+              // Mid-range low shoulder/col between the two dominant peaks
+              const midF = (f1 + f2) * 0.5 + (hash2(tx, ty, 739) - 0.5) * 0.08;
+              summits.push({ x: xStart + Math.round(span * midF), h: 9 + Math.round(hash2(tx, ty, 743) * 2) });
+            }
+
+            // Compute skyline height hArr[i] and stepped bottom botArr[i] across the run
+            const hArr = new Int16Array(span + 1);
+            const botArr = new Int16Array(span + 1);
+            for (let i = 0; i <= span; i++) {
+              const x = xStart + i;
+              // Base continuous ridge saddle height (~6-8px) tapering cleanly at the outer left/right end-caps
+              const edgeDist = Math.min(i, span - i);
+              const edgeTaper = Math.min(1, (edgeDist + 1) / 8);
+              let hVal = (6 + valNoise(x / 10, ty * 3.7, 751) * 3) * edgeTaper;
+              // Add smooth triangular/craggy contribution from each summit/shoulder
+              for (let s = 0; s < summits.length; s++) {
+                const sm = summits[s];
+                const dx = Math.abs(x - sm.x);
+                const slope = sm.h >= 14 ? 0.78 : 0.62;
+                const sh = (sm.h - dx * slope) * Math.min(1, (edgeDist + 1) / 4);
+                if (sh > hVal) hVal = sh;
+              }
+              const crag = (edgeDist > 2 && hash2(x, runSeed, 761) < 0.22) ? -1 : 0;
+              hArr[i] = Math.max(2, Math.round(hVal) + crag);
+
+              // Stepped bottom silhouette (0-2px vertical variation in 5px flat steps, breaks ruler-straight cut)
+              const stepIdx = Math.floor(x / 5);
+              const bJit = Math.floor(hash2(stepIdx, ty, 773) * 3); // 0..2px
+              botArr[i] = Math.min(H - 2, oy + 20 + bJit);
+            }
+
+            // Fill solid rock body across the entire horizontal run (zero internal gaps or tent outlines)
+            for (let i = 0; i <= span; i++) {
+              const x = xStart + i;
+              const botY = botArr[i];
+              let h = hArr[i];
+              if (botY - h < 1) h = Math.max(2, botY - 1);
+              const curTx = Math.min(runEnd, Math.floor(x / TILE));
+              const fh = foothillCols[groundGrid[ty * mw + curTx]] || foothillCols[0];
+
+              // Stepped foothill anchor at bottom
+              if (botY + 1 < H) mr(x, botY + 1, 1, 1, fh[0]);
+              mr(x, botY, 1, 1, '#37474f');
+
+              // Determine lit vs shaded slope from local skyline slope (sun from top-left)
+              const hL = hArr[Math.max(0, i - 2)];
+              const hR = hArr[Math.min(span, i + 2)];
+              const onLit = hR >= hL;
+
+              // Snow cap on taller summits (h >= 12) with jagged snow-line fingers
+              const finger = hash2(x, runSeed, 787) < 0.45 ? 1 : 0;
+              const snowDepth = h >= 14 ? (4 + (onLit ? 2 : 0) + finger) : h >= 11 ? (2 + (onLit ? 1 : 0)) : 0;
+
+              for (let k = 0; k < h; k++) {
+                const y = botY - h + k;
+                if (y < 0 || y >= H) continue;
+                const isSnow = k < snowDepth;
+                const col = isSnow ? (onLit ? '#cfd8dc' : '#bec7cd') : (onLit ? '#90a4ae' : '#455a64');
+                mr(x, y, 1, 1, col);
+              }
+            }
+
+            // Extra flat dark-slate foothill/scree pixels at tile joints along the horizontal run
+            for (let jtx = tx + 1; jtx <= runEnd; jtx++) {
+              const jx = jtx * TILE;
+              const fh = foothillCols[groundGrid[ty * mw + jtx]] || foothillCols[0];
+              mr(jx - 1, oy + 21, 3, 1, '#455a64');
+              mr(jx, oy + 22, 2, 1, fh[1]);
+            }
+
+            tx = runEnd + 1;
+            continue;
+          }
+
+          // Isolated single mountain tile or vertical-only chain
+          const ox = tx * TILE;
+          const gCode = groundGrid[ty * mw + tx];
+          const hasUp = ty > 0 && tileGrid[(ty - 1) * mw + tx] === 2;
+          const hasDown = ty + 1 < mh && tileGrid[(ty + 1) * mw + tx] === 2;
+          const minX = ox, maxX = ox + TILE - 1;
+          const inVert = hasUp || hasDown;
+          const shift = inVert ? ((ty & 1) ? 2 : -2) : Math.round((hash2(tx, ty, 653) * 2 - 1) * 1);
+          const seed = tx * 97 + ty * 31;
+          const tier = mtnTier[ty * mw + tx];
+          const snowRoll = hash2(tx, ty, 607);
+          const flip = ((tx + ty) & 1) === 0;
+          const baseY = oy + 19 + Math.floor(hash2(tx, ty, 631) * 4);
+
+          if (tier === 0) {
+            const h = 8 + Math.round(hash2(tx, ty, 617) * 2);
+            const sStyle = snowRoll < 0.6 ? 3 : 1;
+            mounds.push({ layer: 0, cx: ox + 12 + shift, baseY, h, snowH: 1, wLeft: 1.0, wRight: 1.0, bluntTop: true, snowStyle: sStyle, seed, minX, maxX, gCode });
+          } else if (tier === 1) {
+            if (hash2(tx, ty, 643) < 0.5) {
+              const h = 11 + Math.round(hash2(tx, ty, 659) * 2);
+              const sStyle = snowRoll < 0.35 ? 3 : snowRoll < 0.7 ? 2 : 1;
+              mounds.push({ layer: 1, cx: ox + 12 + shift, baseY, h, snowH: 3, wLeft: flip ? 0.94 : 0.82, wRight: flip ? 0.82 : 0.94, bluntTop: true, snowStyle: sStyle, seed, minX, maxX, gCode });
+            } else {
+              const hL = flip ? 12 : 8, hR = flip ? 8 : 12;
+              mounds.push({ layer: 1, cx: ox + 7, baseY: baseY - 1, h: hL, snowH: 2, wLeft: 0.84, wRight: 0.84, bluntTop: false, snowStyle: flip ? 1 : 3, seed, minX, maxX, gCode });
+              mounds.push({ layer: 1, cx: ox + 16, baseY, h: hR, snowH: 2, wLeft: 0.84, wRight: 0.84, bluntTop: false, snowStyle: flip ? 3 : 1, seed: seed + 17, minX, maxX, gCode });
+            }
+          } else {
+            const h = 15 + Math.round(hash2(tx, ty, 641) * 3);
+            const sStyle = snowRoll < 0.55 ? 0 : snowRoll < 0.85 ? 2 : 1;
+            const mainX = ox + (flip ? 13 : 11) + shift;
+            mounds.push({ layer: 2, cx: mainX, baseY: Math.min(oy + 22, baseY + 1), h, snowH: 5, wLeft: 0.76, wRight: 0.76, bluntTop: false, snowStyle: sStyle, seed, minX, maxX, gCode });
+            const shX = ox + (flip ? 6 : 18);
+            mounds.push({ layer: 0, cx: shX, baseY: Math.min(oy + 22, baseY + 1), h: 7, snowH: 1, wLeft: 0.88, wRight: 0.88, bluntTop: true, snowStyle: 3, seed: seed + 29, minX, maxX, gCode });
+          }
+          tx++;
+        }
+      }
+
+      // Layer isolated & vertical-chain mounds back-to-front by row band then height tier
+      mounds.sort((a, b) => (Math.floor(a.baseY / TILE) - Math.floor(b.baseY / TILE)) || (a.layer - b.layer) || (a.baseY - b.baseY));
+      for (let i = 0; i < mounds.length; i++) {
+        const m = mounds[i];
+        drawPeakFill(m.cx, m.baseY, m.h, m.snowH, m.wLeft, m.wRight, m.bluntTop, m.snowStyle, m.seed, m.minX, m.maxX, m.gCode);
+      }
+
+      // Apply 1px #1f1916 exterior crest contour to merged mountain silhouettes (trims redundant internal seams, no bottom outline)
+      const mImg = mg.getImageData(0, 0, W, H), mData = mImg.data;
+      const outC = mkCanvas(W, H), og = outC.getContext('2d');
+      og.drawImage(mtnC, 0, 0);
+      og.fillStyle = '#1f1916';
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          if (mData[(y * W + x) * 4 + 3] > 0) continue;
+          const below = y + 1 < H && mData[((y + 1) * W + x) * 4 + 3] > 0;
+          const left = x > 0 && mData[(y * W + x - 1) * 4 + 3] > 0;
+          const right = x + 1 < W && mData[(y * W + x + 1) * 4 + 3] > 0;
+          if (below || left || right) og.fillRect(x, y, 1, 1);
+        }
+      }
+
+      // 2-4 tiny flat-art foothill/scree pixels at the bottom corners of each mountain tile so blocked grid squares read clearly
+      for (let ty = 0; ty < mh; ty++) {
+        for (let tx = 0; tx < mw; tx++) {
+          if (tileGrid[ty * mw + tx] !== 2) continue;
+          const ox = tx * TILE, oy = ty * TILE;
+          const fh = foothillCols[groundGrid[ty * mw + tx]] || foothillCols[0];
+          og.fillStyle = '#455a64'; og.fillRect(ox + 2, oy + 21, 2, 1); og.fillRect(ox + 20, oy + 21, 2, 1);
+          og.fillStyle = fh[1]; og.fillRect(ox + 3, oy + 22, 1, 1); og.fillRect(ox + 19, oy + 22, 1, 1);
+        }
+      }
+      g.drawImage(outC, 0, 0);
+
+      bakedTerrainSig = sig;
+      bakedTerrainCanvas = c;
       return c;
     };
 
@@ -3837,7 +4478,7 @@
       return cache.get(k);
     };
 
-    return { getTerrainTile, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getCrossedSwordsSprite, getCrossedSwordsDataUrl, getTitleBannerDataUrl, getNeutralFlagDataUrl, getBellDataUrl, getRoleSprite, getRoleDataUrl, clearCache: () => cache.clear() };
+    return { getTerrainTile, getConnectedTerrainCanvas, getTownSprite, getUnitSprite, getUnitDataUrl, getTownDataUrl, getFactionSprite, getFactionDataUrl, getSwordDataUrl, getCrossedSwordsSprite, getCrossedSwordsDataUrl, getTitleBannerDataUrl, getNeutralFlagDataUrl, getBellDataUrl, getRoleSprite, getRoleDataUrl, clearCache: () => { cache.clear(); bakedTerrainSig = ''; bakedTerrainCanvas = null; } };
   })();
 
   const refreshSpritesOnResume = () => {
@@ -3896,22 +4537,59 @@
       }
     }
 
+    const useConnectedTerrain = pixelArtMode && connectedTerrain;
+    if (useConnectedTerrain) {
+      const terrainCanvas = PixelArt.getConnectedTerrainCanvas(gameState.map, gameState.towns);
+      if (terrainCanvas) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(terrainCanvas, Math.round(camX), Math.round(camY), Math.round(mapW), Math.round(mapH));
+      }
+      ctx.lineWidth = 1;
+      for (const isSnowPass of [false, true]) {
+        ctx.strokeStyle = isSnowPass ? 'rgba(0,0,0,0.07)' : 'rgba(0,0,0,0.12)';
+        ctx.beginPath();
+        for (let y = 0; y < gameState.map.height; y++) {
+          const y0 = camY + y * ts, y1 = y0 + ts;
+          if (y1 < 0 || y0 > rect.height) continue;
+          for (let x = 1; x < gameState.map.width; x++) {
+            const gx = Math.round(camX + x * ts) + 0.5;
+            if (gx < 0 || gx > rect.width) continue;
+            const onSnow = getTile(gameState, x - 1, y).terrain === 'SNOW' || getTile(gameState, x, y).terrain === 'SNOW';
+            if (onSnow === isSnowPass) { ctx.moveTo(gx, y0); ctx.lineTo(gx, y1); }
+          }
+        }
+        for (let y = 1; y < gameState.map.height; y++) {
+          const gy = Math.round(camY + y * ts) + 0.5;
+          if (gy < 0 || gy > rect.height) continue;
+          for (let x = 0; x < gameState.map.width; x++) {
+            const x0 = camX + x * ts, x1 = x0 + ts;
+            if (x1 < 0 || x0 > rect.width) continue;
+            const onSnow = getTile(gameState, x, y - 1).terrain === 'SNOW' || getTile(gameState, x, y).terrain === 'SNOW';
+            if (onSnow === isSnowPass) { ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); }
+          }
+        }
+        ctx.stroke();
+      }
+    }
+
     for (let y = 0; y < gameState.map.height; y++) {
       for (let x = 0; x < gameState.map.width; x++) {
         const tile = getTile(gameState, x, y);
         const px = camX + x * ts, py = camY + y * ts;
         if (px + ts < 0 || py + ts < 0 || px > rect.width || py > rect.height) continue;
 
-        if (pixelArtMode) {
-          const variant = (x * 7 + y * 13) % 4;
-          ctx.drawImage(PixelArt.getTerrainTile(tile.terrain, variant), px, py, ts, ts);
-        } else {
-          ctx.fillStyle = CONFIG.TERRAIN[tile.terrain].color;
-          ctx.fillRect(px, py, ts, ts);
+        if (!useConnectedTerrain) {
+          if (pixelArtMode) {
+            const variant = (x * 7 + y * 13) % 4;
+            ctx.drawImage(PixelArt.getTerrainTile(tile.terrain, variant), px, py, ts, ts);
+          } else {
+            ctx.fillStyle = CONFIG.TERRAIN[tile.terrain].color;
+            ctx.fillRect(px, py, ts, ts);
+          }
+          ctx.strokeStyle = pixelArtMode ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.18)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
         }
-        ctx.strokeStyle = pixelArtMode ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.18)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
 
         if (reachableCache) {
           if (reachableCache.has(`${x},${y}`)) {
@@ -6362,6 +7040,11 @@
             <button type="button" class="seg-btn${pixelArtMode ? ' active' : ''}" data-visual="pixel">Pixel</button>
             <button type="button" class="seg-btn${!pixelArtMode ? ' active' : ''}" data-visual="emoji">Emoji</button>
           </div>
+          <div class="field-label" style="margin-top:6px">Terrain</div>
+          <div class="seg-ctrl" id="opt-terrain-seg">
+            <button type="button" class="seg-btn${connectedTerrain ? ' active' : ''}" data-terrain="connected">Connected</button>
+            <button type="button" class="seg-btn${!connectedTerrain ? ' active' : ''}" data-terrain="classic">Classic</button>
+          </div>
         </div>
         <div class="opt-card">
           <button class="act-btn toggle-row" id="opt-offline-toggle" ${OfflineCache.isSupported() ? '' : 'disabled'}>${lbl('offline', '✈️', 'Offline Mode')}${offlineInitChip}</button>
@@ -6399,6 +7082,17 @@
         render();
         showOptionsModal();
         showToast(pixelArtMode ? 'Pixel Art mode enabled' : 'Emoji mode enabled');
+      };
+    });
+    document.querySelectorAll('#opt-terrain-seg .seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        const nextConn = btn.dataset.terrain === 'connected';
+        if (nextConn === connectedTerrain) return;
+        connectedTerrain = nextConn;
+        try { localStorage.setItem('lords_of_ilduria_connected_terrain', connectedTerrain ? '1' : '0'); } catch (e) {}
+        render();
+        showOptionsModal();
+        showToast(connectedTerrain ? 'Connected terrain enabled' : 'Classic tiles enabled');
       };
     });
     if (OfflineCache.isSupported()) {
