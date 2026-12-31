@@ -3050,20 +3050,45 @@
           });
           break;
         }
-        default: // Neutral Militia: muted brown/grey peasant guard with slim side shield, clear legs & tall spear
-          line(17, 5, 17, 20, '#6d4c41'); r(17, 2, 1, 2, '#cfd8dc'); r(16, 4, 3, 1, '#90a4ae'); // tall pike tip + crossbar
-          r(11, 5, 4, 2, '#6d4c41'); r(11, 7, 4, 2, '#d7ccc8'); // cap & face
-          r(10, 9, 6, 5, '#90a4ae'); r(11, 10, 4, 4, '#bcaaa4'); r(10, 14, 6, 1, '#6d4c41'); // tunic & belt
-          r(9, 10, 1, 5, '#6d4c41'); // slim side shield
-          r(10, 15, 2, 5, '#6d4c41'); r(14, 15, 2, 5, '#6d4c41'); // clearly separated legs
+        default: { // User-supplied 24x24 Neutral Militia sprite (verbatim, pre-outlined)
+          const milPal = { A: '#1f1916', B: '#cfd8dc', C: '#90a4ae', D: '#6d4c41', E: '#d7ccc8', F: '#bcaaa4', H: '#ffe0b2', I: '#8d6e63', J: '#463b30' };
+          const milRows = [
+            '........................',
+            '..................A.....',
+            '.................ABA....',
+            '..........AAA....ABA....',
+            '.........ACCBA..ACBBA...',
+            '........ACCCBBA.ACCBA...',
+            '.......ACCCCCCCA.ADA....',
+            '.......AACHDHDAA.ADA....',
+            '........ACIHHHA..ADA....',
+            '........AAIIIIA..ADA....',
+            '.......AEEAAAAA..ADA....',
+            '......AAACCCCBEA.ADA....',
+            '.....ACCCAEEBBAFAHHA....',
+            '....ACIIICAEBBAFFHHA....',
+            '....ACIBICAEBBAAAADA....',
+            '....ACICICAJJJA..ADA....',
+            '....ACIIICAEBEA..ADA....',
+            '.....ACCCADAADA..ADA....',
+            '......AAADA.ADA..ADA....',
+            '........AJA.AJA..ADA....',
+            '.......AJJA.AJJA.ADA....',
+            '.......AAAA.AAAA.AAA....',
+            '........................',
+            '........................'
+          ];
+          milRows.forEach((row, y) => {
+            for (let x = 0; x < 24; x++) {
+              const col = milPal[row[x]];
+              if (col) p(x, y, col);
+            }
+          });
           break;
+        }
       }
 
-      const outlined = (type === 'EMP_SCOUT' || type === 'EMP_GUARD' || type === 'EMP_PALADIN' || type === 'EMP_KNIGHT' || type === 'EMP_EAGLE' || type === 'SYL_PIXIE' || type === 'SYL_ELF' || type === 'SYL_TROLL' || type === 'SYL_UNICORN' || type === 'SYL_DRAGON' || type === 'UND_BAT' || type === 'UND_SKEL' || type === 'UND_DEMON' || type === 'UND_GHOUL' || type === 'UND_WOLF') ? c : addOutline(c, '#1f1916');
-      if (type === 'NEU_MILITIA') {
-        const og = outlined.getContext('2d');
-        [[16,1],[18,1],[19,3],[19,5],[8,9],[9,20]].forEach(([x,y]) => og.clearRect(x, y, 1, 1));
-      }
+      const outlined = c;
       const finalC = mkCanvas(24, 24), fg = finalC.getContext('2d');
       fg.fillStyle = 'rgba(0, 0, 0, 0.40)';
       fg.beginPath();
