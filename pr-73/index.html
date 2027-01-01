@@ -1581,7 +1581,8 @@
         ['test_combat_replay_events', this.test_combat_replay_events],
         ['test_ai_turn_locks_controls_and_menu_pause', this.test_ai_turn_locks_controls_and_menu_pause],
         ['test_menu_banner_low_dpr_scaling', this.test_menu_banner_low_dpr_scaling],
-        ['test_right_click_move_and_attack', this.test_right_click_move_and_attack]
+        ['test_right_click_move_and_attack', this.test_right_click_move_and_attack],
+        ['test_restore_save_transitions_to_player_turn', this.test_restore_save_transitions_to_player_turn]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -2224,6 +2225,39 @@
         TestRunner.assert(guard.x === tx && guard.y === ty, `Right-click moved unit to (${tx},${ty}), got (${guard.x},${guard.y})`);
       } finally {
         animatingUnits.clear();
+        closeModal();
+        gameState = prevState;
+        selectedUnitId = prevSelUnit;
+        selectedTile = prevSelTile;
+        reachableCache = prevReachable;
+        TurnPhaseMachine.transition(prevPhase, { silent: true });
+        if (gameState) updateHUD();
+      }
+    },
+
+    test_restore_save_transitions_to_player_turn() {
+      if (typeof showMenuModal !== 'function' || typeof document === 'undefined') return;
+      const prevState = gameState, prevSelUnit = selectedUnitId, prevSelTile = selectedTile, prevReachable = reachableCache;
+      const prevPhase = TurnPhaseMachine.getPhase();
+      const prevAutosaveRaw = localStorage.getItem('lords_of_ilduria_autosave');
+      try {
+        const saved = MapGen.generate('EMPIRE', 'normal', 'small');
+        StorageSystem.save(saved, 'autosave');
+        gameState = null;
+        TurnPhaseMachine.transition(TurnPhase.IDLE, { silent: true });
+
+        showMenuModal();
+        const contBtn = document.getElementById('m-continue');
+        TestRunner.assert(!!contBtn, 'Continue Autosave button rendered when autosave exists');
+        contBtn.click();
+
+        TestRunner.assert(!!gameState, 'Autosave restored gameState');
+        TestRunner.assert(TurnPhaseMachine.getPhase() === TurnPhase.PLAYER_TURN, `Expected PLAYER_TURN after autosave restore, got ${TurnPhaseMachine.getPhase()}`);
+        TestRunner.assert(isPlayerActionAllowed(), 'Player actions allowed after autosave restore');
+        TestRunner.assert(!document.getElementById('btn-end').disabled, 'End Turn enabled after autosave restore');
+      } finally {
+        if (prevAutosaveRaw === null) localStorage.removeItem('lords_of_ilduria_autosave');
+        else localStorage.setItem('lords_of_ilduria_autosave', prevAutosaveRaw);
         closeModal();
         gameState = prevState;
         selectedUnitId = prevSelUnit;
@@ -5693,6 +5727,8 @@
         if (scBtn) scBtn.style.display = '';
         const edBtn = document.getElementById('m-editor');
         if (edBtn) edBtn.style.display = '';
+        const daBtn = document.getElementById('m-dump-autosave');
+        if (daBtn) daBtn.style.display = '';
         showToast('Developer tools unlocked');
       }
     } else {
@@ -6255,6 +6291,7 @@
       <button class="act-btn" id="m-sim" style="${devTestsUnlocked ? '' : 'display:none'}">Run Balance Simulation</button>
       <button class="act-btn" id="m-showcase" style="${devTestsUnlocked ? '' : 'display:none'}">Load Sprite Showcase</button>
       <button class="act-btn" id="m-editor" style="${devTestsUnlocked ? '' : 'display:none'}">Sprite Editor</button>
+      <button class="act-btn" id="m-dump-autosave" style="${devTestsUnlocked ? '' : 'display:none'}">Copy Autosave JSON</button>
     `, '', true);
 
     document.getElementById('m-new-game').onclick = () => showNewGameModal(false);
@@ -6267,6 +6304,27 @@
       TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: 'EMPIRE' });
     };
     document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
+    document.getElementById('m-dump-autosave').onclick = async () => {
+      let raw = null;
+      try { raw = localStorage.getItem('lords_of_ilduria_autosave'); } catch (e) {}
+      if (!raw) { showToast('No autosave found'); return; }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(raw);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = raw;
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast(`Autosave copied (${raw.length} chars)`);
+      } catch (e) {
+        showToast('Could not copy autosave');
+      }
+    };
     document.getElementById('m-options').onclick = () => showOptionsModal();
     const contEl = document.getElementById('m-continue');
     if (contEl) {
@@ -6278,7 +6336,9 @@
             selectedUnitId = null; selectedTile = null; reachableCache = null;
             const startTown = gameState.towns.find(t => t.owner === gameState.humanFaction);
             if (startTown) centerCameraOn(startTown.x, startTown.y);
-            closeModal(); MusicEngine.setActive(true); updateHUD(); render(); showToast('Resumed autosave');
+            closeModal(); MusicEngine.setActive(true);
+            TurnPhaseMachine.transition(gameState.winner ? TurnPhase.GAME_OVER : TurnPhase.PLAYER_TURN, { factionId: gameState.humanFaction });
+            updateHUD(); render(); showToast('Resumed autosave');
           }
         } else {
           closeModal(); MusicEngine.setActive(true);
@@ -6295,7 +6355,9 @@
         gameState = loaded; selectedUnitId = null; selectedTile = null; reachableCache = null;
         const startTown = gameState.towns.find(t => t.owner === gameState.humanFaction);
         if (startTown) centerCameraOn(startTown.x, startTown.y);
-        closeModal(); MusicEngine.setActive(true); updateHUD(); render(); showToast('Loaded Slot 1');
+        closeModal(); MusicEngine.setActive(true);
+        TurnPhaseMachine.transition(gameState.winner ? TurnPhase.GAME_OVER : TurnPhase.PLAYER_TURN, { factionId: gameState.humanFaction });
+        updateHUD(); render(); showToast('Loaded Slot 1');
       } else showToast('No save in Slot 1');
     };
     document.getElementById('m-tests').onclick = () => {
@@ -6310,7 +6372,9 @@
       StorageSystem.save(gameState, 'autosave');
       selectedUnitId = null; selectedTile = null; reachableCache = null;
       centerCameraOn(7, 3);
-      closeModal(); updateHUD(); render();
+      closeModal();
+      TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: gameState.humanFaction });
+      updateHUD(); render();
       showToast('Sprite Showcase loaded');
     };
   }
