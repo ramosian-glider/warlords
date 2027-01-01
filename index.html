@@ -5727,6 +5727,8 @@
         if (scBtn) scBtn.style.display = '';
         const edBtn = document.getElementById('m-editor');
         if (edBtn) edBtn.style.display = '';
+        const daBtn = document.getElementById('m-dump-autosave');
+        if (daBtn) daBtn.style.display = '';
         showToast('Developer tools unlocked');
       }
     } else {
@@ -6289,6 +6291,7 @@
       <button class="act-btn" id="m-sim" style="${devTestsUnlocked ? '' : 'display:none'}">Run Balance Simulation</button>
       <button class="act-btn" id="m-showcase" style="${devTestsUnlocked ? '' : 'display:none'}">Load Sprite Showcase</button>
       <button class="act-btn" id="m-editor" style="${devTestsUnlocked ? '' : 'display:none'}">Sprite Editor</button>
+      <button class="act-btn" id="m-dump-autosave" style="${devTestsUnlocked ? '' : 'display:none'}">Copy Autosave JSON</button>
     `, '', true);
 
     document.getElementById('m-new-game').onclick = () => showNewGameModal(false);
@@ -6301,6 +6304,27 @@
       TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: 'EMPIRE' });
     };
     document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
+    document.getElementById('m-dump-autosave').onclick = async () => {
+      let raw = null;
+      try { raw = localStorage.getItem('lords_of_ilduria_autosave'); } catch (e) {}
+      if (!raw) { showToast('No autosave found'); return; }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(raw);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = raw;
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast(`Autosave copied (${raw.length} chars)`);
+      } catch (e) {
+        showToast('Could not copy autosave');
+      }
+    };
     document.getElementById('m-options').onclick = () => showOptionsModal();
     const contEl = document.getElementById('m-continue');
     if (contEl) {
