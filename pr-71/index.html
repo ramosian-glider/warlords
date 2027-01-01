@@ -2765,8 +2765,39 @@
       const tileGrid = new Uint8Array(mw * mh);
       for (let i = 0; i < mw * mh; i++) tileGrid[i] = tCode(map.tiles[i].terrain);
 
+      // Ground-only grid: exclude mountains (2) by filling each mountain tile with its surrounding ground biome
+      const groundGrid = new Uint8Array(tileGrid);
+      for (let iter = 0; iter < 8; iter++) {
+        let changed = false;
+        const nextGrid = new Uint8Array(groundGrid);
+        for (let ty = 0; ty < mh; ty++) {
+          for (let tx = 0; tx < mw; tx++) {
+            const idx = ty * mw + tx;
+            if (groundGrid[idx] !== 2) continue;
+            const counts = [0, 0, 0, 0];
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const nx = tx + dx, ny = ty + dy;
+                if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
+                const nb = groundGrid[ny * mw + nx];
+                if (nb !== 2) counts[nb] += (dx === 0 || dy === 0) ? 2 : 1;
+              }
+            }
+            let best = -1, bestC = 0;
+            for (const b of [0, 1, 3]) {
+              if (counts[b] > bestC) { bestC = counts[b]; best = b; }
+            }
+            if (best !== -1) { nextGrid[idx] = best; changed = true; }
+          }
+        }
+        groundGrid.set(nextGrid);
+        if (!changed) break;
+      }
+      for (let i = 0; i < mw * mh; i++) if (groundGrid[i] === 2) groundGrid[i] = 0;
+
       let tMap = new Uint8Array(W * H);
-      // Bilinear weighting of the 4 nearest tile centers after gentle 10px-cell noise (-2..+2)
+      // Bilinear weighting of the 4 nearest tile centers (ground biomes only) after gentle 10px-cell noise (-2..+2)
       const wArr = new Float32Array(4);
       for (let py = 0; py < H; py++) {
         for (let px = 0; px < W; px++) {
@@ -2781,17 +2812,16 @@
           const cy0 = y0 < 0 ? 0 : y0 >= mh ? mh - 1 : y0;
           const cy1 = y0 + 1 < 0 ? 0 : y0 + 1 >= mh ? mh - 1 : y0 + 1;
 
-          wArr[0] = 0; wArr[1] = 0; wArr[2] = 0; wArr[3] = 0;
-          wArr[tileGrid[cy0 * mw + cx0]] += (1 - u) * (1 - v);
-          wArr[tileGrid[cy0 * mw + cx1]] += u * (1 - v);
-          wArr[tileGrid[cy1 * mw + cx0]] += (1 - u) * v;
-          wArr[tileGrid[cy1 * mw + cx1]] += u * v;
+          wArr[0] = 0; wArr[1] = 0; wArr[3] = 0;
+          wArr[groundGrid[cy0 * mw + cx0]] += (1 - u) * (1 - v);
+          wArr[groundGrid[cy0 * mw + cx1]] += u * (1 - v);
+          wArr[groundGrid[cy1 * mw + cx0]] += (1 - u) * v;
+          wArr[groundGrid[cy1 * mw + cx1]] += u * v;
           // Forest weight bonus (+0.1) so diagonal forests join with a thick neck
           if (wArr[1] > 0) wArr[1] += 0.1;
 
           let best = 0;
           if (wArr[1] > wArr[best]) best = 1;
-          if (wArr[2] > wArr[best]) best = 2;
           if (wArr[3] > wArr[best]) best = 3;
           tMap[py * W + px] = best;
         }
@@ -2995,9 +3025,9 @@
           const cx = Math.max(0, Math.min(W - 1, gx + jx));
           const cy = Math.max(0, Math.min(H - 1, gy + jy));
           if (tMap[cy * W + cx] !== 1) continue;
-          // Skip trees inside town footprints
+          // Skip trees inside town footprints or mountain tiles
           const ttx = Math.floor(cx / TILE), tty = Math.floor(cy / TILE);
-          if (townSet.has(`${ttx},${tty}`)) continue;
+          if (townSet.has(`${ttx},${tty}`) || tileGrid[tty * mw + ttx] === 2) continue;
           const edgeDist = forestDist[cy * W + cx];
           const isEdge = edgeDist <= 5;
           const skipRoll = hash2(gx, gy, 541);
@@ -3017,17 +3047,20 @@
         drawTree(tr.cx, tr.cy - 3, tr.size, tr.shadeIdx, tr.showTrunk);
       }
 
-      // Mountains: wider height & width variation + smaller ridge peaks between neighboring mountain tiles
+      // Dedicated mountain overlay pass: transparent peaks sorted back-to-front by baseY, tight 1-2px flat contact shadow
       const drawPeak = (cx, baseY, h, snowH, wScale) => {
+        const baseW = Math.max(1, Math.round(h * wScale));
+        // Tight 1-2px flat dark contact shadow anchored to the bottom of the mountain silhouette
+        if (baseY + 1 < H && baseW >= 2) r(cx - baseW + 1, baseY + 1, baseW * 2 - 1, 1, '#1f1916');
+        if (baseY < H) r(cx - baseW, baseY, baseW * 2 + 1, 1, '#263238');
         for (let i = 0; i < h; i++) {
           const y = baseY - h + i;
+          if (y < 0 || y >= H) continue;
           const isSnow = i < snowH;
           const hw = Math.max(0, Math.round(i * wScale));
           r(cx - hw, y, hw + 1, 1, isSnow ? '#cfd8dc' : '#90a4ae');
           if (hw > 0) r(cx + 1, y, hw, 1, isSnow ? '#bec7cd' : '#455a64');
         }
-        const baseW = Math.max(1, Math.round(h * wScale));
-        r(cx - baseW, baseY, baseW * 2 + 1, 1, '#455a64');
       };
       const peaks = [];
       for (let ty = 0; ty < mh; ty++) {
@@ -4278,7 +4311,7 @@
       const terrainCanvas = PixelArt.getConnectedTerrainCanvas(gameState.map, gameState.towns);
       if (terrainCanvas) {
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(terrainCanvas, camX, camY, mapW, mapH);
+        ctx.drawImage(terrainCanvas, Math.round(camX), Math.round(camY), Math.round(mapW), Math.round(mapH));
       }
       ctx.lineWidth = 1;
       for (const isSnowPass of [false, true]) {
