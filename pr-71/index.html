@@ -3169,64 +3169,151 @@
 
       const mounds = [];
       for (let ty = 0; ty < mh; ty++) {
-        for (let tx = 0; tx < mw; tx++) {
-          if (tileGrid[ty * mw + tx] !== 2) continue;
-          const ox = tx * TILE, oy = ty * TILE;
+        let tx = 0;
+        while (tx < mw) {
+          if (tileGrid[ty * mw + tx] !== 2) { tx++; continue; }
+          let runEnd = tx;
+          while (runEnd + 1 < mw && tileGrid[ty * mw + (runEnd + 1)] === 2) runEnd++;
+          const runLen = runEnd - tx + 1;
+          const oy = ty * TILE;
+
+          if (runLen >= 2) {
+            // Connected horizontal ridge silhouette: 1-2 dominant summits, continuous saddles/shoulders, stepped bottom, no internal tent outlines
+            const xStart = Math.max(1, tx * TILE + 1);
+            const xEnd = Math.min(W - 2, (runEnd + 1) * TILE - 2);
+            const span = xEnd - xStart;
+            const runSeed = tx * 131 + ty * 53;
+
+            // Place 1 dominant summit on 2-3 tile runs, or 2 dominant summits on 4+ tile runs
+            const numSummits = runLen >= 4 ? 2 : 1;
+            const summits = [];
+            if (numSummits === 1) {
+              const frac = 0.32 + hash2(tx, ty, 701) * 0.36;
+              summits.push({ x: xStart + Math.round(span * frac), h: 15 + Math.round(hash2(tx, ty, 709) * 3) });
+              // Optional lower secondary shoulder on the opposite side
+              const shFrac = frac < 0.5 ? (0.72 + hash2(tx, ty, 719) * 0.14) : (0.14 + hash2(tx, ty, 719) * 0.14);
+              summits.push({ x: xStart + Math.round(span * shFrac), h: 10 + Math.round(hash2(tx, ty, 727) * 2) });
+            } else {
+              const f1 = 0.20 + hash2(tx, ty, 701) * 0.18;
+              const f2 = 0.62 + hash2(tx, ty, 709) * 0.20;
+              const tallFirst = hash2(tx, ty, 719) < 0.5;
+              summits.push({ x: xStart + Math.round(span * f1), h: tallFirst ? (16 + Math.round(hash2(tx, ty, 727) * 2)) : (13 + Math.round(hash2(tx, ty, 727) * 2)) });
+              summits.push({ x: xStart + Math.round(span * f2), h: tallFirst ? (13 + Math.round(hash2(tx, ty, 733) * 2)) : (16 + Math.round(hash2(tx, ty, 733) * 2)) });
+              // Mid-range low shoulder/col between the two dominant peaks
+              const midF = (f1 + f2) * 0.5 + (hash2(tx, ty, 739) - 0.5) * 0.08;
+              summits.push({ x: xStart + Math.round(span * midF), h: 9 + Math.round(hash2(tx, ty, 743) * 2) });
+            }
+
+            // Compute skyline height hArr[i] and stepped bottom botArr[i] across the run
+            const hArr = new Int16Array(span + 1);
+            const botArr = new Int16Array(span + 1);
+            for (let i = 0; i <= span; i++) {
+              const x = xStart + i;
+              // Base continuous ridge saddle height (~6-8px) tapering cleanly at the outer left/right end-caps
+              const edgeDist = Math.min(i, span - i);
+              const edgeTaper = Math.min(1, (edgeDist + 1) / 8);
+              let hVal = (6 + valNoise(x / 10, ty * 3.7, 751) * 3) * edgeTaper;
+              // Add smooth triangular/craggy contribution from each summit/shoulder
+              for (let s = 0; s < summits.length; s++) {
+                const sm = summits[s];
+                const dx = Math.abs(x - sm.x);
+                const slope = sm.h >= 14 ? 0.78 : 0.62;
+                const sh = (sm.h - dx * slope) * Math.min(1, (edgeDist + 1) / 4);
+                if (sh > hVal) hVal = sh;
+              }
+              const crag = (edgeDist > 2 && hash2(x, runSeed, 761) < 0.22) ? -1 : 0;
+              hArr[i] = Math.max(2, Math.round(hVal) + crag);
+
+              // Stepped bottom silhouette (0-2px vertical variation in 5px flat steps, breaks ruler-straight cut)
+              const stepIdx = Math.floor(x / 5);
+              const bJit = Math.floor(hash2(stepIdx, ty, 773) * 3); // 0..2px
+              botArr[i] = Math.min(H - 2, oy + 20 + bJit);
+            }
+
+            // Fill solid rock body across the entire horizontal run (zero internal gaps or tent outlines)
+            for (let i = 0; i <= span; i++) {
+              const x = xStart + i;
+              const botY = botArr[i];
+              let h = hArr[i];
+              if (botY - h < 1) h = Math.max(2, botY - 1);
+              const curTx = Math.min(runEnd, Math.floor(x / TILE));
+              const fh = foothillCols[groundGrid[ty * mw + curTx]] || foothillCols[0];
+
+              // Stepped foothill anchor at bottom
+              if (botY + 1 < H) mr(x, botY + 1, 1, 1, fh[0]);
+              mr(x, botY, 1, 1, '#37474f');
+
+              // Determine lit vs shaded slope from local skyline slope (sun from top-left)
+              const hL = hArr[Math.max(0, i - 2)];
+              const hR = hArr[Math.min(span, i + 2)];
+              const onLit = hR >= hL;
+
+              // Snow cap on taller summits (h >= 12) with jagged snow-line fingers
+              const finger = hash2(x, runSeed, 787) < 0.45 ? 1 : 0;
+              const snowDepth = h >= 14 ? (4 + (onLit ? 2 : 0) + finger) : h >= 11 ? (2 + (onLit ? 1 : 0)) : 0;
+
+              for (let k = 0; k < h; k++) {
+                const y = botY - h + k;
+                if (y < 0 || y >= H) continue;
+                const isSnow = k < snowDepth;
+                const col = isSnow ? (onLit ? '#cfd8dc' : '#bec7cd') : (onLit ? '#90a4ae' : '#455a64');
+                mr(x, y, 1, 1, col);
+              }
+            }
+
+            // Extra flat dark-slate foothill/scree pixels at tile joints along the horizontal run
+            for (let jtx = tx + 1; jtx <= runEnd; jtx++) {
+              const jx = jtx * TILE;
+              const fh = foothillCols[groundGrid[ty * mw + jtx]] || foothillCols[0];
+              mr(jx - 1, oy + 21, 3, 1, '#455a64');
+              mr(jx, oy + 22, 2, 1, fh[1]);
+            }
+
+            tx = runEnd + 1;
+            continue;
+          }
+
+          // Isolated single mountain tile or vertical-only chain
+          const ox = tx * TILE;
           const gCode = groundGrid[ty * mw + tx];
-          const hasLeft = tx > 0 && tileGrid[ty * mw + (tx - 1)] === 2;
-          const hasRight = tx + 1 < mw && tileGrid[ty * mw + (tx + 1)] === 2;
           const hasUp = ty > 0 && tileGrid[(ty - 1) * mw + tx] === 2;
           const hasDown = ty + 1 < mh && tileGrid[(ty + 1) * mw + tx] === 2;
-          // Strict horizontal bounds: never spill into adjacent passable tiles
-          const minX = hasLeft ? ox - 6 : ox;
-          const maxX = hasRight ? ox + TILE + 5 : ox + TILE - 1;
-
-          const inVert = (hasUp || hasDown) && !hasLeft && !hasRight;
+          const minX = ox, maxX = ox + TILE - 1;
+          const inVert = hasUp || hasDown;
           const shift = inVert ? ((ty & 1) ? 2 : -2) : Math.round((hash2(tx, ty, 653) * 2 - 1) * 1);
           const seed = tx * 97 + ty * 31;
           const tier = mtnTier[ty * mw + tx];
           const snowRoll = hash2(tx, ty, 607);
           const flip = ((tx + ty) & 1) === 0;
-          // Slight vertical baseline jitter (0-3px within bottom anchor) to break ruler-straight saw lines
           const baseY = oy + 19 + Math.floor(hash2(tx, ty, 631) * 4);
 
           if (tier === 0) {
-            // Tier 0: Low saddle / col or broad flat-topped shoulder (creates valleys between major summits)
-            const h = 7 + Math.round(hash2(tx, ty, 617) * 2); // 7..9
+            const h = 8 + Math.round(hash2(tx, ty, 617) * 2);
             const sStyle = snowRoll < 0.6 ? 3 : 1;
-            mounds.push({ layer: 0, cx: ox + 12 + shift, baseY, h, snowH: 1, wLeft: 1.05, wRight: 1.05, bluntTop: true, snowStyle: sStyle, seed, minX, maxX, gCode });
+            mounds.push({ layer: 0, cx: ox + 12 + shift, baseY, h, snowH: 1, wLeft: 1.0, wRight: 1.0, bluntTop: true, snowStyle: sStyle, seed, minX, maxX, gCode });
           } else if (tier === 1) {
-            // Tier 1: Mid massif — alternate between stepped massif & twin/shouldered crag
             if (hash2(tx, ty, 643) < 0.5) {
-              const h = 11 + Math.round(hash2(tx, ty, 659) * 2); // 11..13
+              const h = 11 + Math.round(hash2(tx, ty, 659) * 2);
               const sStyle = snowRoll < 0.35 ? 3 : snowRoll < 0.7 ? 2 : 1;
-              mounds.push({ layer: 1, cx: ox + 12 + shift, baseY, h, snowH: 3, wLeft: flip ? 0.96 : 0.82, wRight: flip ? 0.82 : 0.96, bluntTop: true, snowStyle: sStyle, seed, minX, maxX, gCode });
+              mounds.push({ layer: 1, cx: ox + 12 + shift, baseY, h, snowH: 3, wLeft: flip ? 0.94 : 0.82, wRight: flip ? 0.82 : 0.94, bluntTop: true, snowStyle: sStyle, seed, minX, maxX, gCode });
             } else {
               const hL = flip ? 12 : 8, hR = flip ? 8 : 12;
               mounds.push({ layer: 1, cx: ox + 7, baseY: baseY - 1, h: hL, snowH: 2, wLeft: 0.84, wRight: 0.84, bluntTop: false, snowStyle: flip ? 1 : 3, seed, minX, maxX, gCode });
               mounds.push({ layer: 1, cx: ox + 16, baseY, h: hR, snowH: 2, wLeft: 0.84, wRight: 0.84, bluntTop: false, snowStyle: flip ? 3 : 1, seed: seed + 17, minX, maxX, gCode });
             }
           } else {
-            // Tier 2: Tall commanding alpine summit spire + companion shoulder
-            const h = 15 + Math.round(hash2(tx, ty, 641) * 3); // 15..18 (overlaps shorter neighbors cleanly)
+            const h = 15 + Math.round(hash2(tx, ty, 641) * 3);
             const sStyle = snowRoll < 0.55 ? 0 : snowRoll < 0.85 ? 2 : 1;
             const mainX = ox + (flip ? 13 : 11) + shift;
             mounds.push({ layer: 2, cx: mainX, baseY: Math.min(oy + 22, baseY + 1), h, snowH: 5, wLeft: 0.76, wRight: 0.76, bluntTop: false, snowStyle: sStyle, seed, minX, maxX, gCode });
             const shX = ox + (flip ? 6 : 18);
             mounds.push({ layer: 0, cx: shX, baseY: Math.min(oy + 22, baseY + 1), h: 7, snowH: 1, wLeft: 0.88, wRight: 0.88, bluntTop: true, snowStyle: 3, seed: seed + 29, minX, maxX, gCode });
           }
-
-          // Low saddle/ridge bridge between horizontally adjacent mountain tiles (keeps ranges connected without creating extra teeth)
-          if (hasRight) {
-            const rx = (tx + 1) * TILE + Math.round((hash2(tx, ty, 701) * 2 - 1) * 1);
-            const ry = oy + 20 + Math.round((hash2(tx, ty, 709) * 2 - 1) * 1);
-            const rh = 7 + Math.round(hash2(tx, ty, 719) * 2); // 7..9 low col
-            mounds.push({ layer: 0, cx: rx, baseY: ry, h: rh, snowH: 1, wLeft: 0.95, wRight: 0.95, bluntTop: true, snowStyle: 3, seed: seed + 53, minX: ox, maxX: (tx + 2) * TILE - 1, gCode });
-          }
+          tx++;
         }
       }
 
-      // Layer back-to-front by row band then height tier so taller summits overlap shorter saddles cleanly
+      // Layer isolated & vertical-chain mounds back-to-front by row band then height tier
       mounds.sort((a, b) => (Math.floor(a.baseY / TILE) - Math.floor(b.baseY / TILE)) || (a.layer - b.layer) || (a.baseY - b.baseY));
       for (let i = 0; i < mounds.length; i++) {
         const m = mounds[i];
