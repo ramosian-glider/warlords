@@ -1582,7 +1582,8 @@
         ['test_ai_turn_locks_controls_and_menu_pause', this.test_ai_turn_locks_controls_and_menu_pause],
         ['test_menu_banner_low_dpr_scaling', this.test_menu_banner_low_dpr_scaling],
         ['test_right_click_move_and_attack', this.test_right_click_move_and_attack],
-        ['test_restore_save_transitions_to_player_turn', this.test_restore_save_transitions_to_player_turn]
+        ['test_restore_save_transitions_to_player_turn', this.test_restore_save_transitions_to_player_turn],
+        ['test_hotseat_menu_resume_and_end_turn_guard', this.test_hotseat_menu_resume_and_end_turn_guard]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -2258,6 +2259,43 @@
       } finally {
         if (prevAutosaveRaw === null) localStorage.removeItem('lords_of_ilduria_autosave');
         else localStorage.setItem('lords_of_ilduria_autosave', prevAutosaveRaw);
+        closeModal();
+        gameState = prevState;
+        selectedUnitId = prevSelUnit;
+        selectedTile = prevSelTile;
+        reachableCache = prevReachable;
+        TurnPhaseMachine.transition(prevPhase, { silent: true });
+        if (gameState) updateHUD();
+      }
+    },
+
+    test_hotseat_menu_resume_and_end_turn_guard() {
+      if (typeof showHotseatTurnModal !== 'function' || typeof document === 'undefined') return;
+      const prevState = gameState, prevSelUnit = selectedUnitId, prevSelTile = selectedTile, prevReachable = reachableCache;
+      const prevPhase = TurnPhaseMachine.getPhase();
+      try {
+        const s = MapGen.generate('EMPIRE', 123, 'normal', 'small', ['EMPIRE', 'SYLVAN']);
+        gameState = s;
+
+        // 1. Opening Menu during HOTSEAT_HANDOFF and clicking Resume Game restores the handoff modal
+        TurnPhaseMachine.transition(TurnPhase.HOTSEAT_HANDOFF, { factionId: 'SYLVAN', silent: true });
+        showHotseatTurnModal('SYLVAN', () => TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: 'SYLVAN', silent: true }));
+        showMenuModal();
+        const resumeBtn = document.getElementById('m-continue');
+        TestRunner.assert(!!resumeBtn, 'Resume Game button present while hotseat handoff paused');
+        resumeBtn.click();
+        const hsOk = document.getElementById('hs-turn-ok');
+        TestRunner.assert(!!hsOk, 'Resume Game re-opened hotseat handoff modal instead of soft-locking');
+        hsOk.click();
+        TestRunner.assert(TurnPhaseMachine.getPhase() === TurnPhase.PLAYER_TURN, 'Clicking Start Turn after Resume transitions to PLAYER_TURN');
+
+        // 2. attackInProgress blocks player actions and is cleared when leaving PLAYER_TURN
+        attackInProgress = true;
+        TestRunner.assert(!isPlayerActionAllowed(), 'attackInProgress blocks isPlayerActionAllowed');
+        TurnPhaseMachine.transition(TurnPhase.IDLE, { silent: true });
+        TestRunner.assert(!attackInProgress, 'Leaving PLAYER_TURN cancels pending attackInProgress');
+      } finally {
+        cancelPendingAttack();
         closeModal();
         gameState = prevState;
         selectedUnitId = prevSelUnit;
@@ -4209,8 +4247,15 @@
     }
   }
 
+  let attackInProgress = false;
+  let pendingAttackTimer = null;
+  function cancelPendingAttack() {
+    if (pendingAttackTimer) { clearTimeout(pendingAttackTimer); pendingAttackTimer = null; }
+    attackInProgress = false;
+  }
+
   function isPlayerActionAllowed() {
-    return TurnPhaseMachine.getPhase() === TurnPhase.PLAYER_TURN && !gameState?.winner;
+    return TurnPhaseMachine.getPhase() === TurnPhase.PLAYER_TURN && !gameState?.winner && !attackInProgress;
   }
 
   function handleTileTap(tx, ty) {
@@ -4291,9 +4336,16 @@
           }
         };
         if (approachDelay > 0) {
+          const runState = gameState;
+          attackInProgress = true;
           reachableCache = null;
           updateHUD(); render();
-          setTimeout(executeAttack, approachDelay);
+          pendingAttackTimer = setTimeout(() => {
+            pendingAttackTimer = null;
+            attackInProgress = false;
+            if (gameState !== runState || TurnPhaseMachine.getPhase() !== TurnPhase.PLAYER_TURN || gameState.winner) return;
+            executeAttack();
+          }, approachDelay);
         } else {
           executeAttack();
         }
@@ -5478,7 +5530,11 @@
     };
   })();
 
+  let pendingHotseatHandoff = null;
+
   TurnPhaseMachine.onTransition(({ phase, meta }) => {
+    if (phase !== TurnPhase.PLAYER_TURN) cancelPendingAttack();
+    if (phase !== TurnPhase.HOTSEAT_HANDOFF) pendingHotseatHandoff = null;
     const btnEnd = typeof document !== 'undefined' ? document.getElementById('btn-end') : null;
     if (phase === TurnPhase.AI_TURN) {
       if (btnEnd) { btnEnd.disabled = true; btnEnd.textContent = 'AI Turn...'; }
@@ -5517,6 +5573,7 @@
   };
 
   function showHotseatTurnModal(factionId, onReady = null) {
+    pendingHotseatHandoff = { factionId, onReady };
     const f = CONFIG.FACTIONS[factionId];
     centerOnFaction(factionId);
     updateHUD(); render();
@@ -5528,6 +5585,7 @@
       </div>
     `, `<button class="btn-sm" id="hs-turn-ok">Start Turn</button>`, true);
     document.getElementById('hs-turn-ok').onclick = () => {
+      pendingHotseatHandoff = null;
       closeModal();
       if (onReady) onReady();
     };
@@ -6341,7 +6399,12 @@
             updateHUD(); render(); showToast('Resumed autosave');
           }
         } else {
-          closeModal(); MusicEngine.setActive(true);
+          if (TurnPhaseMachine.getPhase() === TurnPhase.HOTSEAT_HANDOFF && pendingHotseatHandoff) {
+            showHotseatTurnModal(pendingHotseatHandoff.factionId, pendingHotseatHandoff.onReady);
+          } else {
+            closeModal();
+          }
+          MusicEngine.setActive(true);
         }
       };
     }
@@ -6418,9 +6481,7 @@
 
   async function runSpectatorTurns() {
     const runState = gameState;
-    const btnEnd = document.getElementById('btn-end');
-    btnEnd.disabled = true;
-    btnEnd.textContent = 'Spectating...';
+    TurnPhaseMachine.transition(TurnPhase.SPECTATING);
     selectedUnitId = null; reachableCache = null;
     updateHUD(); render();
     while (!runState.winner && gameState === runState) {
@@ -6437,22 +6498,23 @@
         if (runState.winner) break;
       }
     }
-    btnEnd.disabled = false;
-    btnEnd.textContent = 'End Turn';
-    if (gameState === runState && runState.winner) {
+    if (gameState !== runState) return;
+    if (runState.winner) {
       pendingEliminations.length = 0;
+      TurnPhaseMachine.transition(TurnPhase.GAME_OVER);
       showVictoryModal();
     }
     updateHUD(); render();
   }
 
   document.getElementById('btn-end').onclick = async () => {
-    if (gameState.winner) return;
+    if (!gameState || gameState.winner) return;
     const anyHumanAlive = getHumanFactions(gameState).some(id => gameState.factions[id].alive);
     if (!anyHumanAlive) {
-      runSpectatorTurns();
+      if (TurnPhaseMachine.getPhase() !== TurnPhase.SPECTATING) runSpectatorTurns();
       return;
     }
+    if (!isPlayerActionAllowed()) return;
     const runState = gameState;
     const btnEnd = document.getElementById('btn-end');
     btnEnd.disabled = true;
