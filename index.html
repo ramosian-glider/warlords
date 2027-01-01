@@ -1584,7 +1584,8 @@
         ['test_right_click_move_and_attack', this.test_right_click_move_and_attack],
         ['test_restore_save_transitions_to_player_turn', this.test_restore_save_transitions_to_player_turn],
         ['test_hotseat_menu_resume_and_end_turn_guard', this.test_hotseat_menu_resume_and_end_turn_guard],
-        ['test_end_turn_reenabled_after_attack_in_progress', this.test_end_turn_reenabled_after_attack_in_progress]
+        ['test_end_turn_reenabled_after_attack_in_progress', this.test_end_turn_reenabled_after_attack_in_progress],
+        ['test_player_action_fuzzer', this.test_player_action_fuzzer]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -2330,6 +2331,103 @@
         TestRunner.assert(!btnEnd.disabled, 'End Turn is re-enabled after attackInProgress clears');
       } finally {
         cancelPendingAttack();
+        gameState = prevState;
+        selectedUnitId = prevSelUnit;
+        selectedTile = prevSelTile;
+        reachableCache = prevReachable;
+        TurnPhaseMachine.transition(prevPhase, { silent: true });
+        if (gameState) updateHUD();
+      }
+    },
+
+    test_player_action_fuzzer() {
+      if (typeof handleTileTap !== 'function' || typeof document === 'undefined') return;
+      const prevState = gameState, prevSelUnit = selectedUnitId, prevSelTile = selectedTile, prevReachable = reachableCache;
+      const prevPhase = TurnPhaseMachine.getPhase();
+      try {
+        const rng = mulberry32(20270101);
+        const pick = arr => arr[Math.floor(rng() * arr.length)];
+        const s = MapGen.generate('EMPIRE', 4242, 'normal', 'small');
+        gameState = s;
+        selectedUnitId = null;
+        selectedTile = null;
+        reachableCache = null;
+        TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: 'EMPIRE', silent: true });
+        updateHUD();
+
+        const btnEnd = document.getElementById('btn-end');
+        const btnNext = document.getElementById('btn-next');
+        const btnWait = document.getElementById('btn-wait');
+        const btnBand = document.getElementById('btn-band');
+
+        const assertInvariants = (stepLabel) => {
+          const canAct = isPlayerActionAllowed();
+          const movableCount = gameState.units.filter(u => u.owner === gameState.humanFaction && u.mp > 0 && !u.waited).length;
+          TestRunner.assert(btnEnd.disabled === !canAct, `[${stepLabel}] btnEnd.disabled (${btnEnd.disabled}) !== !canAct (${!canAct})`);
+          TestRunner.assert(btnNext.disabled === (!canAct || movableCount === 0), `[${stepLabel}] btnNext.disabled mismatch`);
+          if (selectedUnitId !== null) {
+            TestRunner.assert(gameState.units.some(u => u.id === selectedUnitId), `[${stepLabel}] dangling selectedUnitId ${selectedUnitId}`);
+          }
+          for (const u of gameState.units) {
+            TestRunner.assert(u.hp > 0 && u.mp >= 0, `[${stepLabel}] invalid unit stats hp=${u.hp} mp=${u.mp}`);
+            TestRunner.assert(u.x >= 0 && u.x < gameState.map.width && u.y >= 0 && u.y < gameState.map.height, `[${stepLabel}] out-of-bounds unit (${u.x},${u.y})`);
+          }
+        };
+
+        for (let step = 0; step < 120; step++) {
+          if (gameState.winner) break;
+          const ownUnits = gameState.units.filter(u => u.owner === gameState.humanFaction);
+          const enemyUnits = gameState.units.filter(u => u.owner !== gameState.humanFaction);
+          const ownTowns = gameState.towns.filter(t => t.owner === gameState.humanFaction);
+          const roll = rng();
+
+          if (roll < 0.22 && ownUnits.length > 0) {
+            const u = pick(ownUnits);
+            handleTileTap(u.x, u.y);
+          } else if (roll < 0.44 && reachableCache && reachableCache.size > 0) {
+            const key = pick(Array.from(reachableCache.keys()));
+            const [tx, ty] = key.split(',').map(Number);
+            handleTileTap(tx, ty);
+          } else if (roll < 0.60 && enemyUnits.length > 0) {
+            const e = pick(enemyUnits);
+            handleTileTap(e.x, e.y);
+            // If an approach-attack timer was scheduled, verify controls locked then resolve it
+            if (attackInProgress) {
+              assertInvariants(`step ${step} attackInProgress`);
+              cancelPendingAttack();
+              updateHUD();
+            }
+          } else if (roll < 0.70 && !btnNext.disabled) {
+            btnNext.click();
+          } else if (roll < 0.78 && !btnWait.disabled) {
+            btnWait.click();
+          } else if (roll < 0.84 && !btnBand.disabled) {
+            btnBand.click();
+          } else if (roll < 0.90 && ownTowns.length > 0) {
+            const t = pick(ownTowns);
+            handleTileTap(t.x, t.y);
+            closeModal();
+          } else if (roll < 0.95) {
+            showMenuModal();
+            const cont = document.getElementById('m-continue');
+            if (cont) cont.click();
+          } else {
+            // Simulate a turn handoff to AI and back to PLAYER_TURN
+            TurnPhaseMachine.transition(TurnPhase.AI_TURN, { factionId: 'SYLVAN', silent: true });
+            updateHUD();
+            assertInvariants(`step ${step} AI_TURN`);
+            TurnSystem.beginFactionTurn(gameState, gameState.humanFaction);
+            TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: gameState.humanFaction, silent: true });
+            updateHUD();
+          }
+
+          // Dismiss any battle/town modal opened by the action
+          closeModal();
+          assertInvariants(`step ${step}`);
+        }
+      } finally {
+        cancelPendingAttack();
+        closeModal();
         gameState = prevState;
         selectedUnitId = prevSelUnit;
         selectedTile = prevSelTile;
