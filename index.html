@@ -532,6 +532,24 @@
   .minimap-wrap.open { display: block; }
   .minimap-wrap.panning { opacity: 0.5; }
   #minimap-canvas { display: block; border-radius: 6px; image-rendering: pixelated; cursor: pointer; }
+
+  /* Compact modals on short desktop/laptop viewports (e.g. 1366x599) without affecting mobile */
+  @media (min-width: 768px) and (max-height: 700px) {
+    .modal-backdrop { padding: 8px; }
+    .modal { max-height: calc(100% - 16px); }
+    .modal-header { padding: 9px 16px 8px; font-size: 16px; }
+    .modal-body { padding: 10px 14px; gap: 7px; }
+    .modal-footer { padding: 8px 14px; }
+    .modal.menu-mode .modal-body { padding-top: 6px; padding-bottom: calc(10px + 6 * var(--menu-px)); }
+    .modal .act-btn { height: 36px; font-size: 13px; }
+    .menu-hero { padding: 2px 0; gap: 4px; }
+    .new-game-box { gap: 8px; padding: 10px; }
+    .new-game-box .act-btn.primary { margin-top: 2px; }
+    .faction-card { padding: 7px 6px; gap: 2px; }
+    .size-pill { padding: 6px 4px; }
+    .diff-wrap { gap: 4px; }
+    .opt-card { padding: 8px 10px; gap: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -1561,7 +1579,8 @@
         ['test_camera_pan_clamping', this.test_camera_pan_clamping],
         ['test_hotseat_min_one_human_guard', this.test_hotseat_min_one_human_guard],
         ['test_combat_replay_events', this.test_combat_replay_events],
-        ['test_ai_turn_locks_controls_and_menu_pause', this.test_ai_turn_locks_controls_and_menu_pause]
+        ['test_ai_turn_locks_controls_and_menu_pause', this.test_ai_turn_locks_controls_and_menu_pause],
+        ['test_menu_banner_low_dpr_scaling', this.test_menu_banner_low_dpr_scaling]
       ];
       return tests.map(([name, fn]) => {
         try { fn(); return { name, pass: true, error: null }; }
@@ -2132,6 +2151,45 @@
         reachableCache = prevReachable;
         TurnPhaseMachine.transition(prevPhase, { silent: true });
         if (gameState) updateHUD();
+      }
+    },
+
+    test_menu_banner_low_dpr_scaling() {
+      if (typeof showMenuModal !== 'function' || typeof document === 'undefined' || typeof window === 'undefined') return;
+      const prevPixelMode = pixelArtMode;
+      const dprDesc = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+      const wDesc = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+      const hDesc = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+      const setWin = (dpr, w, h) => {
+        Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: dpr });
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
+        Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+      };
+      try {
+        pixelArtMode = true;
+
+        // 1. Short laptop viewport (1366x599, dpr=1) must not overflow modal width or height
+        setWin(1, 1366, 599);
+        showMenuModal();
+        let img = document.querySelector('.menu-hero img');
+        TestRunner.assert(!!img, 'Pixel art title banner rendered on laptop');
+        const laptopW = parseFloat(img.style.width);
+        const laptopH = parseFloat(img.style.height);
+        TestRunner.assert(laptopW > 0 && laptopW <= 344, `Laptop banner width (${laptopW}px) fits within modal`);
+        TestRunner.assert(laptopH > 0 && laptopH <= 110, `Laptop banner height (${laptopH}px) stays compact on 599px height`);
+
+        // 2. Mobile viewport (390x844, dpr=3) keeps original 7-device-px scaling unchanged
+        setWin(3, 390, 844);
+        showMenuModal();
+        img = document.querySelector('.menu-hero img');
+        const mobileW = parseFloat(img.style.width);
+        TestRunner.assert(Math.abs(mobileW - (116 * 7 / 3)) < 0.5, `Mobile banner width (${mobileW}px) unchanged at 7 dev-px`);
+      } finally {
+        if (dprDesc) Object.defineProperty(window, 'devicePixelRatio', dprDesc); else delete window.devicePixelRatio;
+        if (wDesc) Object.defineProperty(window, 'innerWidth', wDesc); else delete window.innerWidth;
+        if (hDesc) Object.defineProperty(window, 'innerHeight', hDesc); else delete window.innerHeight;
+        pixelArtMode = prevPixelMode;
+        closeModal();
       }
     }
   };
@@ -6103,7 +6161,13 @@
 
     const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
     const availW = typeof window !== 'undefined' ? Math.min(window.innerWidth - 56, 344) : 344;
-    const devPerPx = (116 * 7 / dpr <= availW) ? 7 : 6;
+    const isShortDesktop = typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerHeight <= 700;
+    const maxDevByWidth = Math.max(1, Math.floor(availW * dpr / 116));
+    let devPerPx = (116 * 7 / dpr <= availW) ? 7 : Math.min(6, maxDevByWidth);
+    if (isShortDesktop) {
+      const maxDevByHeight = Math.max(1, Math.floor(110 * dpr / 48));
+      devPerPx = Math.min(devPerPx, maxDevByHeight);
+    }
     const menuPx = devPerPx / dpr;
     const modalEl = modalBackdrop.querySelector('.modal');
     if (modalEl) modalEl.style.setProperty('--menu-px', `${menuPx}px`);
