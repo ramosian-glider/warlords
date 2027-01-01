@@ -2832,6 +2832,27 @@
           }
         }
       }
+      // Prune thin 1-tile snow necks/tendrils (drop snow tiles with <2 cardinal snow neighbors)
+      {
+        const pruned = new Uint8Array(groundGrid);
+        for (let ty = 0; ty < mh; ty++) {
+          for (let tx = 0; tx < mw; tx++) {
+            const idx = ty * mw + tx;
+            if (groundGrid[idx] !== 3) continue;
+            let snowN = 0, pN = 0, wN = 0;
+            for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+              const nx = tx + dx, ny = ty + dy;
+              if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
+              const nb = groundGrid[ny * mw + nx];
+              if (nb === 3) snowN++;
+              else if (nb === 1) wN++;
+              else pN++;
+            }
+            if (snowN < 2) pruned[idx] = wN > pN ? 1 : 0;
+          }
+        }
+        groundGrid.set(pruned);
+      }
 
       let tMap = new Uint8Array(W * H);
       // Bilinear weighting of the 4 nearest tile centers (ground biomes only) after gentle 10px-cell noise (-2..+2)
@@ -2963,10 +2984,16 @@
         data[o] = rr; data[o + 1] = gg; data[o + 2] = bb; data[o + 3] = 255;
       };
 
-      // Write base pixels using the clean bilinear-rounded terrain map
+      // Write base pixels using the clean bilinear-rounded terrain map (+ subtle 1-2 step flat snowdrift patches on snow)
       for (let py = 0; py < H; py++) {
         for (let px = 0; px < W; px++) {
-          const rgb = baseRGB[tMap[py * W + px]];
+          const code = tMap[py * W + px];
+          if (code === 3) {
+            const drift = valNoise(px / 14, py / 14, 431);
+            if (drift > 0.76) { setPx(px, py, 184, 197, 204); continue; }
+            if (drift > 0.58) { setPx(px, py, 195, 206, 212); continue; }
+          }
+          const rgb = baseRGB[code];
           setPx(px, py, rgb[0], rgb[1], rgb[2]);
         }
       }
@@ -3095,6 +3122,9 @@
 
       // snowStyle: 0=heavy jagged cap, 1=light tip dusting, 2=patchy/crevice snow, 3=bare rugged rock
       const drawPeakShape = (cx, baseY, h, snowH, wLeft, wRight, bluntTop, snowStyle, seed, minX, maxX, gCode) => {
+        minX = Math.max(0, minX);
+        maxX = Math.min(W - 1, maxX);
+        if (baseY - h < 1) h = Math.max(4, baseY - 1);
         const fh = foothillCols[gCode] || foothillCols[0];
         const bL = Math.max(minX + 1, cx - Math.max(1, Math.round(h * wLeft)));
         const bR = Math.min(maxX - 1, cx + Math.max(1, Math.round(h * wRight)));
