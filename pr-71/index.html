@@ -3084,39 +3084,38 @@
         drawTree(tr.cx, tr.cy - 3, tr.size, tr.shadeIdx, tr.showTrunk);
       }
 
-      // Dedicated mountain overlay pass (Warlords 1/2 & HOMM3 style): staggered overlapping mounds with biome-matched foothill aprons & crest-only outlines
+      // Dedicated mountain overlay pass: 4 distinct flat-art silhouettes strictly clamped to horizontal tile bounds + horizontal ridge merging
       const mtnC = mkCanvas(W, H), mg = mtnC.getContext('2d');
       const mr = (x, y, w, h, col) => { mg.fillStyle = col; mg.fillRect(x, y, w, h); };
-      // Biome-matched flat foothill colors (no slate rectangle)
       const foothillCols = {
-        0: ['#728358', '#62724b'], // PLAINS: muted olive-earth foothill
-        1: ['#39573b', '#2f4a31'], // WOODS: deep forest-floor foothill
-        3: ['#b0bec5', '#90a4ae']  // SNOW: cool shaded snowdrift foothill
+        0: ['#728358', '#62724b'], // PLAINS
+        1: ['#39573b', '#2f4a31'], // WOODS
+        3: ['#b0bec5', '#90a4ae']  // SNOW
       };
 
-      const drawMound = (cx, baseY, h, snowH, wScale, flipShade, groundCode) => {
-        const baseW = Math.max(2, Math.round(h * wScale));
-        const fh = foothillCols[groundCode] || foothillCols[0];
-        // Low, flat-colored foothill apron overlapping slightly into the tile below
-        if (baseY + 2 < H) mr(cx - baseW, baseY + 2, baseW * 2 + 1, 1, fh[0]);
-        if (baseY + 1 < H) mr(cx - baseW - 1, baseY + 1, baseW * 2 + 3, 1, fh[1]);
-        if (baseY < H) mr(cx - baseW, baseY, baseW * 2 + 1, 1, fh[1]);
-
-        const leftLit = flipShade ? '#455a64' : '#90a4ae';
-        const rightLit = flipShade ? '#90a4ae' : '#455a64';
-        const leftSnow = flipShade ? '#bec7cd' : '#cfd8dc';
-        const rightSnow = flipShade ? '#cfd8dc' : '#bec7cd';
+      const drawPeakShape = (cx, baseY, h, snowH, wLeft, wRight, bluntTop, minX, maxX, gCode) => {
+        const fh = foothillCols[gCode] || foothillCols[0];
+        const bL = Math.max(minX + 1, cx - Math.max(1, Math.round(h * wLeft)));
+        const bR = Math.min(maxX - 1, cx + Math.max(1, Math.round(h * wRight)));
+        if (bR >= bL) {
+          if (baseY + 1 < H) mr(bL, baseY + 1, bR - bL + 1, 1, fh[0]);
+          if (baseY < H) mr(bL, baseY, bR - bL + 1, 1, fh[1]);
+        }
         for (let i = 0; i < h; i++) {
           const y = baseY - h + i;
           if (y < 0 || y >= H) continue;
           const isSnow = i < snowH;
-          const hw = Math.max(0, Math.round(i * wScale));
-          // 1px near-black outer crest outline on upper/side slopes only (no bottom outline)
-          if (i === 0 && y - 1 >= 0) mr(cx, y - 1, 1, 1, '#1f1916');
-          if (cx - hw - 1 >= 0) mr(cx - hw - 1, y, 1, 1, '#1f1916');
-          if (cx + hw + 1 < W) mr(cx + hw + 1, y, 1, 1, '#1f1916');
-          mr(cx - hw, y, hw + 1, 1, isSnow ? leftSnow : leftLit);
-          if (hw > 0) mr(cx + 1, y, hw, 1, isSnow ? rightSnow : rightLit);
+          const effI = bluntTop ? i + 1 : i;
+          const xL = Math.max(minX + 1, cx - Math.max(0, Math.round(effI * wLeft)));
+          const xR = Math.min(maxX - 1, cx + Math.max(0, Math.round(effI * wRight)));
+          if (xR < xL) continue;
+          // 1px near-black outer contour on crest & side slopes (clamped strictly inside [minX, maxX])
+          if (i === 0 && y - 1 >= 0) mr(xL, y - 1, xR - xL + 1, 1, '#1f1916');
+          if (xL - 1 >= minX) mr(xL - 1, y, 1, 1, '#1f1916');
+          if (xR + 1 <= maxX) mr(xR + 1, y, 1, 1, '#1f1916');
+          const mid = Math.max(xL, Math.min(xR, cx));
+          mr(xL, y, mid - xL + 1, 1, isSnow ? '#cfd8dc' : '#90a4ae');
+          if (xR > mid) mr(mid + 1, y, xR - mid, 1, isSnow ? '#bec7cd' : '#455a64');
         }
       };
 
@@ -3130,57 +3129,69 @@
           const hasRight = tx + 1 < mw && tileGrid[ty * mw + (tx + 1)] === 2;
           const hasUp = ty > 0 && tileGrid[(ty - 1) * mw + tx] === 2;
           const hasDown = ty + 1 < mh && tileGrid[(ty + 1) * mw + tx] === 2;
-          const inVertChain = hasUp || hasDown;
+          // Strict horizontal bounds: never bleed into adjacent passable tiles
+          const minX = hasLeft ? ox - 6 : ox;
+          const maxX = hasRight ? ox + TILE + 5 : ox + TILE - 1;
 
-          // Diagonal/staggered horizontal shift per row (-6..+6px) so north-south chains read as layered diagonal ridges
-          const diagShift = inVertChain ? (((ty & 1) ? 5 : -5) + Math.round((hash2(tx, ty, 653) * 2 - 1) * 2)) : Math.round((hash2(tx, ty, 653) * 2 - 1) * 2);
-          const flip = ((tx + ty) & 1) === 0 ? hash2(tx, ty, 601) < 0.65 : hash2(tx, ty, 601) < 0.35;
+          // Subtle horizontal stagger inside the tile's own column for vertical chains
+          const inVert = (hasUp || hasDown) && !hasLeft && !hasRight;
+          const shift = inVert ? ((ty & 1) ? 2 : -2) : Math.round((hash2(tx, ty, 653) * 2 - 1) * 1);
+          // 4 distinct deterministic peak silhouettes hashed by (tx, ty)
+          const variant = Math.floor(hash2(tx, ty, 601) * 4);
+          const baseY = oy + 20 + Math.round((hash2(tx, ty, 631) * 2 - 1) * 1);
 
-          // Primary + secondary peak cluster (based on 24x24 editor mountain cluster, shifted/flipped/varied)
-          const h1 = 7 + Math.round(hash2(tx, ty, 617) * 3); // 7..10
-          const w1 = 0.85 + hash2(tx, ty, 643) * 0.25;
-          const h2 = 10 + Math.round(hash2(tx, ty, 641) * 4); // 10..14
-          const w2 = 0.82 + hash2(tx, ty, 647) * 0.28;
-          const yOff1 = Math.round((hash2(tx, ty, 613) * 2 - 1) * 2);
-          const yOff2 = Math.round((hash2(tx, ty, 631) * 2 - 1) * 2);
-
-          const clampX = (cx, h, wScale) => {
-            const bw = Math.max(2, Math.round(h * wScale));
-            const minX = hasLeft ? ox - 6 : Math.max(1, ox - (inVertChain ? 4 : 0));
-            const maxX = hasRight ? ox + TILE + 5 : Math.min(W - 2, ox + TILE - 1 + (inVertChain ? 4 : 0));
-            return Math.max(minX + bw, Math.min(maxX - bw, cx));
-          };
-
-          if (flip) {
-            mounds.push({ cx: clampX(ox + 8 + diagShift, h1, w1), baseY: oy + 18 + yOff1, h: h1, snowH: Math.max(2, Math.round(h1 * 0.28)), wScale: w1, flipShade: false, gCode });
-            mounds.push({ cx: clampX(ox + 15 + diagShift, h2, w2), baseY: oy + 21 + yOff2, h: h2, snowH: Math.max(3, Math.round(h2 * 0.28)), wScale: w2, flipShade: false, gCode });
+          if (variant === 0) {
+            // (a) Broad / blunted peak: wider base, shorter, little/no snow
+            const h = 9 + Math.round(hash2(tx, ty, 617) * 2);
+            const snow = hash2(tx, ty, 619) < 0.4 ? 1 : 0;
+            mounds.push({ cx: ox + 12 + shift, baseY, h, snowH: snow, wLeft: 0.95, wRight: 0.95, bluntTop: true, minX, maxX, gCode, ox, oy });
+          } else if (variant === 1) {
+            // (b) Tall sharp peak: narrower, higher snow cap, subtle upward spill into row above
+            const h = 14 + Math.round(hash2(tx, ty, 641) * 3);
+            mounds.push({ cx: ox + 12 + shift, baseY: baseY + 1, h, snowH: 5, wLeft: 0.62, wRight: 0.62, bluntTop: false, minX, maxX, gCode, ox, oy });
+          } else if (variant === 2) {
+            // (c) Twin-peak / double hump: two uneven small summits inside the tile
+            const leftTall = hash2(tx, ty, 643) < 0.5;
+            const hL = leftTall ? 11 : 8, hR = leftTall ? 8 : 11;
+            mounds.push({ cx: ox + 7 + (inVert && (ty & 1) ? 1 : 0), baseY: baseY - 1, h: hL, snowH: Math.round(hL * 0.28), wLeft: 0.68, wRight: 0.68, bluntTop: false, minX, maxX, gCode, ox, oy });
+            mounds.push({ cx: ox + 16 - (inVert && !(ty & 1) ? 1 : 0), baseY: baseY + 1, h: hR, snowH: Math.round(hR * 0.28), wLeft: 0.68, wRight: 0.68, bluntTop: false, minX, maxX, gCode, ox, oy });
           } else {
-            mounds.push({ cx: clampX(ox + 16 + diagShift, h1, w1), baseY: oy + 18 + yOff1, h: h1, snowH: Math.max(2, Math.round(h1 * 0.28)), wScale: w1, flipShade: false, gCode });
-            mounds.push({ cx: clampX(ox + 9 + diagShift, h2, w2), baseY: oy + 21 + yOff2, h: h2, snowH: Math.max(3, Math.round(h2 * 0.28)), wScale: w2, flipShade: false, gCode });
+            // (d) Asymmetric crag: steep one side, sloping shoulder on the other (horizontally flippable)
+            const flip = hash2(tx, ty, 647) < 0.5;
+            const h = 12 + Math.round(hash2(tx, ty, 659) * 2);
+            const wL = flip ? 0.95 : 0.48, wR = flip ? 0.48 : 0.95;
+            const cx = ox + (flip ? 14 : 10) + shift;
+            mounds.push({ cx, baseY, h, snowH: 3, wLeft: wL, wRight: wR, bluntTop: false, minX, maxX, gCode, ox, oy });
           }
 
-          // Bridging ridge mound between horizontally adjacent mountain tiles
+          // Preserve horizontal range merging across adjacent mountain tiles
           if (hasRight) {
-            const rx = (tx + 1) * TILE + Math.round((hash2(tx, ty, 701) * 2 - 1) * 2);
-            const ry = oy + 20 + Math.round((hash2(tx, ty, 709) * 2 - 1) * 2);
-            const rh = 7 + Math.round(hash2(tx, ty, 719) * 4);
-            mounds.push({ cx: rx, baseY: ry, h: rh, snowH: 2, wScale: 0.9, flipShade: false, gCode });
-          }
-          // Staggered intermediate mound overlapping the tile below in north-south chains
-          if (hasDown) {
-            const nextDiag = (((ty + 1) & 1) ? 5 : -5) + Math.round((hash2(tx, ty + 1, 653) * 2 - 1) * 2);
-            const midX = ox + 12 + Math.round((diagShift + nextDiag) * 0.5) + (((ty & 1) ? -3 : 3));
-            const midY = (ty + 1) * TILE + 8 + Math.round((hash2(tx, ty, 733) * 2 - 1) * 2);
-            const midH = 8 + Math.round(hash2(tx, ty, 739) * 3);
-            mounds.push({ cx: Math.max(8, Math.min(W - 9, midX)), baseY: midY, h: midH, snowH: 2, wScale: 0.92, flipShade: false, gCode });
+            const rx = (tx + 1) * TILE + Math.round((hash2(tx, ty, 701) * 2 - 1) * 1);
+            const ry = oy + 20 + Math.round((hash2(tx, ty, 709) * 2 - 1) * 1);
+            const rh = 8 + Math.round(hash2(tx, ty, 719) * 3);
+            mounds.push({ cx: rx, baseY: ry, h: rh, snowH: 2, wLeft: 0.85, wRight: 0.85, bluntTop: false, minX: ox, maxX: (tx + 2) * TILE - 1, gCode, ox, oy });
           }
         }
       }
-      // Sort back-to-front by baseY so lower mounds & foothill aprons naturally overlap upper ones
+
+      // Sort back-to-front by baseY so upper peaks subtly overlap the tile above cleanly
       mounds.sort((a, b) => a.baseY - b.baseY || a.cx - b.cx);
       for (let i = 0; i < mounds.length; i++) {
         const m = mounds[i];
-        drawMound(m.cx, m.baseY, m.h, m.snowH, m.wScale, m.flipShade, m.gCode);
+        drawPeakShape(m.cx, m.baseY, m.h, m.snowH, m.wLeft, m.wRight, m.bluntTop, m.minX, m.maxX, m.gCode);
+      }
+
+      // 2-4 tiny flat-art foothill/scree pixels at the bottom corners of each mountain tile so blocked grid squares read clearly
+      for (let ty = 0; ty < mh; ty++) {
+        for (let tx = 0; tx < mw; tx++) {
+          if (tileGrid[ty * mw + tx] !== 2) continue;
+          const ox = tx * TILE, oy = ty * TILE;
+          const fh = foothillCols[groundGrid[ty * mw + tx]] || foothillCols[0];
+          mr(ox + 2, oy + 21, 2, 1, '#455a64');
+          mr(ox + 3, oy + 22, 1, 1, fh[1]);
+          mr(ox + 20, oy + 21, 2, 1, '#455a64');
+          mr(ox + 19, oy + 22, 1, 1, fh[1]);
+        }
       }
       g.drawImage(mtnC, 0, 0);
 
