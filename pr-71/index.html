@@ -2796,6 +2796,43 @@
       }
       for (let i = 0; i < mw * mh; i++) if (groundGrid[i] === 2) groundGrid[i] = 0;
 
+      // Visual-only cleanup: remove isolated 1-2 tile stray snow islands so ground transitions read as natural regions
+      const snowVisited = new Uint8Array(mw * mh);
+      for (let ty = 0; ty < mh; ty++) {
+        for (let tx = 0; tx < mw; tx++) {
+          const startIdx = ty * mw + tx;
+          if (groundGrid[startIdx] !== 3 || snowVisited[startIdx]) continue;
+          const comp = [startIdx];
+          snowVisited[startIdx] = 1;
+          for (let qi = 0; qi < comp.length; qi++) {
+            const cur = comp[qi], cx = cur % mw, cy = (cur / mw) | 0;
+            for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+              const nx = cx + dx, ny = cy + dy;
+              if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
+              const nIdx = ny * mw + nx;
+              if (groundGrid[nIdx] === 3 && !snowVisited[nIdx]) {
+                snowVisited[nIdx] = 1;
+                comp.push(nIdx);
+              }
+            }
+          }
+          if (comp.length <= 2) {
+            const counts = [0, 0, 0, 0];
+            for (let k = 0; k < comp.length; k++) {
+              const cx = comp[k] % mw, cy = (comp[k] / mw) | 0;
+              for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                const nx = cx + dx, ny = cy + dy;
+                if (nx < 0 || nx >= mw || ny < 0 || ny >= mh) continue;
+                const nb = groundGrid[ny * mw + nx];
+                if (nb !== 3) counts[nb]++;
+              }
+            }
+            const rep = counts[1] > counts[0] ? 1 : 0;
+            for (let k = 0; k < comp.length; k++) groundGrid[comp[k]] = rep;
+          }
+        }
+      }
+
       let tMap = new Uint8Array(W * H);
       // Bilinear weighting of the 4 nearest tile centers (ground biomes only) after gentle 10px-cell noise (-2..+2)
       const wArr = new Float32Array(4);
@@ -3047,19 +3084,22 @@
         drawTree(tr.cx, tr.cy - 3, tr.size, tr.shadeIdx, tr.showTrunk);
       }
 
-      // Dedicated mountain overlay pass: transparent peaks sorted back-to-front by baseY, tight 1-2px flat contact shadow
+      // Dedicated mountain overlay pass: cohesive outlined rock silhouettes with stepped dark-slate base skirt & staggered merged ridges
+      const mtnC = mkCanvas(W, H), mg = mtnC.getContext('2d');
+      const mr = (x, y, w, h, col) => { mg.fillStyle = col; mg.fillRect(x, y, w, h); };
       const drawPeak = (cx, baseY, h, snowH, wScale) => {
-        const baseW = Math.max(1, Math.round(h * wScale));
-        // Tight 1-2px flat dark contact shadow anchored to the bottom of the mountain silhouette
-        if (baseY + 1 < H && baseW >= 2) r(cx - baseW + 1, baseY + 1, baseW * 2 - 1, 1, '#1f1916');
-        if (baseY < H) r(cx - baseW, baseY, baseW * 2 + 1, 1, '#263238');
+        const baseW = Math.max(2, Math.round(h * wScale));
+        // Stepped dark-slate base skirt (flat color-blocked, anchors into both grass and snow)
+        if (baseY + 1 < H) mr(cx - baseW - 1, baseY + 1, baseW * 2 + 3, 1, '#37474f');
+        if (baseY < H) mr(cx - baseW - 1, baseY, baseW * 2 + 3, 1, '#455a64');
+        if (baseY - 1 >= 0 && baseY - 1 < H) mr(cx - baseW, baseY - 1, baseW * 2 + 1, 1, '#455a64');
         for (let i = 0; i < h; i++) {
           const y = baseY - h + i;
           if (y < 0 || y >= H) continue;
           const isSnow = i < snowH;
           const hw = Math.max(0, Math.round(i * wScale));
-          r(cx - hw, y, hw + 1, 1, isSnow ? '#cfd8dc' : '#90a4ae');
-          if (hw > 0) r(cx + 1, y, hw, 1, isSnow ? '#bec7cd' : '#455a64');
+          mr(cx - hw, y, hw + 1, 1, isSnow ? '#cfd8dc' : '#90a4ae');
+          if (hw > 0) mr(cx + 1, y, hw, 1, isSnow ? '#bec7cd' : '#455a64');
         }
       };
       const peaks = [];
@@ -3069,44 +3109,62 @@
           const ox = tx * TILE, oy = ty * TILE;
           const hasLeft = tx > 0 && tileGrid[ty * mw + (tx - 1)] === 2;
           const hasRight = tx + 1 < mw && tileGrid[ty * mw + (tx + 1)] === 2;
-          const minX = hasLeft ? ox - 8 : ox + 1;
-          const maxX = hasRight ? ox + TILE + 7 : ox + TILE - 2;
+          const hasDown = ty + 1 < mh && tileGrid[(ty + 1) * mw + tx] === 2;
+          const hasDownLeft = ty + 1 < mh && tx > 0 && tileGrid[(ty + 1) * mw + (tx - 1)] === 2;
+          const hasDownRight = ty + 1 < mh && tx + 1 < mw && tileGrid[(ty + 1) * mw + (tx + 1)] === 2;
+          const minX = hasLeft ? ox - 8 : ox + 2;
+          const maxX = hasRight ? ox + TILE + 7 : ox + TILE - 3;
           const pushClamped = (cx, baseY, h, snowH, wScale) => {
-            let bw = Math.max(1, Math.round(h * wScale));
+            let bw = Math.max(2, Math.round(h * wScale));
             const maxHalf = Math.floor((maxX - minX) / 2);
             if (bw > maxHalf) { bw = maxHalf; wScale = bw / h; }
             cx = Math.max(minX + bw, Math.min(maxX - bw, cx));
             peaks.push({ cx, baseY, h, snowH, wScale });
           };
-          const flip = hash2(tx, ty, 601) < 0.5;
+          // Alternate tall/short peak side by row & tile parity to break up vertical stacks
+          const flip = ((tx + ty) & 1) === 0 ? hash2(tx, ty, 601) < 0.7 : hash2(tx, ty, 601) < 0.3;
+          const rowStagger = (ty & 1) ? 2 : -2;
           const dx1 = Math.round((hash2(tx, ty, 607) * 2 - 1) * 2);
           const dy1 = Math.round((hash2(tx, ty, 613) * 2 - 1) * 2);
-          const h1 = 6 + Math.round(hash2(tx, ty, 617) * 3); // 6..9
-          const w1 = 0.78 + hash2(tx, ty, 643) * 0.34;
+          const h1 = 7 + Math.round(hash2(tx, ty, 617) * 3); // 7..10
+          const w1 = 0.8 + hash2(tx, ty, 643) * 0.25;
           const dx2 = Math.round((hash2(tx, ty, 619) * 2 - 1) * 2);
           const dy2 = Math.round((hash2(tx, ty, 631) * 2 - 1) * 2);
-          const h2 = 8 + Math.round(hash2(tx, ty, 641) * 4); // 8..12
-          const w2 = 0.78 + hash2(tx, ty, 647) * 0.34;
+          const h2 = 10 + Math.round(hash2(tx, ty, 641) * 4); // 10..14
+          const w2 = 0.78 + hash2(tx, ty, 647) * 0.26;
           if (flip) {
-            pushClamped(ox + 7 + dx1, oy + 19 + dy1, h1, Math.max(2, Math.round(h1 * 0.28)), w1);
-            pushClamped(ox + 15 + dx2, oy + 20 + dy2, h2, Math.max(2, Math.round(h2 * 0.28)), w2);
+            pushClamped(ox + 7 + rowStagger + dx1, oy + 18 + dy1, h1, Math.max(2, Math.round(h1 * 0.28)), w1);
+            pushClamped(ox + 15 + rowStagger + dx2, oy + 20 + dy2, h2, Math.max(3, Math.round(h2 * 0.28)), w2);
           } else {
-            pushClamped(ox + 16 + dx1, oy + 19 + dy1, h1, Math.max(2, Math.round(h1 * 0.28)), w1);
-            pushClamped(ox + 9 + dx2, oy + 20 + dy2, h2, Math.max(2, Math.round(h2 * 0.28)), w2);
+            pushClamped(ox + 16 + rowStagger + dx1, oy + 18 + dy1, h1, Math.max(2, Math.round(h1 * 0.28)), w1);
+            pushClamped(ox + 9 + rowStagger + dx2, oy + 20 + dy2, h2, Math.max(3, Math.round(h2 * 0.28)), w2);
           }
+          // Bridging ridge peak to right neighbor
           if (hasRight) {
             const rx = (tx + 1) * TILE + Math.round((hash2(tx, ty, 701) * 2 - 1) * 2);
             const ry = oy + 19 + Math.round((hash2(tx, ty, 709) * 2 - 1) * 2);
-            const rh = 5 + Math.round(hash2(tx, ty, 719) * 4);
-            const rw = 0.8 + hash2(tx, ty, 723) * 0.35;
+            const rh = 7 + Math.round(hash2(tx, ty, 719) * 4);
+            const rw = 0.82 + hash2(tx, ty, 723) * 0.3;
             peaks.push({ cx: rx, baseY: ry, h: rh, snowH: 2, wScale: rw });
           }
-          if (ty + 1 < mh && tileGrid[(ty + 1) * mw + tx] === 2) {
-            const rx = ox + 12 + Math.round((hash2(tx, ty, 727) * 2 - 1) * 2);
-            const ry = (ty + 1) * TILE + 6 + Math.round((hash2(tx, ty, 733) * 2 - 1) * 2);
-            const rh = 5 + Math.round(hash2(tx, ty, 739) * 3);
-            const rw = 0.8 + hash2(tx, ty, 743) * 0.3;
+          // Overlapping shoulder ridge to south neighbor (merges north-south chains)
+          if (hasDown) {
+            const rx = ox + 12 - rowStagger + Math.round((hash2(tx, ty, 727) * 2 - 1) * 2);
+            const ry = (ty + 1) * TILE + 8 + Math.round((hash2(tx, ty, 733) * 2 - 1) * 2);
+            const rh = 8 + Math.round(hash2(tx, ty, 739) * 4);
+            const rw = 0.82 + hash2(tx, ty, 743) * 0.28;
             pushClamped(rx, ry, rh, 2, rw);
+          }
+          // Overlapping shoulder ridge to diagonal neighbors
+          if (hasDownRight) {
+            const rx = (tx + 1) * TILE + Math.round((hash2(tx, ty, 751) * 2 - 1) * 2);
+            const ry = (ty + 1) * TILE + 6 + Math.round((hash2(tx, ty, 757) * 2 - 1) * 2);
+            peaks.push({ cx: rx, baseY: ry, h: 7 + Math.round(hash2(tx, ty, 761) * 3), snowH: 2, wScale: 0.88 });
+          }
+          if (hasDownLeft) {
+            const rx = ox + Math.round((hash2(tx, ty, 769) * 2 - 1) * 2);
+            const ry = (ty + 1) * TILE + 6 + Math.round((hash2(tx, ty, 773) * 2 - 1) * 2);
+            peaks.push({ cx: rx, baseY: ry, h: 7 + Math.round(hash2(tx, ty, 787) * 3), snowH: 2, wScale: 0.88 });
           }
         }
       }
@@ -3115,6 +3173,8 @@
         const pk = peaks[i];
         drawPeak(pk.cx, pk.baseY, pk.h, pk.snowH, pk.wScale);
       }
+      // 1px near-black outer contour on the merged mountain silhouette
+      g.drawImage(addOutline(mtnC, '#1f1916'), 0, 0);
 
       bakedTerrainSig = sig;
       bakedTerrainCanvas = c;
