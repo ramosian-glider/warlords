@@ -2984,16 +2984,10 @@
         data[o] = rr; data[o + 1] = gg; data[o + 2] = bb; data[o + 3] = 255;
       };
 
-      // Write base pixels using the clean bilinear-rounded terrain map (+ subtle 1-2 step flat snowdrift patches on snow)
+      // Write base pixels using the clean bilinear-rounded terrain map
       for (let py = 0; py < H; py++) {
         for (let px = 0; px < W; px++) {
-          const code = tMap[py * W + px];
-          if (code === 3) {
-            const drift = valNoise(px / 14, py / 14, 431);
-            if (drift > 0.76) { setPx(px, py, 184, 197, 204); continue; }
-            if (drift > 0.58) { setPx(px, py, 195, 206, 212); continue; }
-          }
-          const rgb = baseRGB[code];
+          const rgb = baseRGB[tMap[py * W + px]];
           setPx(px, py, rgb[0], rgb[1], rgb[2]);
         }
       }
@@ -3186,49 +3180,54 @@
           const maxX = hasRight ? ox + TILE + 5 : ox + TILE - 1;
 
           const inVert = (hasUp || hasDown) && !hasLeft && !hasRight;
+          const inHoriz = hasLeft || hasRight;
           const shift = inVert ? ((ty & 1) ? 2 : -2) : Math.round((hash2(tx, ty, 653) * 2 - 1) * 1);
           const seed = tx * 97 + ty * 31;
-          const variant = Math.floor(hash2(tx, ty, 601) * 4);
+          // Favor broader, chunkier massifs & shouldered ridges on multi-tile chains over skinny cones
+          const rawVar = hash2(tx, ty, 601);
+          const variant = inHoriz
+            ? (rawVar < 0.35 ? 0 : rawVar < 0.55 ? 1 : rawVar < 0.78 ? 2 : 3)
+            : Math.floor(rawVar * 4);
           const snowRoll = hash2(tx, ty, 607);
           const baseY = oy + 20 + Math.round((hash2(tx, ty, 631) * 2 - 1) * 1);
 
           if (variant === 0) {
-            // (a) Broad rocky massif: wider base, uneven rugged crest, light/patchy/bare snow
-            const h = 9 + Math.round(hash2(tx, ty, 617) * 2);
+            // (a) Broad rocky massif: chunky base, uneven rugged crest, light/patchy/bare snow
+            const h = 10 + Math.round(hash2(tx, ty, 617) * 2);
             const sStyle = snowRoll < 0.35 ? 3 : snowRoll < 0.7 ? 2 : 1;
-            mounds.push({ cx: ox + 12 + shift, baseY, h, snowH: 2, wLeft: 0.92, wRight: 0.92, bluntTop: true, snowStyle: sStyle, seed, minX, maxX, gCode });
+            mounds.push({ cx: ox + 12 + shift, baseY, h, snowH: 2, wLeft: 1.05, wRight: 1.05, bluntTop: true, snowStyle: sStyle, seed, minX, maxX, gCode });
           } else if (variant === 1) {
-            // (b) Standard steep alpine peak: craggy slopes on both sides, heavy or light snow cap, slight upward overlap
+            // (b) Steep alpine peak: fuller rock shoulders, heavy or light snow cap, slight upward overlap
             const h = 13 + Math.round(hash2(tx, ty, 641) * 3); // 13..16 (2-4px upward overlap)
             const sStyle = snowRoll < 0.5 ? 0 : snowRoll < 0.8 ? 1 : 2;
-            mounds.push({ cx: ox + 12 + shift, baseY: baseY + 1, h, snowH: 4, wLeft: 0.66, wRight: 0.66, bluntTop: false, snowStyle: sStyle, seed, minX, maxX, gCode });
+            mounds.push({ cx: ox + 12 + shift, baseY: baseY + 1, h, snowH: 4, wLeft: 0.82, wRight: 0.82, bluntTop: false, snowStyle: sStyle, seed, minX, maxX, gCode });
           } else if (variant === 2) {
-            // (c) Twin / jagged crag: two distinct uneven crests with separate uneven snow caps
+            // (c) Twin / jagged crag: two fuller uneven crests with separate uneven snow caps
             const leftTall = hash2(tx, ty, 643) < 0.5;
-            const hL = leftTall ? 12 : 8, hR = leftTall ? 8 : 12;
+            const hL = leftTall ? 12 : 9, hR = leftTall ? 9 : 12;
             const sL = leftTall ? (snowRoll < 0.6 ? 0 : 1) : (snowRoll < 0.5 ? 1 : 3);
             const sR = leftTall ? (snowRoll < 0.5 ? 1 : 3) : (snowRoll < 0.6 ? 0 : 1);
-            mounds.push({ cx: ox + 7 + (inVert && (ty & 1) ? 1 : 0), baseY: baseY - 1, h: hL, snowH: 3, wLeft: 0.68, wRight: 0.68, bluntTop: false, snowStyle: sL, seed, minX, maxX, gCode });
-            mounds.push({ cx: ox + 16 - (inVert && !(ty & 1) ? 1 : 0), baseY: baseY + 1, h: hR, snowH: 2, wLeft: 0.68, wRight: 0.68, bluntTop: false, snowStyle: sR, seed: seed + 17, minX, maxX, gCode });
+            mounds.push({ cx: ox + 7 + (inVert && (ty & 1) ? 1 : 0), baseY: baseY - 1, h: hL, snowH: 3, wLeft: 0.84, wRight: 0.84, bluntTop: false, snowStyle: sL, seed, minX, maxX, gCode });
+            mounds.push({ cx: ox + 16 - (inVert && !(ty & 1) ? 1 : 0), baseY: baseY + 1, h: hR, snowH: 2, wLeft: 0.84, wRight: 0.84, bluntTop: false, snowStyle: sR, seed: seed + 17, minX, maxX, gCode });
           } else {
-            // (d) Jagged ridge with lower shoulder / companion foothill (grounded, no reclining ramp)
+            // (d) Jagged ridge with broad companion shoulder (chunky & grounded)
             const flip = hash2(tx, ty, 647) < 0.5;
             const mainH = 12 + Math.round(hash2(tx, ty, 659) * 2);
-            const shH = 6 + Math.round(hash2(tx, ty, 661) * 2);
+            const shH = 7 + Math.round(hash2(tx, ty, 661) * 2);
             const mainX = ox + (flip ? 14 : 10) + Math.round(shift * 0.5);
             const shX = ox + (flip ? 6 : 18);
             const mainSnow = snowRoll < 0.45 ? 0 : snowRoll < 0.8 ? 2 : 1;
-            mounds.push({ cx: mainX, baseY, h: mainH, snowH: 3, wLeft: 0.65, wRight: 0.65, bluntTop: false, snowStyle: mainSnow, seed, minX, maxX, gCode });
-            mounds.push({ cx: shX, baseY: baseY + 1, h: shH, snowH: 1, wLeft: 0.78, wRight: 0.78, bluntTop: true, snowStyle: 3, seed: seed + 29, minX, maxX, gCode });
+            mounds.push({ cx: mainX, baseY, h: mainH, snowH: 3, wLeft: 0.82, wRight: 0.82, bluntTop: false, snowStyle: mainSnow, seed, minX, maxX, gCode });
+            mounds.push({ cx: shX, baseY: baseY + 1, h: shH, snowH: 1, wLeft: 0.92, wRight: 0.92, bluntTop: true, snowStyle: 3, seed: seed + 29, minX, maxX, gCode });
           }
 
-          // Preserve horizontal range merging across adjacent mountain tiles
+          // Broad, chunky bridging ridge massif between horizontally adjacent mountain tiles (eliminates green gaps)
           if (hasRight) {
             const rx = (tx + 1) * TILE + Math.round((hash2(tx, ty, 701) * 2 - 1) * 1);
             const ry = oy + 20 + Math.round((hash2(tx, ty, 709) * 2 - 1) * 1);
-            const rh = 8 + Math.round(hash2(tx, ty, 719) * 3);
+            const rh = 10 + Math.round(hash2(tx, ty, 719) * 3);
             const rSnow = hash2(tx, ty, 727) < 0.45 ? 3 : 1;
-            mounds.push({ cx: rx, baseY: ry, h: rh, snowH: 2, wLeft: 0.82, wRight: 0.82, bluntTop: false, snowStyle: rSnow, seed: seed + 53, minX: ox, maxX: (tx + 2) * TILE - 1, gCode });
+            mounds.push({ cx: rx, baseY: ry, h: rh, snowH: 2, wLeft: 1.0, wRight: 1.0, bluntTop: true, snowStyle: rSnow, seed: seed + 53, minX: ox, maxX: (tx + 2) * TILE - 1, gCode });
           }
         }
       }
