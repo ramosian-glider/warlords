@@ -532,6 +532,24 @@
   .minimap-wrap.open { display: block; }
   .minimap-wrap.panning { opacity: 0.5; }
   #minimap-canvas { display: block; border-radius: 6px; image-rendering: pixelated; cursor: pointer; }
+
+  /* Compact modals on short desktop/laptop viewports (e.g. 1366x599) without affecting mobile */
+  @media (min-width: 768px) and (max-height: 700px) {
+    .modal-backdrop { padding: 8px; }
+    .modal { max-height: calc(100% - 16px); }
+    .modal-header { padding: 9px 16px 8px; font-size: 16px; }
+    .modal-body { padding: 10px 14px; gap: 7px; }
+    .modal-footer { padding: 8px 14px; }
+    .modal.menu-mode .modal-body { padding-top: 6px; padding-bottom: calc(10px + 6 * var(--menu-px)); }
+    .modal .act-btn { height: 36px; font-size: 13px; }
+    .menu-hero { padding: 2px 0; gap: 4px; }
+    .new-game-box { gap: 8px; padding: 10px; }
+    .new-game-box .act-btn.primary { margin-top: 2px; }
+    .faction-card { padding: 7px 6px; gap: 2px; }
+    .size-pill { padding: 6px 4px; }
+    .diff-wrap { gap: 4px; }
+    .opt-card { padding: 8px 10px; gap: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -1562,6 +1580,10 @@
         ['test_hotseat_min_one_human_guard', this.test_hotseat_min_one_human_guard],
         ['test_combat_replay_events', this.test_combat_replay_events],
         ['test_ai_turn_locks_controls_and_menu_pause', this.test_ai_turn_locks_controls_and_menu_pause],
+        ['test_menu_banner_low_dpr_scaling', this.test_menu_banner_low_dpr_scaling],
+        ['test_right_click_move_and_attack', this.test_right_click_move_and_attack],
+        ['test_restore_save_transitions_to_player_turn', this.test_restore_save_transitions_to_player_turn],
+        ['test_hotseat_menu_resume_and_end_turn_guard', this.test_hotseat_menu_resume_and_end_turn_guard],
         ['test_connected_terrain_bake_and_cache', this.test_connected_terrain_bake_and_cache]
       ];
       return tests.map(([name, fn]) => {
@@ -2136,6 +2158,155 @@
       }
     },
 
+    test_menu_banner_low_dpr_scaling() {
+      if (typeof showMenuModal !== 'function' || typeof document === 'undefined' || typeof window === 'undefined') return;
+      const prevPixelMode = pixelArtMode;
+      const dprDesc = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+      const wDesc = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+      const hDesc = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+      const setWin = (dpr, w, h) => {
+        Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: dpr });
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
+        Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+      };
+      try {
+        pixelArtMode = true;
+
+        // 1. Short laptop viewport (1366x599, dpr=1) must not overflow modal width or height
+        setWin(1, 1366, 599);
+        showMenuModal();
+        let img = document.querySelector('.menu-hero img');
+        TestRunner.assert(!!img, 'Pixel art title banner rendered on laptop');
+        const laptopW = parseFloat(img.style.width);
+        const laptopH = parseFloat(img.style.height);
+        TestRunner.assert(laptopW > 0 && laptopW <= 344, `Laptop banner width (${laptopW}px) fits within modal`);
+        TestRunner.assert(laptopH > 0 && laptopH <= 110, `Laptop banner height (${laptopH}px) stays compact on 599px height`);
+
+        // 2. Mobile viewport (390x844, dpr=3) keeps original 7-device-px scaling unchanged
+        setWin(3, 390, 844);
+        showMenuModal();
+        img = document.querySelector('.menu-hero img');
+        const mobileW = parseFloat(img.style.width);
+        TestRunner.assert(Math.abs(mobileW - (116 * 7 / 3)) < 0.5, `Mobile banner width (${mobileW}px) unchanged at 7 dev-px`);
+      } finally {
+        if (dprDesc) Object.defineProperty(window, 'devicePixelRatio', dprDesc); else delete window.devicePixelRatio;
+        if (wDesc) Object.defineProperty(window, 'innerWidth', wDesc); else delete window.innerWidth;
+        if (hDesc) Object.defineProperty(window, 'innerHeight', hDesc); else delete window.innerHeight;
+        pixelArtMode = prevPixelMode;
+        closeModal();
+      }
+    },
+
+    test_right_click_move_and_attack() {
+      if (typeof canvas === 'undefined' || typeof PointerEvent === 'undefined') return;
+      const prevState = gameState, prevSelUnit = selectedUnitId, prevSelTile = selectedTile, prevReachable = reachableCache;
+      const prevPhase = TurnPhaseMachine.getPhase();
+      const s = TutorialScenario.build();
+      try {
+        gameState = s;
+        TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: 'EMPIRE', silent: true });
+        const guard = s.units.find(u => u.owner === 'EMPIRE');
+        selectedUnitId = guard.id;
+        selectedTile = getTile(s, guard.x, guard.y);
+        reachableCache = MovementSystem.getReachableTiles(s, [guard]).reachable;
+
+        // 1. contextmenu on canvas is prevented
+        const ctxEv = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
+        canvas.dispatchEvent(ctxEv);
+        TestRunner.assert(ctxEv.defaultPrevented, 'Canvas contextmenu is prevented');
+
+        // 2. Right-clicking a reachable tile moves the selected unit there
+        const targetKey = [...reachableCache.keys()].find(k => k !== `${guard.x},${guard.y}`);
+        const [tx, ty] = targetKey.split(',').map(Number);
+        const rect = canvas.getBoundingClientRect();
+        const { ts, camX, camY } = getRenderMetrics();
+        const clientX = rect.left + camX + (tx + 0.5) * ts;
+        const clientY = rect.top + camY + (ty + 0.5) * ts;
+        canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 2, pointerId: 99, clientX, clientY }));
+        canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, button: 2, pointerId: 99, clientX, clientY }));
+        TestRunner.assert(guard.x === tx && guard.y === ty, `Right-click moved unit to (${tx},${ty}), got (${guard.x},${guard.y})`);
+      } finally {
+        animatingUnits.clear();
+        closeModal();
+        gameState = prevState;
+        selectedUnitId = prevSelUnit;
+        selectedTile = prevSelTile;
+        reachableCache = prevReachable;
+        TurnPhaseMachine.transition(prevPhase, { silent: true });
+        if (gameState) updateHUD();
+      }
+    },
+
+    test_restore_save_transitions_to_player_turn() {
+      if (typeof showMenuModal !== 'function' || typeof document === 'undefined') return;
+      const prevState = gameState, prevSelUnit = selectedUnitId, prevSelTile = selectedTile, prevReachable = reachableCache;
+      const prevPhase = TurnPhaseMachine.getPhase();
+      const prevAutosaveRaw = localStorage.getItem('lords_of_ilduria_autosave');
+      try {
+        const saved = MapGen.generate('EMPIRE', 'normal', 'small');
+        StorageSystem.save(saved, 'autosave');
+        gameState = null;
+        TurnPhaseMachine.transition(TurnPhase.IDLE, { silent: true });
+
+        showMenuModal();
+        const contBtn = document.getElementById('m-continue');
+        TestRunner.assert(!!contBtn, 'Continue Autosave button rendered when autosave exists');
+        contBtn.click();
+
+        TestRunner.assert(!!gameState, 'Autosave restored gameState');
+        TestRunner.assert(TurnPhaseMachine.getPhase() === TurnPhase.PLAYER_TURN, `Expected PLAYER_TURN after autosave restore, got ${TurnPhaseMachine.getPhase()}`);
+        TestRunner.assert(isPlayerActionAllowed(), 'Player actions allowed after autosave restore');
+        TestRunner.assert(!document.getElementById('btn-end').disabled, 'End Turn enabled after autosave restore');
+      } finally {
+        if (prevAutosaveRaw === null) localStorage.removeItem('lords_of_ilduria_autosave');
+        else localStorage.setItem('lords_of_ilduria_autosave', prevAutosaveRaw);
+        closeModal();
+        gameState = prevState;
+        selectedUnitId = prevSelUnit;
+        selectedTile = prevSelTile;
+        reachableCache = prevReachable;
+        TurnPhaseMachine.transition(prevPhase, { silent: true });
+        if (gameState) updateHUD();
+      }
+    },
+
+    test_hotseat_menu_resume_and_end_turn_guard() {
+      if (typeof showHotseatTurnModal !== 'function' || typeof document === 'undefined') return;
+      const prevState = gameState, prevSelUnit = selectedUnitId, prevSelTile = selectedTile, prevReachable = reachableCache;
+      const prevPhase = TurnPhaseMachine.getPhase();
+      try {
+        const s = MapGen.generate('EMPIRE', 123, 'normal', 'small', ['EMPIRE', 'SYLVAN']);
+        gameState = s;
+
+        // 1. Opening Menu during HOTSEAT_HANDOFF and clicking Resume Game restores the handoff modal
+        TurnPhaseMachine.transition(TurnPhase.HOTSEAT_HANDOFF, { factionId: 'SYLVAN', silent: true });
+        showHotseatTurnModal('SYLVAN', () => TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: 'SYLVAN', silent: true }));
+        showMenuModal();
+        const resumeBtn = document.getElementById('m-continue');
+        TestRunner.assert(!!resumeBtn, 'Resume Game button present while hotseat handoff paused');
+        resumeBtn.click();
+        const hsOk = document.getElementById('hs-turn-ok');
+        TestRunner.assert(!!hsOk, 'Resume Game re-opened hotseat handoff modal instead of soft-locking');
+        hsOk.click();
+        TestRunner.assert(TurnPhaseMachine.getPhase() === TurnPhase.PLAYER_TURN, 'Clicking Start Turn after Resume transitions to PLAYER_TURN');
+
+        // 2. attackInProgress blocks player actions and is cleared when leaving PLAYER_TURN
+        attackInProgress = true;
+        TestRunner.assert(!isPlayerActionAllowed(), 'attackInProgress blocks isPlayerActionAllowed');
+        TurnPhaseMachine.transition(TurnPhase.IDLE, { silent: true });
+        TestRunner.assert(!attackInProgress, 'Leaving PLAYER_TURN cancels pending attackInProgress');
+      } finally {
+        cancelPendingAttack();
+        closeModal();
+        gameState = prevState;
+        selectedUnitId = prevSelUnit;
+        selectedTile = prevSelTile;
+        reachableCache = prevReachable;
+        TurnPhaseMachine.transition(prevPhase, { silent: true });
+        if (gameState) updateHUD();
+      }
+    },
+
     test_connected_terrain_bake_and_cache() {
       const s1 = MapGen.generate('EMPIRE', 101, 'normal', 'S');
       const c1 = PixelArt.getConnectedTerrainCanvas(s1.map);
@@ -2180,11 +2351,11 @@
 
   const TutorialScenario = {
     STEPS: [
-      { title: 'Step 1 of 5 • Move & Capture', text: 'Tap your Royal Guard 💂, then long-press Millbrook 🏰 to move and capture it. (Tip: tap 🔗 Band first to move both units together!)' },
+      { title: 'Step 1 of 5 • Move & Capture', text: 'Tap your Royal Guard 💂, then long-press (or right-click) Millbrook 🏰 to move and capture it. Tip: tap 🔗 Band first to move both units together!' },
       { title: 'Step 2 of 5 • Build Units', text: 'Nice capture! Tap the 🏰 icon in the bottom bar to open Millbrook, then buy a unit blueprint.' },
       { title: 'Step 3 of 5 • End Turn', text: 'Tap End Turn to refresh MP, spawn units, and collect gold (towns earn +25g/turn minus unit upkeep).' },
-      { title: 'Step 4 of 5 • Attack', text: 'Select your army and long-press the Undead Skeleton 💀 near Bonehold to attack!' },
-      { title: 'Step 5 of 5 • Victory', text: 'Long-press Bonehold 🏰 (top-right) to capture it and win the tutorial!' }
+      { title: 'Step 4 of 5 • Attack', text: 'Select your army and long-press (or right-click) the Undead Skeleton 💀 near Bonehold to attack!' },
+      { title: 'Step 5 of 5 • Victory', text: 'Long-press (or right-click) Bonehold 🏰 in the top-right to capture it and win the tutorial!' }
     ],
     build() {
       const w = 10, h = 10;
@@ -4463,8 +4634,15 @@
     }
   }
 
+  let attackInProgress = false;
+  let pendingAttackTimer = null;
+  function cancelPendingAttack() {
+    if (pendingAttackTimer) { clearTimeout(pendingAttackTimer); pendingAttackTimer = null; }
+    attackInProgress = false;
+  }
+
   function isPlayerActionAllowed() {
-    return TurnPhaseMachine.getPhase() === TurnPhase.PLAYER_TURN && !gameState?.winner;
+    return TurnPhaseMachine.getPhase() === TurnPhase.PLAYER_TURN && !gameState?.winner && !attackInProgress;
   }
 
   function handleTileTap(tx, ty) {
@@ -4490,7 +4668,98 @@
 
   let pointers = new Map(), lastDist = null, lastMid = null, dragStart = null, moved = false, longPressTimer = null, longPressed = false;
 
+  function handleTileAction(tx, ty) {
+    if (!isPlayerActionAllowed()) return;
+    const selUnit = gameState.units.find(u => u.id === selectedUnitId);
+    if (!selUnit || selUnit.owner !== gameState.humanFaction) return;
+    const group = MovementSystem.getMoveGroup(gameState, selUnit);
+    const enemiesHere = getUnitsAt(gameState, tx, ty).filter(u => u.owner !== gameState.humanFaction);
+    const townHere = getTownAt(gameState, tx, ty);
+    const isHostile = enemiesHere.length > 0 || (townHere && townHere.owner !== gameState.humanFaction);
+
+    if (isHostile && MovementSystem.getGroupMp(group) >= 1) {
+      let canAttack = CombatSystem.isAdjacent(selUnit.x, selUnit.y, tx, ty);
+      let approachDelay = 0;
+      if (!canAttack && reachableCache) {
+        const bestAdj = MovementSystem.pickAttackApproach(group, reachableCache, tx, ty);
+        if (bestAdj) {
+          MovementSystem.moveGroup(gameState, group, bestAdj.x, bestAdj.y);
+          const anim = animatingUnits.get(group[0].id);
+          approachDelay = anim ? anim.duration + 180 : 0;
+          canAttack = true;
+        }
+      }
+      if (canAttack) {
+        const executeAttack = () => {
+          pendingEliminations.length = 0;
+          const res = CombatSystem.resolveCombat(gameState, group, tx, ty);
+          if (res) {
+            group.forEach(u => animatingUnits.delete(u.id));
+            const eliminated = pendingEliminations.splice(0);
+            const capturedTown = (res.captured && !gameState.winner) ? getTownAt(gameState, tx, ty) : null;
+            const openTown = (capturedTown && capturedTown.owner === gameState.humanFaction && !(gameState.isTutorial && gameState.tutorialStep === 1))
+              ? () => showTownModal(capturedTown)
+              : null;
+            let onAfterBattle = openTown;
+            let btnLabel = openTown ? 'Manage Town' : 'Close';
+            if (gameState.winner) {
+              onAfterBattle = () => showVictoryModal();
+              btnLabel = 'Continue';
+            } else if (eliminated.length > 0) {
+              onAfterBattle = () => showEliminatedModal(eliminated[0], openTown);
+              btnLabel = 'Continue';
+            }
+            showBattleModal(res.log, onAfterBattle, btnLabel, res.survivingAttackers.length === 0, res.replay);
+            if (res.survivingAttackers.length === 0) {
+              selectedUnitId = null;
+              selectedTile = getTile(gameState, tx, ty);
+            } else {
+              const lead = res.survivingAttackers[0];
+              selectedUnitId = lead.id;
+              selectedTile = getTile(gameState, lead.x, lead.y);
+            }
+            reachableCache = null;
+            updateHUD(); render();
+          }
+        };
+        if (approachDelay > 0) {
+          const runState = gameState;
+          attackInProgress = true;
+          reachableCache = null;
+          updateHUD(); render();
+          pendingAttackTimer = setTimeout(() => {
+            pendingAttackTimer = null;
+            attackInProgress = false;
+            if (gameState !== runState || TurnPhaseMachine.getPhase() !== TurnPhase.PLAYER_TURN || gameState.winner) return;
+            executeAttack();
+          }, approachDelay);
+        } else {
+          executeAttack();
+        }
+        return;
+      }
+    }
+
+    if (reachableCache && reachableCache.has(`${tx},${ty}`)) {
+      MovementSystem.moveGroup(gameState, group, tx, ty);
+      reachableCache = null;
+      selectedTile = getTile(gameState, tx, ty);
+      updateHUD(); render();
+    }
+  }
+
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+  });
+
   canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) {
+      e.preventDefault();
+      clearTimeout(longPressTimer);
+      const { tx, ty } = screenToTile(e.clientX, e.clientY);
+      handleTileAction(tx, ty);
+      return;
+    }
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
@@ -4503,75 +4772,7 @@
           if (!isPlayerActionAllowed()) return;
           longPressed = true;
           const { tx, ty } = screenToTile(e.clientX, e.clientY);
-          const selUnit = gameState.units.find(u => u.id === selectedUnitId);
-          if (!selUnit || selUnit.owner !== gameState.humanFaction) return;
-          const group = MovementSystem.getMoveGroup(gameState, selUnit);
-          const enemiesHere = getUnitsAt(gameState, tx, ty).filter(u => u.owner !== gameState.humanFaction);
-          const townHere = getTownAt(gameState, tx, ty);
-          const isHostile = enemiesHere.length > 0 || (townHere && townHere.owner !== gameState.humanFaction);
-
-          if (isHostile && MovementSystem.getGroupMp(group) >= 1) {
-            let canAttack = CombatSystem.isAdjacent(selUnit.x, selUnit.y, tx, ty);
-            let approachDelay = 0;
-            if (!canAttack && reachableCache) {
-              const bestAdj = MovementSystem.pickAttackApproach(group, reachableCache, tx, ty);
-              if (bestAdj) {
-                MovementSystem.moveGroup(gameState, group, bestAdj.x, bestAdj.y);
-                const anim = animatingUnits.get(group[0].id);
-                approachDelay = anim ? anim.duration + 180 : 0;
-                canAttack = true;
-              }
-            }
-            if (canAttack) {
-              const executeAttack = () => {
-                pendingEliminations.length = 0;
-                const res = CombatSystem.resolveCombat(gameState, group, tx, ty);
-                if (res) {
-                  group.forEach(u => animatingUnits.delete(u.id));
-                  const eliminated = pendingEliminations.splice(0);
-                  const capturedTown = (res.captured && !gameState.winner) ? getTownAt(gameState, tx, ty) : null;
-                  const openTown = (capturedTown && capturedTown.owner === gameState.humanFaction && !(gameState.isTutorial && gameState.tutorialStep === 1))
-                    ? () => showTownModal(capturedTown)
-                    : null;
-                  let onAfterBattle = openTown;
-                  let btnLabel = openTown ? 'Manage Town' : 'Close';
-                  if (gameState.winner) {
-                    onAfterBattle = () => showVictoryModal();
-                    btnLabel = 'Continue';
-                  } else if (eliminated.length > 0) {
-                    onAfterBattle = () => showEliminatedModal(eliminated[0], openTown);
-                    btnLabel = 'Continue';
-                  }
-                  showBattleModal(res.log, onAfterBattle, btnLabel, res.survivingAttackers.length === 0, res.replay);
-                  if (res.survivingAttackers.length === 0) {
-                    selectedUnitId = null;
-                    selectedTile = getTile(gameState, tx, ty);
-                  } else {
-                    const lead = res.survivingAttackers[0];
-                    selectedUnitId = lead.id;
-                    selectedTile = getTile(gameState, lead.x, lead.y);
-                  }
-                  reachableCache = null;
-                  updateHUD(); render();
-                }
-              };
-              if (approachDelay > 0) {
-                reachableCache = null;
-                updateHUD(); render();
-                setTimeout(executeAttack, approachDelay);
-              } else {
-                executeAttack();
-              }
-              return;
-            }
-          }
-
-          if (reachableCache && reachableCache.has(`${tx},${ty}`)) {
-            MovementSystem.moveGroup(gameState, group, tx, ty);
-            reachableCache = null;
-            selectedTile = getTile(gameState, tx, ty);
-            updateHUD(); render();
-          }
+          handleTileAction(tx, ty);
         }
       }, 450);
     } else if (pointers.size === 2) {
@@ -4622,6 +4823,7 @@
   });
 
   canvas.addEventListener('pointerup', (e) => {
+    if (e.button === 2) return;
     clearTimeout(longPressTimer);
     pointers.delete(e.pointerId);
     if (pointers.size === 0 && minimapWrap) minimapWrap.classList.remove('panning');
@@ -5715,7 +5917,11 @@
     };
   })();
 
+  let pendingHotseatHandoff = null;
+
   TurnPhaseMachine.onTransition(({ phase, meta }) => {
+    if (phase !== TurnPhase.PLAYER_TURN) cancelPendingAttack();
+    if (phase !== TurnPhase.HOTSEAT_HANDOFF) pendingHotseatHandoff = null;
     const btnEnd = typeof document !== 'undefined' ? document.getElementById('btn-end') : null;
     if (phase === TurnPhase.AI_TURN) {
       if (btnEnd) { btnEnd.disabled = true; btnEnd.textContent = 'AI Turn...'; }
@@ -5754,6 +5960,7 @@
   };
 
   function showHotseatTurnModal(factionId, onReady = null) {
+    pendingHotseatHandoff = { factionId, onReady };
     const f = CONFIG.FACTIONS[factionId];
     centerOnFaction(factionId);
     updateHUD(); render();
@@ -5765,6 +5972,7 @@
       </div>
     `, `<button class="btn-sm" id="hs-turn-ok">Start Turn</button>`, true);
     document.getElementById('hs-turn-ok').onclick = () => {
+      pendingHotseatHandoff = null;
       closeModal();
       if (onReady) onReady();
     };
@@ -5964,6 +6172,8 @@
         if (scBtn) scBtn.style.display = '';
         const edBtn = document.getElementById('m-editor');
         if (edBtn) edBtn.style.display = '';
+        const daBtn = document.getElementById('m-dump-autosave');
+        if (daBtn) daBtn.style.display = '';
         showToast('Developer tools unlocked');
       }
     } else {
@@ -6506,7 +6716,13 @@
 
     const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
     const availW = typeof window !== 'undefined' ? Math.min(window.innerWidth - 56, 344) : 344;
-    const devPerPx = (116 * 7 / dpr <= availW) ? 7 : 6;
+    const isShortDesktop = typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerHeight <= 700;
+    const maxDevByWidth = Math.max(1, Math.floor(availW * dpr / 116));
+    let devPerPx = (116 * 7 / dpr <= availW) ? 7 : Math.min(6, maxDevByWidth);
+    if (isShortDesktop) {
+      const maxDevByHeight = Math.max(1, Math.floor(110 * dpr / 48));
+      devPerPx = Math.min(devPerPx, maxDevByHeight);
+    }
     const menuPx = devPerPx / dpr;
     const modalEl = modalBackdrop.querySelector('.modal');
     if (modalEl) modalEl.style.setProperty('--menu-px', `${menuPx}px`);
@@ -6536,6 +6752,7 @@
       <button class="act-btn" id="m-sim" style="${devTestsUnlocked ? '' : 'display:none'}">Run Balance Simulation</button>
       <button class="act-btn" id="m-showcase" style="${devTestsUnlocked ? '' : 'display:none'}">Load Sprite Showcase</button>
       <button class="act-btn" id="m-editor" style="${devTestsUnlocked ? '' : 'display:none'}">Sprite Editor</button>
+      <button class="act-btn" id="m-dump-autosave" style="${devTestsUnlocked ? '' : 'display:none'}">Copy Autosave JSON</button>
     `, '', true);
 
     document.getElementById('m-new-game').onclick = () => showNewGameModal(false);
@@ -6548,6 +6765,27 @@
       TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: 'EMPIRE' });
     };
     document.getElementById('m-editor').onclick = () => showSpriteEditorModal();
+    document.getElementById('m-dump-autosave').onclick = async () => {
+      let raw = null;
+      try { raw = localStorage.getItem('lords_of_ilduria_autosave'); } catch (e) {}
+      if (!raw) { showToast('No autosave found'); return; }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(raw);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = raw;
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast(`Autosave copied (${raw.length} chars)`);
+      } catch (e) {
+        showToast('Could not copy autosave');
+      }
+    };
     document.getElementById('m-options').onclick = () => showOptionsModal();
     const contEl = document.getElementById('m-continue');
     if (contEl) {
@@ -6559,10 +6797,17 @@
             selectedUnitId = null; selectedTile = null; reachableCache = null;
             const startTown = gameState.towns.find(t => t.owner === gameState.humanFaction);
             if (startTown) centerCameraOn(startTown.x, startTown.y);
-            closeModal(); MusicEngine.setActive(true); updateHUD(); render(); showToast('Resumed autosave');
+            closeModal(); MusicEngine.setActive(true);
+            TurnPhaseMachine.transition(gameState.winner ? TurnPhase.GAME_OVER : TurnPhase.PLAYER_TURN, { factionId: gameState.humanFaction });
+            updateHUD(); render(); showToast('Resumed autosave');
           }
         } else {
-          closeModal(); MusicEngine.setActive(true);
+          if (TurnPhaseMachine.getPhase() === TurnPhase.HOTSEAT_HANDOFF && pendingHotseatHandoff) {
+            showHotseatTurnModal(pendingHotseatHandoff.factionId, pendingHotseatHandoff.onReady);
+          } else {
+            closeModal();
+          }
+          MusicEngine.setActive(true);
         }
       };
     }
@@ -6576,7 +6821,9 @@
         gameState = loaded; selectedUnitId = null; selectedTile = null; reachableCache = null;
         const startTown = gameState.towns.find(t => t.owner === gameState.humanFaction);
         if (startTown) centerCameraOn(startTown.x, startTown.y);
-        closeModal(); MusicEngine.setActive(true); updateHUD(); render(); showToast('Loaded Slot 1');
+        closeModal(); MusicEngine.setActive(true);
+        TurnPhaseMachine.transition(gameState.winner ? TurnPhase.GAME_OVER : TurnPhase.PLAYER_TURN, { factionId: gameState.humanFaction });
+        updateHUD(); render(); showToast('Loaded Slot 1');
       } else showToast('No save in Slot 1');
     };
     document.getElementById('m-tests').onclick = () => {
@@ -6591,7 +6838,9 @@
       StorageSystem.save(gameState, 'autosave');
       selectedUnitId = null; selectedTile = null; reachableCache = null;
       centerCameraOn(7, 3);
-      closeModal(); updateHUD(); render();
+      closeModal();
+      TurnPhaseMachine.transition(TurnPhase.PLAYER_TURN, { factionId: gameState.humanFaction });
+      updateHUD(); render();
       showToast('Sprite Showcase loaded');
     };
   }
@@ -6635,9 +6884,7 @@
 
   async function runSpectatorTurns() {
     const runState = gameState;
-    const btnEnd = document.getElementById('btn-end');
-    btnEnd.disabled = true;
-    btnEnd.textContent = 'Spectating...';
+    TurnPhaseMachine.transition(TurnPhase.SPECTATING);
     selectedUnitId = null; reachableCache = null;
     updateHUD(); render();
     while (!runState.winner && gameState === runState) {
@@ -6654,22 +6901,23 @@
         if (runState.winner) break;
       }
     }
-    btnEnd.disabled = false;
-    btnEnd.textContent = 'End Turn';
-    if (gameState === runState && runState.winner) {
+    if (gameState !== runState) return;
+    if (runState.winner) {
       pendingEliminations.length = 0;
+      TurnPhaseMachine.transition(TurnPhase.GAME_OVER);
       showVictoryModal();
     }
     updateHUD(); render();
   }
 
   document.getElementById('btn-end').onclick = async () => {
-    if (gameState.winner) return;
+    if (!gameState || gameState.winner) return;
     const anyHumanAlive = getHumanFactions(gameState).some(id => gameState.factions[id].alive);
     if (!anyHumanAlive) {
-      runSpectatorTurns();
+      if (TurnPhaseMachine.getPhase() !== TurnPhase.SPECTATING) runSpectatorTurns();
       return;
     }
+    if (!isPlayerActionAllowed()) return;
     const runState = gameState;
     const btnEnd = document.getElementById('btn-end');
     btnEnd.disabled = true;
