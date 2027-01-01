@@ -3084,140 +3084,105 @@
         drawTree(tr.cx, tr.cy - 3, tr.size, tr.shadeIdx, tr.showTrunk);
       }
 
-      // Dedicated mountain overlay pass: cohesive outlined rock silhouettes with stepped dark-slate base skirt & staggered merged ridges
+      // Dedicated mountain overlay pass (Warlords 1/2 & HOMM3 style): staggered overlapping mounds with biome-matched foothill aprons & crest-only outlines
       const mtnC = mkCanvas(W, H), mg = mtnC.getContext('2d');
       const mr = (x, y, w, h, col) => { mg.fillStyle = col; mg.fillRect(x, y, w, h); };
-      const drawPeak = (cx, baseY, h, snowH, wScale, drawSkirt = true) => {
+      // Biome-matched flat foothill colors (no slate rectangle)
+      const foothillCols = {
+        0: ['#728358', '#62724b'], // PLAINS: muted olive-earth foothill
+        1: ['#39573b', '#2f4a31'], // WOODS: deep forest-floor foothill
+        3: ['#b0bec5', '#90a4ae']  // SNOW: cool shaded snowdrift foothill
+      };
+
+      const drawMound = (cx, baseY, h, snowH, wScale, flipShade, groundCode) => {
         const baseW = Math.max(2, Math.round(h * wScale));
-        // Stepped dark-slate base skirt only on the southernmost tile of a vertical chain
-        if (drawSkirt) {
-          if (baseY + 1 < H) mr(cx - baseW - 1, baseY + 1, baseW * 2 + 3, 1, '#37474f');
-          if (baseY < H) mr(cx - baseW - 1, baseY, baseW * 2 + 3, 1, '#455a64');
-          if (baseY - 1 >= 0 && baseY - 1 < H) mr(cx - baseW, baseY - 1, baseW * 2 + 1, 1, '#455a64');
-        }
+        const fh = foothillCols[groundCode] || foothillCols[0];
+        // Low, flat-colored foothill apron overlapping slightly into the tile below
+        if (baseY + 2 < H) mr(cx - baseW, baseY + 2, baseW * 2 + 1, 1, fh[0]);
+        if (baseY + 1 < H) mr(cx - baseW - 1, baseY + 1, baseW * 2 + 3, 1, fh[1]);
+        if (baseY < H) mr(cx - baseW, baseY, baseW * 2 + 1, 1, fh[1]);
+
+        const leftLit = flipShade ? '#455a64' : '#90a4ae';
+        const rightLit = flipShade ? '#90a4ae' : '#455a64';
+        const leftSnow = flipShade ? '#bec7cd' : '#cfd8dc';
+        const rightSnow = flipShade ? '#cfd8dc' : '#bec7cd';
         for (let i = 0; i < h; i++) {
           const y = baseY - h + i;
           if (y < 0 || y >= H) continue;
           const isSnow = i < snowH;
           const hw = Math.max(0, Math.round(i * wScale));
-          mr(cx - hw, y, hw + 1, 1, isSnow ? '#cfd8dc' : '#90a4ae');
-          if (hw > 0) mr(cx + 1, y, hw, 1, isSnow ? '#bec7cd' : '#455a64');
+          // 1px near-black outer crest outline on upper/side slopes only (no bottom outline)
+          if (i === 0 && y - 1 >= 0) mr(cx, y - 1, 1, 1, '#1f1916');
+          if (cx - hw - 1 >= 0) mr(cx - hw - 1, y, 1, 1, '#1f1916');
+          if (cx + hw + 1 < W) mr(cx + hw + 1, y, 1, 1, '#1f1916');
+          mr(cx - hw, y, hw + 1, 1, isSnow ? leftSnow : leftLit);
+          if (hw > 0) mr(cx + 1, y, hw, 1, isSnow ? rightSnow : rightLit);
         }
       };
 
-      // Pre-compute staggered ridge centerline X for each mountain tile (used to bridge vertical rock mass cleanly)
-      const mtnSpineX = new Int16Array(mw * mh);
-      for (let ty = 0; ty < mh; ty++) {
-        for (let tx = 0; tx < mw; tx++) {
-          if (tileGrid[ty * mw + tx] !== 2) continue;
-          const ox = tx * TILE;
-          const stagger = Math.round((hash2(tx, ty, 653) * 2 - 1) * 3) + ((ty & 1) ? 1 : -1);
-          mtnSpineX[ty * mw + tx] = ox + 12 + Math.max(-3, Math.min(3, stagger));
-        }
-      }
-
-      // Bridge vertical rock mass across north-south seams before drawing peaks so contours merge smoothly
-      for (let ty = 0; ty < mh - 1; ty++) {
-        for (let tx = 0; tx < mw; tx++) {
-          if (tileGrid[ty * mw + tx] !== 2 || tileGrid[(ty + 1) * mw + tx] !== 2) continue;
-          const xTop = mtnSpineX[ty * mw + tx];
-          const xBot = mtnSpineX[(ty + 1) * mw + tx];
-          const yStart = ty * TILE + 15;
-          const yEnd = (ty + 1) * TILE + 17;
-          const halfW = 6 + Math.round(hash2(tx, ty, 659) * 2); // 6..8px flat rock spine
-          for (let y = yStart; y <= yEnd; y++) {
-            if (y < 0 || y >= H) continue;
-            const t = (y - yStart) / Math.max(1, yEnd - yStart);
-            const cx = Math.round(xTop + (xBot - xTop) * t);
-            const wMod = (y === yStart || y === yEnd) ? halfW - 1 : halfW;
-            mr(cx - wMod, y, wMod + 1, 1, '#90a4ae');
-            mr(cx + 1, y, wMod, 1, '#455a64');
-          }
-        }
-      }
-
-      const peaks = [];
+      const mounds = [];
       for (let ty = 0; ty < mh; ty++) {
         for (let tx = 0; tx < mw; tx++) {
           if (tileGrid[ty * mw + tx] !== 2) continue;
           const ox = tx * TILE, oy = ty * TILE;
+          const gCode = groundGrid[ty * mw + tx];
           const hasLeft = tx > 0 && tileGrid[ty * mw + (tx - 1)] === 2;
           const hasRight = tx + 1 < mw && tileGrid[ty * mw + (tx + 1)] === 2;
           const hasUp = ty > 0 && tileGrid[(ty - 1) * mw + tx] === 2;
           const hasDown = ty + 1 < mh && tileGrid[(ty + 1) * mw + tx] === 2;
-          const hasDownLeft = ty + 1 < mh && tx > 0 && tileGrid[(ty + 1) * mw + (tx - 1)] === 2;
-          const hasDownRight = ty + 1 < mh && tx + 1 < mw && tileGrid[(ty + 1) * mw + (tx + 1)] === 2;
-          const inVertChain = (hasUp || hasDown) && !hasLeft && !hasRight;
-          const minX = hasLeft ? ox - 8 : ox + 2;
-          const maxX = hasRight ? ox + TILE + 7 : ox + TILE - 3;
-          const pushClamped = (cx, baseY, h, snowH, wScale, drawSkirt = !hasDown) => {
-            let bw = Math.max(2, Math.round(h * wScale));
-            const maxHalf = Math.floor((maxX - minX) / 2);
-            if (bw > maxHalf) { bw = maxHalf; wScale = bw / h; }
-            cx = Math.max(minX + bw, Math.min(maxX - bw, cx));
-            peaks.push({ cx, baseY, h, snowH, wScale, drawSkirt });
+          const inVertChain = hasUp || hasDown;
+
+          // Diagonal/staggered horizontal shift per row (-6..+6px) so north-south chains read as layered diagonal ridges
+          const diagShift = inVertChain ? (((ty & 1) ? 5 : -5) + Math.round((hash2(tx, ty, 653) * 2 - 1) * 2)) : Math.round((hash2(tx, ty, 653) * 2 - 1) * 2);
+          const flip = ((tx + ty) & 1) === 0 ? hash2(tx, ty, 601) < 0.65 : hash2(tx, ty, 601) < 0.35;
+
+          // Primary + secondary peak cluster (based on 24x24 editor mountain cluster, shifted/flipped/varied)
+          const h1 = 7 + Math.round(hash2(tx, ty, 617) * 3); // 7..10
+          const w1 = 0.85 + hash2(tx, ty, 643) * 0.25;
+          const h2 = 10 + Math.round(hash2(tx, ty, 641) * 4); // 10..14
+          const w2 = 0.82 + hash2(tx, ty, 647) * 0.28;
+          const yOff1 = Math.round((hash2(tx, ty, 613) * 2 - 1) * 2);
+          const yOff2 = Math.round((hash2(tx, ty, 631) * 2 - 1) * 2);
+
+          const clampX = (cx, h, wScale) => {
+            const bw = Math.max(2, Math.round(h * wScale));
+            const minX = hasLeft ? ox - 6 : Math.max(1, ox - (inVertChain ? 4 : 0));
+            const maxX = hasRight ? ox + TILE + 5 : Math.min(W - 2, ox + TILE - 1 + (inVertChain ? 4 : 0));
+            return Math.max(minX + bw, Math.min(maxX - bw, cx));
           };
 
-          if (inVertChain) {
-            // Rugged staggered shoulders & ridge peaks along a vertical spine (avoids stacked fishbone arrowheads)
-            const spineX = mtnSpineX[ty * mw + tx];
-            const mainH = 8 + Math.round(hash2(tx, ty, 641) * 4); // 8..12
-            const mainW = 0.68 + hash2(tx, ty, 647) * 0.22;
-            const mainY = oy + (hasDown ? 18 : 20) + Math.round((hash2(tx, ty, 631) * 2 - 1) * 1);
-            pushClamped(spineX, mainY, mainH, Math.max(2, Math.round(mainH * 0.26)), mainW, !hasDown);
-            // Offset secondary shoulder peak on alternating side
-            const side = ((tx + ty) & 1) ? 1 : -1;
-            const shH = 6 + Math.round(hash2(tx, ty, 617) * 3); // 6..9
-            const shW = 0.72 + hash2(tx, ty, 643) * 0.2;
-            pushClamped(spineX + side * (3 + Math.round(hash2(tx, ty, 607) * 2)), oy + (hasDown ? 21 : 20), shH, 2, shW, !hasDown);
+          if (flip) {
+            mounds.push({ cx: clampX(ox + 8 + diagShift, h1, w1), baseY: oy + 18 + yOff1, h: h1, snowH: Math.max(2, Math.round(h1 * 0.28)), wScale: w1, flipShade: false, gCode });
+            mounds.push({ cx: clampX(ox + 15 + diagShift, h2, w2), baseY: oy + 21 + yOff2, h: h2, snowH: Math.max(3, Math.round(h2 * 0.28)), wScale: w2, flipShade: false, gCode });
           } else {
-            // Horizontal ranges & isolated peaks (preserve cohesive look)
-            const flip = ((tx + ty) & 1) === 0 ? hash2(tx, ty, 601) < 0.7 : hash2(tx, ty, 601) < 0.3;
-            const rowStagger = (ty & 1) ? 2 : -2;
-            const dx1 = Math.round((hash2(tx, ty, 607) * 2 - 1) * 2);
-            const dy1 = Math.round((hash2(tx, ty, 613) * 2 - 1) * 2);
-            const h1 = 7 + Math.round(hash2(tx, ty, 617) * 3); // 7..10
-            const w1 = 0.8 + hash2(tx, ty, 643) * 0.25;
-            const dx2 = Math.round((hash2(tx, ty, 619) * 2 - 1) * 2);
-            const dy2 = Math.round((hash2(tx, ty, 631) * 2 - 1) * 2);
-            const h2 = 10 + Math.round(hash2(tx, ty, 641) * 4); // 10..14
-            const w2 = 0.78 + hash2(tx, ty, 647) * 0.26;
-            if (flip) {
-              pushClamped(ox + 7 + rowStagger + dx1, oy + 18 + dy1, h1, Math.max(2, Math.round(h1 * 0.28)), w1, !hasDown);
-              pushClamped(ox + 15 + rowStagger + dx2, oy + 20 + dy2, h2, Math.max(3, Math.round(h2 * 0.28)), w2, !hasDown);
-            } else {
-              pushClamped(ox + 16 + rowStagger + dx1, oy + 18 + dy1, h1, Math.max(2, Math.round(h1 * 0.28)), w1, !hasDown);
-              pushClamped(ox + 9 + rowStagger + dx2, oy + 20 + dy2, h2, Math.max(3, Math.round(h2 * 0.28)), w2, !hasDown);
-            }
+            mounds.push({ cx: clampX(ox + 16 + diagShift, h1, w1), baseY: oy + 18 + yOff1, h: h1, snowH: Math.max(2, Math.round(h1 * 0.28)), wScale: w1, flipShade: false, gCode });
+            mounds.push({ cx: clampX(ox + 9 + diagShift, h2, w2), baseY: oy + 21 + yOff2, h: h2, snowH: Math.max(3, Math.round(h2 * 0.28)), wScale: w2, flipShade: false, gCode });
           }
-          // Bridging ridge peak to right neighbor
+
+          // Bridging ridge mound between horizontally adjacent mountain tiles
           if (hasRight) {
             const rx = (tx + 1) * TILE + Math.round((hash2(tx, ty, 701) * 2 - 1) * 2);
-            const ry = oy + 19 + Math.round((hash2(tx, ty, 709) * 2 - 1) * 2);
+            const ry = oy + 20 + Math.round((hash2(tx, ty, 709) * 2 - 1) * 2);
             const rh = 7 + Math.round(hash2(tx, ty, 719) * 4);
-            const rw = 0.82 + hash2(tx, ty, 723) * 0.3;
-            peaks.push({ cx: rx, baseY: ry, h: rh, snowH: 2, wScale: rw, drawSkirt: !hasDown });
+            mounds.push({ cx: rx, baseY: ry, h: rh, snowH: 2, wScale: 0.9, flipShade: false, gCode });
           }
-          // Overlapping shoulder ridge to diagonal neighbors
-          if (hasDownRight) {
-            const rx = (tx + 1) * TILE + Math.round((hash2(tx, ty, 751) * 2 - 1) * 2);
-            const ry = (ty + 1) * TILE + 6 + Math.round((hash2(tx, ty, 757) * 2 - 1) * 2);
-            peaks.push({ cx: rx, baseY: ry, h: 7 + Math.round(hash2(tx, ty, 761) * 3), snowH: 2, wScale: 0.88, drawSkirt: false });
-          }
-          if (hasDownLeft) {
-            const rx = ox + Math.round((hash2(tx, ty, 769) * 2 - 1) * 2);
-            const ry = (ty + 1) * TILE + 6 + Math.round((hash2(tx, ty, 773) * 2 - 1) * 2);
-            peaks.push({ cx: rx, baseY: ry, h: 7 + Math.round(hash2(tx, ty, 787) * 3), snowH: 2, wScale: 0.88, drawSkirt: false });
+          // Staggered intermediate mound overlapping the tile below in north-south chains
+          if (hasDown) {
+            const nextDiag = (((ty + 1) & 1) ? 5 : -5) + Math.round((hash2(tx, ty + 1, 653) * 2 - 1) * 2);
+            const midX = ox + 12 + Math.round((diagShift + nextDiag) * 0.5) + (((ty & 1) ? -3 : 3));
+            const midY = (ty + 1) * TILE + 8 + Math.round((hash2(tx, ty, 733) * 2 - 1) * 2);
+            const midH = 8 + Math.round(hash2(tx, ty, 739) * 3);
+            mounds.push({ cx: Math.max(8, Math.min(W - 9, midX)), baseY: midY, h: midH, snowH: 2, wScale: 0.92, flipShade: false, gCode });
           }
         }
       }
-      peaks.sort((a, b) => a.baseY - b.baseY || a.cx - b.cx);
-      for (let i = 0; i < peaks.length; i++) {
-        const pk = peaks[i];
-        drawPeak(pk.cx, pk.baseY, pk.h, pk.snowH, pk.wScale, pk.drawSkirt);
+      // Sort back-to-front by baseY so lower mounds & foothill aprons naturally overlap upper ones
+      mounds.sort((a, b) => a.baseY - b.baseY || a.cx - b.cx);
+      for (let i = 0; i < mounds.length; i++) {
+        const m = mounds[i];
+        drawMound(m.cx, m.baseY, m.h, m.snowH, m.wScale, m.flipShade, m.gCode);
       }
-      // 1px near-black outer contour on the exterior silhouette of the merged mountain ridge
-      g.drawImage(addOutline(mtnC, '#1f1916'), 0, 0);
+      g.drawImage(mtnC, 0, 0);
 
       bakedTerrainSig = sig;
       bakedTerrainCanvas = c;
