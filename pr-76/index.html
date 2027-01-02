@@ -2468,6 +2468,7 @@
 
     test_connected_terrain_grid_faithful() {
       // Synthetic map: isolated peak, E-W chain, N-S chain, 3x3 massif, lone snow tile, 1-tile snow peninsula, diagonal woods
+      // (mountain rows 5-8 at x=1 form a column; x=4..6 rows 6..8 form a 3x3 massif)
       const rows = [
         'PPPPPPWWWWWW',
         'PMPPPPWWSWWW',
@@ -2504,11 +2505,28 @@
               if (ly < 18 || !isM(tx, ty + 1)) throw new Error(`Mountain pixel leaks into passable tile (${tx},${ty}) at (${lx},${ly})`);
             }
           } else {
-            // Footprint band: bottom rows of every blocked tile are solid rock across the tile
+            // Every blocked tile reads as rock: its core (rows 8-22, columns 4-19) is mostly covered
             let filled = 0, total = 0;
-            for (let ly = 17; ly <= 22; ly++) for (let lx = 2; lx <= 21; lx++) { total++; if (info.mountain[(oy + ly) * info.W + ox + lx]) filled++; }
-            TestRunner.assert(filled / total >= 0.9, `Mountain tile (${tx},${ty}) footprint band only ${Math.round(100 * filled / total)}% filled`);
+            for (let ly = 8; ly <= 22; ly++) for (let lx = 4; lx <= 19; lx++) { total++; if (info.mountain[(oy + ly) * info.W + ox + lx]) filled++; }
+            TestRunner.assert(filled / total >= 0.55, `Mountain tile (${tx},${ty}) core only ${Math.round(100 * filled / total)}% rock`);
+            // No bridges / lintels / side walls: the outer columns of a tile stay empty unless the tile across
+            // that edge belongs to the same compact 2x2 massif
+            const sid = info.stampOf[ty * map.width + tx];
+            for (const [lx, nx] of [[0, tx - 1], [23, tx + 1]]) {
+              const same = nx >= 0 && nx < map.width && info.stampOf[ty * map.width + nx] === sid;
+              if (same) continue;
+              for (let ly = 0; ly < 24; ly++) {
+                if (info.mountain[(oy + ly) * info.W + ox + lx]) throw new Error(`Mountain rock bridges the ${lx ? 'east' : 'west'} edge of tile (${tx},${ty}) at row ${ly}`);
+              }
+            }
           }
+        }
+        if (map.tiles === tiles) {
+          // The 3x3 massif contains exactly one compact 2x2 stamp; the N-S chain stays single-tile stamps
+          const st = (x, y) => info.stampOf[y * map.width + x];
+          TestRunner.assert(st(4, 6) === st(5, 6) && st(4, 6) === st(4, 7) && st(4, 6) === st(5, 7), '3x3 massif starts with a compact 2x2 stamp');
+          TestRunner.assert(st(6, 6) !== st(5, 6) && st(4, 8) !== st(4, 7), 'Tiles outside the 2x2 stamp are separate stamps');
+          TestRunner.assert(st(1, 5) !== st(1, 6) && st(1, 6) !== st(1, 7), 'N-S chain tiles are separate staggered stamps');
         }
         if (map.tiles === tiles) {
           // 1-tile snow peninsula (8,1) keeps (almost) its full tile width
@@ -2803,13 +2821,14 @@
     //    NECK_R for the higher-priority biome) plus ±JITTER px low-frequency
     //    boundary wobble. Pixels ≥ 6px from a tile edge always show the true
     //    terrain, so no island/peninsula is ever pruned or thinned.
-    //  * Mountains: transparent overlay. Every mountain tile gets a full-width
-    //    footprint band; peak height tiers come from distance to the range
-    //    edge; peaks are painted north→south, may cross seams between two
-    //    mountain tiles, and are clipped by a global occupancy mask so rock
-    //    never enters a passable tile except ≤ UP_OVERLAP px at its bottom.
+    //  * Mountains: transparent overlay built only from self-contained stamps
+    //    (a compact 2×2 massif or a single tile). Peaks are fitted inside their
+    //    stamp's columns (slopes narrowed, never clipped into walls), painted
+    //    north→south, and may only rise into the tile row directly north
+    //    (≤ UP_OVERLAP px over passable ground, ≤ UP_OVER_MTN over mountains).
+    //    No body, band, beam or seam-crossing peak ever joins two stamps.
     // -----------------------------------------------------------------------
-    const CT = { TILE: 24, ROUND_R: 8, NECK_R: 10, JITTER: 2, BAND_TOP: 17, UP_OVERLAP: 6 };
+    const CT = { TILE: 24, ROUND_R: 8, NECK_R: 10, JITTER: 2, UP_OVERLAP: 6, UP_OVER_MTN: 10 };
     const CT_COL = {
       OUT: 1, DEPTH: 2, DEEP: 3, SHADOW: 4, MIDDARK: 5, MID: 6, LIGHT: 7, HILITE: 8, SNOW_LIT: 9, SNOW_SHADE: 10
     };
@@ -2958,8 +2977,8 @@
       // 4. Mountain overlay geometry (palette-indexed buffer + per-pixel peak owner)
       const C = CT_COL;
       const mCol = new Uint8Array(W * H), mOwn = new Int32Array(W * H);
-      // Occupancy mask: 2 = mountain tile; 1 = bottom UP_OVERLAP rows of a passable tile directly north of a mountain tile.
-      // Overlap rows only accept rock from the mountain row immediately below them (srcRow), never from a side neighbour.
+      // Occupancy mask (used for the outline and tests): 2 = mountain tile; 1 = bottom UP_OVERLAP rows of a passable tile
+      // directly north of a mountain tile. Rock is further confined per peak to its own stamp (see inStamp).
       const occ = new Uint8Array(W * H);
       for (let py = 0; py < H; py++) {
         const ty = (py / T) | 0, ly = py - ty * T;
@@ -2968,14 +2987,21 @@
           occ[py * W + px] = isMtn(tx, ty) ? 2 : (ly >= T - CT.UP_OVERLAP && isMtn(tx, ty + 1)) ? 1 : 0;
         }
       }
-      const occOk = (x, y, srcRow) => {
-        if (x < 0 || y < 0 || x >= W || y >= H) return true;
-        const o = occ[y * W + x];
-        return o === 2 || (o === 1 && ((y / T) | 0) + 1 === srcRow);
+      // A peak may only paint inside its stamp's columns/rows, plus the bottom rows of the tile row directly north
+      // (UP_OVERLAP over passable ground, UP_OVER_MTN over another mountain stamp).
+      const inStamp = (x, y, st) => {
+        if (x < 0 || y < 0 || x >= W || y >= H) return false;
+        const tx = (x / T) | 0, ty = (y / T) | 0;
+        if (tx < st.tx0 || tx > st.tx1) return false;
+        if (ty >= st.ty0 && ty <= st.ty1) return true;
+        if (ty !== st.ty0 - 1) return false;
+        return y - ty * T >= T - (isMtn(tx, ty) ? CT.UP_OVER_MTN : CT.UP_OVERLAP);
       };
-      // Fill mask = occupancy eroded by 1px (left/right/up) so the exterior outline also stays inside the mask
-      const canFill = (x, y, srcRow) => x >= 0 && y >= 0 && x < W && y < H && occOk(x, y, srcRow) && occOk(x - 1, y, srcRow) && occOk(x + 1, y, srcRow) && occOk(x, y - 1, srcRow);
-      const put = (x, y, col, own, srcRow) => { if (!canFill(x, y, srcRow)) return; const i = y * W + x; mCol[i] = col; mOwn[i] = own; };
+      // Fill mask = stamp area eroded by 1px (left/right/up) so the exterior outline also stays inside it
+      const put = (x, y, col, own, st) => {
+        if (!inStamp(x, y, st) || !inStamp(x - 1, y, st) || !inStamp(x + 1, y, st) || !inStamp(x, y - 1, st)) return;
+        const i = y * W + x; mCol[i] = col; mOwn[i] = own;
+      };
 
       // Chebyshev distance (in tiles) from each mountain tile to the nearest passable tile, capped at 3
       const mDist = new Uint8Array(mw * mh);
@@ -3008,94 +3034,96 @@
         tier[idx] = pick < 0 ? cands[start] : pick;
       }
 
-      // 4a. Footprint band (bottom of every mountain tile) + rock body joining north-south neighbours
-      // Body (valleys behind peaks) is a dark, calm shadow tone with short vertical streaks; band is mid rock with sparse scree
-      const bodyTex = (x, y) => ctHash(x, (y / 4) | 0, 1321) < 0.2 ? C.SHADOW : C.DEEP;
-      const bandTex = (x, y) => ctHash(x, y, 1327) < 0.07 ? C.SHADOW : C.MIDDARK;
-      const SIDE_DROP = [6, 4, 2, 1, 0];
+      // 4a. Stamp assignment. Mountains are drawn only as self-contained stamps: a compact 2×2 massif (greedy,
+      // row-major) or a single tile. No rock body, band, beam or seam-crossing peak ever spans two stamps.
+      const stampOf = new Int32Array(mw * mh).fill(-1);
+      const stamps = [];
+      const free = (tx, ty) => isMtn(tx, ty) && stampOf[ty * mw + tx] < 0;
       for (let ty = 0; ty < mh; ty++) for (let tx = 0; tx < mw; tx++) {
-        if (!isMtn(tx, ty)) continue;
-        const ox = tx * T, oy = ty * T;
-        const nN = isMtn(tx, ty - 1), nS = isMtn(tx, ty + 1), nE = isMtn(tx + 1, ty), nW = isMtn(tx - 1, ty);
-        const bot = nS ? oy + T - 1 : oy + T - 2;
-        for (let lx = 0; lx < T; lx++) {
-          const x = ox + lx;
-          let top = oy + CT.BAND_TOP + Math.floor(ctHash((x / 3) | 0, ty, 1301) * 3);
-          if (!nW && lx < SIDE_DROP.length) top = Math.max(top, oy + CT.BAND_TOP + SIDE_DROP[lx]);
-          if (!nE && T - 1 - lx < SIDE_DROP.length) top = Math.max(top, oy + CT.BAND_TOP + SIDE_DROP[T - 1 - lx]);
-          if (nN) {
-            const fullL = nW && isMtn(tx - 1, ty - 1), fullR = nE && isMtn(tx + 1, ty - 1);
-            for (let y = oy; y < top; y++) {
-              const insL = fullL ? 0 : 1 + Math.floor(ctNoise(y / 5, tx * 3.1, 1311) * 3);
-              const insR = fullR ? 0 : 1 + Math.floor(ctNoise(y / 5, tx * 3.1 + 17, 1313) * 3);
-              if (lx < insL || lx > T - 1 - insR) continue;
-              put(x, y, bodyTex(x, y), 0, ty);
-            }
-          }
-          for (let y = top; y <= bot; y++) {
-            const col = nS ? bodyTex(x, y) : (y === top && !nN) ? C.MID : y === bot ? C.DEEP : y === bot - 1 ? C.SHADOW : bandTex(x, y);
-            put(x, y, col, 0, ty);
-          }
-        }
+        if (!free(tx, ty) || !free(tx + 1, ty) || !free(tx, ty + 1) || !free(tx + 1, ty + 1)) continue;
+        const id = stamps.length;
+        stamps.push({ tx0: tx, ty0: ty, tx1: tx + 1, ty1: ty + 1 });
+        stampOf[ty * mw + tx] = stampOf[ty * mw + tx + 1] = stampOf[(ty + 1) * mw + tx] = stampOf[(ty + 1) * mw + tx + 1] = id;
+      }
+      for (let ty = 0; ty < mh; ty++) for (let tx = 0; tx < mw; tx++) {
+        if (!free(tx, ty)) continue;
+        stampOf[ty * mw + tx] = stamps.length;
+        stamps.push({ tx0: tx, ty0: ty, tx1: tx, ty1: ty });
       }
 
       // 4b. Peak placement
       const mkPeak = (cx, baseY, tv, seed, opts = {}) => {
         const hr = (k) => ctHash(seed, k, 701);
         let h, s, blunt, snow;
-        if (tv <= 0) { h = 10 + Math.floor(hr(1) * 3); s = 0.95 + hr(2) * 0.2; blunt = hr(3) < 0.5; snow = hr(4) < 0.5 ? 'bare' : 'light'; }
-        else if (tv === 1) { h = 14 + Math.floor(hr(1) * 4); s = 0.72 + hr(2) * 0.14; blunt = hr(3) < 0.3; const q = hr(4); snow = q < 0.35 ? 'light' : q < 0.7 ? 'patchy' : 'heavy'; }
-        else { h = 18 + Math.floor(hr(1) * 5); s = 0.58 + hr(2) * 0.1; blunt = false; const q = hr(4); snow = q < 0.6 ? 'heavy' : q < 0.85 ? 'patchy' : 'light'; }
+        if (tv <= 0) { h = 11 + Math.floor(hr(1) * 3); s = 0.95 + hr(2) * 0.2; blunt = hr(3) < 0.5; snow = hr(4) < 0.4 ? 'bare' : 'light'; }
+        else if (tv === 1) { h = 17 + Math.floor(hr(1) * 3); s = 0.62 + hr(2) * 0.14; blunt = hr(3) < 0.3; const q = hr(4); snow = q < 0.3 ? 'light' : q < 0.6 ? 'patchy' : 'heavy'; }
+        else { h = 21 + Math.floor(hr(1) * 4); s = 0.5 + hr(2) * 0.1; blunt = false; const q = hr(4); snow = q < 0.65 ? 'heavy' : q < 0.88 ? 'patchy' : 'light'; }
         if (opts.h) h = opts.h;
-        if (opts.maxH) h = Math.min(h, opts.maxH);
+        if (opts.s) s = opts.s;
+        if (opts.blunt !== undefined) blunt = opts.blunt;
+        if (opts.snow) snow = opts.snow;
         const asym = (hr(5) - 0.5) * 0.3;
-        return { cx, baseY, h, sL: s + asym, sR: s - asym, blunt, ridgeK: 0.2 + hr(6) * 0.25, snow, seed, twoCreases: hr(7) < 0.5, row: opts.row };
+        return { cx, baseY, h, sL: s + asym, sR: s - asym, blunt, ridgeK: 0.2 + hr(6) * 0.25, snow, seed, twoCreases: hr(7) < 0.5, mound: !!opts.mound };
       };
       const peaks = [];
-      for (let ty = 0; ty < mh; ty++) for (let tx = 0; tx < mw; tx++) {
-        const idx = ty * mw + tx;
-        if (tileGrid[idx] !== MTN) continue;
-        const ox = tx * T, oy = ty * T, tv = tier[idx];
-        const nN = isMtn(tx, ty - 1), nS = isMtn(tx, ty + 1), nE = isMtn(tx + 1, ty), nW = isMtn(tx - 1, ty);
-        const sd = (tx * 7919 + ty * 104729) | 0;
+      // Fit a peak inside its stamp: clamp the apex, narrow slopes instead of clipping them (no cliff walls),
+      // lower it if it would get needle-thin, and cap its rise into the north row.
+      const fitPeak = (p, st) => {
+        const xMin = st.tx0 * T + 2, xMax = (st.tx1 + 1) * T - 3;
+        p.cx = Math.max(xMin + 2, Math.min(xMax - 2, p.cx));
+        let northAllMtn = true;
+        for (let tx = st.tx0; tx <= st.tx1; tx++) if (!isMtn(tx, st.ty0 - 1)) northAllMtn = false;
+        const apexMin = st.ty0 * T - (northAllMtn ? CT.UP_OVER_MTN : CT.UP_OVERLAP) + 2;
+        p.h = Math.max(4, Math.min(p.h, p.baseY - apexMin + 1));
+        const half = Math.min(p.cx - xMin, xMax - p.cx);
+        p.h = Math.max(4, Math.min(p.h, Math.floor(half / 0.36) + 1));
+        const effH = p.h - 1 + (p.blunt ? 1.5 : 0);
+        p.sL = Math.min(p.sL, (p.cx - xMin) / effH);
+        p.sR = Math.min(p.sR, (xMax - p.cx) / effH);
+        p.st = st;
+        peaks.push(p);
+      };
+      for (let si = 0; si < stamps.length; si++) {
+        const st = stamps[si];
+        const ox = st.tx0 * T, oy = st.ty0 * T;
+        const sd = (st.tx0 * 7919 + st.ty0 * 104729) | 0;
         const hr = (k) => ctHash(sd, k, 1709);
-        const baseY = oy + 20 + (hr(0) < 0.5 ? 0 : 1);
-        // Apex may rise at most UP_OVERLAP-2 px into a passable north tile (outline stays within the overlap rows)
-        const apexMin = nN ? oy - T + 4 : oy - (CT.UP_OVERLAP - 2);
-        const add = (cx, by, t, k, opts = {}) => peaks.push(mkPeak(cx, by, t, (sd * 31 + k) | 0, { ...opts, maxH: by - apexMin + 1, row: ty }));
-        if (!nN && !nS && !nE && !nW) {
-          // Isolated peak: medium-tall main summit with a low shoulder in front of or behind it
-          const flip = hr(2) < 0.5;
-          add(ox + 12 + (flip ? 1 : -1), baseY, hr(1) < 0.5 ? 1 : 2, 1);
-          add(ox + (flip ? 5 : 18), baseY + (hr(3) < 0.5 ? 1 : -1), 0, 2, { h: 8 + Math.floor(hr(4) * 3) });
-        } else {
-          // Chains, junctions and clusters. In columns the main summit alternates between the left and right
-          // thirds by row parity, so north-south chains read as receding ranks instead of stacked fishbones.
-          const horizOnly = !nN && !nS;
-          const left = ((ty + (ctHash(tx, 0, 1733) < 0.5 ? 1 : 0)) & 1) === 0;
-          const mx = horizOnly ? ox + 6 + Math.floor(hr(1) * 12) : ox + (left ? 8 : 15) + Math.round((hr(1) - 0.5) * 2);
-          add(mx, baseY, tv, 1);
-          // Back peak high in the tile hides the valley between this row and the blocked row above
-          if (nN) add(ox + (left ? 16 : 7) + Math.round((hr(2) - 0.5) * 4), oy + 10 + Math.floor(hr(3) * 4), Math.min(1, tv), 2);
-          // Low front shoulder covering the footprint band on the opposite side of the main summit
-          if (nS || (!horizOnly && hr(6) < 0.6)) {
-            const shX = mx < ox + 12 ? ox + 17 + Math.floor(hr(4) * 3) : ox + 4 + Math.floor(hr(4) * 3);
-            add(shX, nS ? oy + 22 + (hr(5) < 0.5 ? 0 : 1) : oy + 21, 0, 6, { h: 8 + Math.floor(hr(15) * 3) });
-          }
-          if (nE && hr(7) < 0.55) {
-            // Seam-crossing peak between two blocked tiles (kills the saw-tooth rhythm)
-            const eT = tier[idx + 1], off = Math.floor(hr(10) * 3);
-            let seamT = 0;
-            for (let k = 0; k < 3; k++) { const v = (off + k) % 3; if (v !== tv && v !== eT) { seamT = v; break; } }
-            add(ox + T + Math.round((hr(8) - 0.5) * 6), baseY + (hr(9) < 0.5 ? 0 : 1), seamT, 3);
-          }
-          // Low end-caps taper the open ends of east-west runs
-          if (horizOnly && !nW) add(ox + 4 + Math.floor(hr(11) * 2), baseY + 1, 0, 4, { h: 8 + Math.floor(hr(12) * 2) });
-          if (horizOnly && !nE) add(ox + 19 - Math.floor(hr(13) * 2), baseY + 1, 0, 5, { h: 8 + Math.floor(hr(14) * 2) });
+        const add = (cx, by, t, k, opts) => fitPeak(mkPeak(cx, by, t, (sd * 31 + k) | 0, opts), st);
+        if (st.tx1 > st.tx0) {
+          // Compact 2×2 massif: central summit, two back peaks, two flank peaks, two front foothills
+          const flip = hr(1) < 0.5;
+          add(ox + 12, oy + 46, 0, 20, { mound: true, h: 5, s: 2.0, blunt: true, snow: 'bare' });
+          add(ox + 36, oy + 46, 0, 21, { mound: true, h: 5, s: 2.0, blunt: true, snow: 'bare' });
+          add(ox + 12 + Math.round((hr(2) - 0.5) * 4), oy + 21 + (flip ? 1 : 0), 1, 1);
+          add(ox + 36 + Math.round((hr(3) - 0.5) * 4), oy + 21 + (flip ? 0 : 1), 1, 2);
+          add(ox + 8, oy + 35 + Math.floor(hr(4) * 2), 0, 3, { h: 14 + Math.floor(hr(5) * 3) });
+          add(ox + 40, oy + 35 + Math.floor(hr(6) * 2), 0, 4, { h: 14 + Math.floor(hr(7) * 3) });
+          add(ox + 24 + (flip ? 2 : -2), oy + 44, 2, 5, { h: 32 + Math.floor(hr(8) * 5), s: 0.6, snow: hr(9) < 0.8 ? 'heavy' : 'patchy' });
+          add(ox + (flip ? 38 : 10), oy + 46, 0, 6, { h: 12 + Math.floor(hr(10) * 3) });
+          add(ox + (flip ? 11 : 37), oy + 46 + (hr(11) < 0.5 ? -1 : 0), 1, 7, { h: 15 + Math.floor(hr(12) * 3) });
+          continue;
         }
+        // Single-tile stamp
+        const tx = st.tx0, ty = st.ty0, tv = tier[ty * mw + tx];
+        const nN = isMtn(tx, ty - 1), nS = isMtn(tx, ty + 1), nE = isMtn(tx + 1, ty), nW = isMtn(tx - 1, ty);
+        const baseY = oy + 21 + (hr(0) < 0.5 ? 0 : 1);
+        let mx;
+        if (nN || nS) {
+          // Columns: main summit alternates between the left and right thirds by row parity (staggered ranks)
+          const left = ((ty + (ctHash(tx, 0, 1733) < 0.5 ? 1 : 0)) & 1) === 0;
+          mx = ox + (left ? 10 : 14);
+        } else if (nE || nW) mx = ox + 9 + Math.floor(hr(1) * 7);
+        else mx = ox + 12 + (hr(1) < 0.5 ? -1 : 1);
+        add(ox + 12, oy + 22, 0, 10, { mound: true, h: 5, s: 2.0, blunt: true, snow: 'bare' });
+        // Columns rise into the blocked tile above (staggered overlap); rows use the raw tier so neighbours alternate spire / broad massif
+        const mainT = (nN || nS) ? Math.max(1, tv) : (nE || nW) ? tv : (hr(2) < 0.5 ? 1 : 2);
+        add(mx, baseY, mainT, 1, nN ? { h: (mainT === 2 ? 23 : 20) + Math.floor(hr(6) * 3) } : undefined);
+        if ((nE || nW) && !nN && !nS && mainT === 0) add(mx + (mx < ox + 12 ? 6 : -6), baseY - 1, 0, 3, { h: 9 + Math.floor(hr(7) * 2) });
+        const shX = mx <= ox + 12 ? ox + 17 + Math.floor(hr(3) * 2) : ox + 6 - Math.floor(hr(3) * 2);
+        add(shX, baseY + (hr(4) < 0.5 ? 1 : -1), 0, 2, { h: 11 + Math.floor(hr(5) * 3) });
       }
-      // Painter order: north→south by base line, then west→east
-      peaks.sort((a, b) => (a.baseY - b.baseY) || (a.cx - b.cx) || (a.seed - b.seed));
+      // Painter order: foothill mounds first (they never overlap another stamp's peaks), then north→south by base line, then west→east
+      peaks.sort((a, b) => ((a.mound ? a.baseY - 100 : a.baseY) - (b.mound ? b.baseY - 100 : b.baseY)) || (a.cx - b.cx) || (a.seed - b.seed));
 
       // 4c. Peak rasterisation: lit west face / shaded east face split by a ridge line, creases, snow caps with crease fingers
       const drawPeak = (p, own) => {
@@ -3134,11 +3162,11 @@
             else if (crease) col = lit ? C.MID : C.DEEP;
             else if (lit) col = foot ? C.MID : (x === ridgeX && i > 0 && i < p.h * 0.6) ? C.HILITE : (ctHash(x, y, 931) < 0.05 ? C.MID : C.LIGHT);
             else col = foot ? C.DEEP : (ctHash(x, y, 937) < 0.06 ? C.DEEP : C.SHADOW);
-            put(x, y, col, own, p.row);
+            put(x, y, col, own, p.st);
           }
         }
       };
-      for (let k = 0; k < peaks.length; k++) drawPeak(peaks[k], k + 1);
+      for (let k = 0; k < peaks.length; k++) drawPeak(peaks[k], peaks[k].mound ? 0 : k + 1);
 
       // 4d. Depth lines: a front peak's crest/flank gets a dark line where it overlaps rock behind it
       const depthMark = new Uint8Array(W * H);
@@ -3155,7 +3183,7 @@
       }
       for (let i = 0; i < W * H; i++) if (depthMark[i]) mCol[i] = C.DEPTH;
 
-      // 4e. Exterior 1px silhouette (also forms the contact line under the footprint band)
+      // 4e. Exterior 1px silhouette (also forms the contact line under each stamp)
       const outMark = new Uint8Array(W * H);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x;
@@ -3271,7 +3299,7 @@
       mg.putImageData(mImg, 0, 0);
       g.drawImage(mC, 0, 0);
 
-      return { canvas: c, info: { W, H, ground: tMap, mountain: mCol, peaks: peaks.length } };
+      return { canvas: c, info: { W, H, ground: tMap, mountain: mCol, stampOf, peaks: peaks.length } };
     };
 
     let bakedTerrainSig = '', bakedTerrainCanvas = null, bakedTerrainInfo = null;
