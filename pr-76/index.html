@@ -3102,17 +3102,25 @@
         const hr = (k) => ctHash(sd, k, 1709);
         const add = (cx, by, t, k, opts) => fitPeak(mkPeak(cx, by, t, (sd * 31 + k) | 0, opts), st);
         if (st.tx1 > st.tx0) {
-          // Compact 2×2 massif: central summit, two back peaks, two flank peaks, two front foothills
-          const flip = hr(1) < 0.5;
-          add(ox + 12, oy + 46, 0, 20, { mound: true, h: 5, s: 2.0, blunt: true, snow: 'bare' });
-          add(ox + 36, oy + 46, 0, 21, { mound: true, h: 5, s: 2.0, blunt: true, snow: 'bare' });
-          add(ox + 12 + Math.round((hr(2) - 0.5) * 4), oy + 21 + (flip ? 1 : 0), 1, 1);
-          add(ox + 36 + Math.round((hr(3) - 0.5) * 4), oy + 21 + (flip ? 0 : 1), 1, 2);
-          add(ox + 8, oy + 35 + Math.floor(hr(4) * 2), 0, 3, { h: 14 + Math.floor(hr(5) * 3) });
-          add(ox + 40, oy + 35 + Math.floor(hr(6) * 2), 0, 4, { h: 14 + Math.floor(hr(7) * 3) });
-          add(ox + 24 + (flip ? 2 : -2), oy + 44, 2, 5, { h: 32 + Math.floor(hr(8) * 5), halfBase: 12, snow: hr(9) < 0.8 ? 'heavy' : 'patchy' });
-          add(ox + (flip ? 38 : 10), oy + 46, 0, 6, { h: 12 + Math.floor(hr(10) * 3) });
-          add(ox + (flip ? 11 : 37), oy + 46 + (hr(11) < 0.5 ? -1 : 0), 1, 7, { h: 15 + Math.floor(hr(12) * 3) });
+          // Compact 2×2 massif in the same small-peak vocabulary as the N-S chains: six overlapping rows of narrow
+          // peaks (2 and 3 per row, alternately, so ranks stagger), painted north→south so each row hides the bases
+          // of the row behind, plus one taller snow-capped summit rising out of the middle of the cluster.
+          const zig = hr(1) < 0.5 ? 1 : -1;
+          for (let r = 0; r < 6; r++) {
+            const by = oy + [7, 15, 23, 31, 39, 46][r] + (r < 5 ? Math.floor(hr(80 + r) * 2) : 0), k = 100 + r * 10;
+            const xs = r % 2 ? [ox + 6, ox + 24, ox + 42] : [ox + 13, ox + 35];
+            const lastRow = r === 5;
+            xs.forEach((cx, j) => {
+              const edge = xs.length === 3 && j !== 1;
+              const h = edge ? 9 + Math.floor(hr(k + j) * 3) : 12 + Math.floor(hr(k + j) * 3);
+              const q = hr(k + j + 5);
+              add(cx + (r % 2 ? 0 : zig) + (edge ? 0 : Math.round((hr(k + j + 3) - 0.5) * 2)), by, edge ? 0 : 1, k + j, {
+                h, halfBase: edge ? 4.5 : 5.5 + hr(k + j + 4), blunt: false, sym: true, clean: true, noFoot: !lastRow,
+                ridgeK: -0.12 + hr(k + j + 6) * 0.08, snow: edge ? 'bare' : q < 0.35 ? 'patchy' : q < 0.7 ? 'light' : 'bare'
+              });
+            });
+          }
+          add(ox + 24 + (zig > 0 ? 2 : -2), oy + 32, 2, 90, { h: 23 + Math.floor(hr(91) * 3), halfBase: 8, blunt: false, sym: true, ridgeK: -0.1, noFoot: true, snow: hr(92) < 0.8 ? 'heavy' : 'patchy' });
           continue;
         }
         // Single-tile stamp
@@ -3152,7 +3160,8 @@
         // Rows use the raw tier so neighbours alternate spire / broad massif
         const mainT = (nE || nW) ? tv : (hr(2) < 0.5 ? 1 : 2);
         // Steep summit so the foothills stand beside it (graded ^^^ silhouette) rather than hiding inside its base
-        add(mx, baseY, mainT, 1, { halfBase: 7.5 + hr(7) * 1.5 });
+        // Same peak scale as chains/massifs: summits 14-19px, so no stamp type dwarfs its neighbours
+        add(mx, baseY, mainT, 1, { h: (mainT === 2 ? 17 : mainT === 1 ? 15 : 13) + Math.floor(hr(6) * 3), halfBase: 6.5 + hr(7) * 1.5 });
         // Front rank: two foothill peaks overlapping the summit's foot; the one on an open side is lower (graded)
         const fy = oy + 22;
         small(ox + 5 + Math.floor(hr(3) * 2), fy, 2, nW ? 10 : 8);
@@ -3233,9 +3242,9 @@
         const i = y * W + x;
         if (mCol[i] || !occ[i]) continue;
         const rW = x > 0 && mCol[i - 1], rE = x + 1 < W && mCol[i + 1], rN = y > 0 && mCol[i - W], rS = y + 1 < H && mCol[i + W];
-        // Base lines only count as heavy near the bottom of a tile (the contact line); mid-tile shelves under stacked
-        // chain peaks get the light pen line so a N-S chain doesn't read as stacked pine trees.
-        if (rW || (rN && y % T >= 20)) outMark[i] = 2;
+        // Base lines are heavy only as the contact line at the bottom of a tile with passable ground below; shelves
+        // under stacked chain/massif peaks get the light pen line so ranges don't read as stacked pine trees.
+        if (rW || (rN && y % T >= 20 && !isMtn((x / T) | 0, ((y / T) | 0) + 1))) outMark[i] = 2;
         else if (rE || rS) outMark[i] = 1;
       }
       for (let i = 0; i < W * H; i++) if (outMark[i]) mCol[i] = outMark[i] === 2 ? C.OUT : C.SHADOW;
