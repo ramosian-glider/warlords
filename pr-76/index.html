@@ -3095,8 +3095,8 @@
       // 4b-i. Feature peaks (slightly bigger): on the shared edge of every adjacent pair of mountain tiles and around
       // the shared corner of every 2×2 window of mountain tiles. Windows overlap, so a 2×4 block gets 3 corner
       // summits along one continuous range instead of being split into two separate clusters. An E-W seam that
-      // belongs to a window is skipped: its peak would sit on the same x as a corner summit 12px above/below it
-      // and stack into a column. N-S seam peaks sit halfway between corner summits and fill the gaps.
+      // belongs to a window gets a smaller seam peak shifted 3px off the seam, so it doesn't stack into a column
+      // with the corner summit 12px above/below it. N-S seam peaks sit halfway between corner summits.
       const winAt = (x, y) => isMtn(x, y) && isMtn(x + 1, y) && isMtn(x, y + 1) && isMtn(x + 1, y + 1);
       for (let ty = 0; ty < mh; ty++) for (let tx = 0; tx < mw; tx++) {
         if (!isMtn(tx, ty)) continue;
@@ -3105,6 +3105,8 @@
         const q = (k) => { const v = hr(k); return v < 0.4 ? 'patchy' : v < 0.75 ? 'light' : 'bare'; };
         if (isMtn(tx + 1, ty) && !winAt(tx, ty) && !winAt(tx, ty - 1)) fitPeak(mkPeak((tx + 1) * T + (hr(1) < 0.5 ? -1 : 1), ty * T + 20 + Math.floor(hr(2) * 2), 1, sd * 31 + 1,
           { h: 15 + Math.floor(hr(3) * 3), halfBase: 6 + hr(4), blunt: false, sym: true, clean: true, noFoot: true, ridgeK: -0.1 + hr(5) * 0.08, snow: q(6) }));
+        else if (isMtn(tx + 1, ty)) fitPeak(mkPeak((tx + 1) * T + (hr(1) < 0.5 ? -3 : 3), ty * T + 19 + Math.floor(hr(2) * 2), 1, sd * 31 + 4,
+          { h: 12 + Math.floor(hr(3) * 3), halfBase: 5 + hr(4), blunt: false, sym: true, clean: true, noFoot: true, ridgeK: -0.1 + hr(5) * 0.08, snow: q(6) }));
         if (isMtn(tx, ty + 1)) fitPeak(mkPeak(spineX(tx, (ty + 1) * T) + (hr(7) < 0.5 ? -1 : 1), (ty + 1) * T + 5 + Math.floor(hr(8) * 2), 1, sd * 31 + 2,
           { h: 15 + Math.floor(hr(9) * 3), halfBase: 6 + hr(10), blunt: false, sym: true, clean: true, noFoot: true, ridgeK: -0.1 + hr(11) * 0.08, snow: q(12) }));
         if (winAt(tx, ty)) fitPeak(mkPeak((tx + 1) * T + (hr(13) < 0.5 ? -2 : 2), (ty + 1) * T + 8, 2, sd * 31 + 3,
