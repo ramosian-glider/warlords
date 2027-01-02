@@ -2527,6 +2527,15 @@
           TestRunner.assert(st(4, 6) === st(5, 6) && st(4, 6) === st(4, 7) && st(4, 6) === st(5, 7), '3x3 massif starts with a compact 2x2 stamp');
           TestRunner.assert(st(6, 6) !== st(5, 6) && st(4, 8) !== st(4, 7), 'Tiles outside the 2x2 stamp are separate stamps');
           TestRunner.assert(st(1, 5) !== st(1, 6) && st(1, 6) !== st(1, 7), 'N-S chain tiles are separate staggered stamps');
+          // Tolkien-style N-S chain: rows of peaks overlap across every seam of the x=1 chain (no gap between the
+          // stacked blocked squares), and the spine stays near the tile centre
+          for (let ty = 5; ty < 8; ty++) {
+            for (const y of [(ty + 1) * 24 - 1, (ty + 1) * 24]) {
+              let rock = 0;
+              for (let lx = 8; lx <= 15; lx++) if (info.mountain[y * info.W + 24 + lx]) rock++;
+              TestRunner.assert(rock >= 4, `N-S chain has a gap at the seam below (1,${ty}), row ${y}: ${rock}/8 rock`);
+            }
+          }
         }
         if (map.tiles === tiles) {
           // 1-tile snow peninsula (8,1) keeps (almost) its full tile width
@@ -3063,10 +3072,12 @@
         if (opts.halfBase) s = opts.halfBase / h;
         if (opts.blunt !== undefined) blunt = opts.blunt;
         if (opts.snow) snow = opts.snow;
-        const asym = (hr(5) - 0.5) * 0.3;
-        return { cx, baseY, h, sL: s + asym, sR: s - asym, blunt, ridgeK: -0.05 + hr(6) * 0.2, snow, seed, twoCreases: hr(7) < 0.5, mound: !!opts.mound };
+        const asym = opts.sym ? 0 : (hr(5) - 0.5) * 0.3;
+        return { cx, baseY, h, sL: s + asym, sR: s - asym, blunt, ridgeK: opts.ridgeK !== undefined ? opts.ridgeK : -0.05 + hr(6) * 0.2, snow, seed, twoCreases: hr(7) < 0.5, mound: !!opts.mound, noFoot: !!opts.noFoot, clean: !!opts.clean };
       };
       const peaks = [];
+      // N-S chain spine: x drifts ±2px as a function of the global y, so it is continuous across tile seams
+      const spineX = (tx, y) => tx * T + 12 + Math.round((ctNoise(tx * 5.3, y / 11, 1901) - 0.5) * 5);
       // Fit a peak inside its stamp: clamp the apex, narrow slopes instead of clipping them (no cliff walls),
       // lower it if it would get needle-thin, and cap its rise into the north row.
       const fitPeak = (p, st) => {
@@ -3107,23 +3118,46 @@
         // Single-tile stamp
         const tx = st.tx0, ty = st.ty0, tv = tier[ty * mw + tx];
         const nN = isMtn(tx, ty - 1), nS = isMtn(tx, ty + 1), nE = isMtn(tx + 1, ty), nW = isMtn(tx - 1, ty);
-        const baseY = oy + 20 + (hr(0) < 0.5 ? 0 : 1);
-        // Tolkien-style range: one dominant summit near the tile centre (N-S chains stack their dark east faces
-        // into a continuous ink spine) plus 2-4 small graded peaks, the small ones on the tile's open sides.
-        const jit = (nN || nS) ? (hr(1) < 0.5 ? -1 : 1) : [-2, -1, 1, 2][Math.floor(hr(1) * 4)];
-        const mx = ox + 12 + jit;
-        // Columns rise into the blocked tile above; rows use the raw tier so neighbours alternate spire / broad massif
-        const mainT = (nN || nS) ? Math.max(1, tv) : (nE || nW) ? tv : (hr(2) < 0.5 ? 1 : 2);
-        // Steep summit so the foothills stand beside it (graded ^^^ silhouette) rather than hiding inside its base
-        const mainOpts = { halfBase: 7.5 + hr(7) * 1.5 };
-        if (nN) mainOpts.h = (mainT === 2 ? 23 : 20) + Math.floor(hr(6) * 3);
-        add(mx, baseY, mainT, 1, mainOpts);
         const small = (cx, by, k, hb) => add(cx, by, 0, k, { h: hb + Math.floor(hr(k + 20) * 3), s: 0.62 + hr(k + 30) * 0.16, snow: hr(k + 40) < 0.5 ? 'bare' : 'light' });
+        if (nN || nS) {
+          // N-S chain (Tolkien's Misty Mountains): three overlapping rows of small peaks per tile. Each row's spine
+          // peak sits on a spine line whose ±2px drift is a function of the global y, so it continues across tile
+          // seams; its near-black east face stacks into one wobbling ink line. Smaller side peaks are tucked behind,
+          // lower and sparser, so the chain's outline is jagged instead of a smooth pillar. Painting north→south
+          // hides each row's base behind the row in front (depth, not a stack).
+          const rows = [oy + 7 + Math.floor(hr(50) * 2), oy + 15 + Math.floor(hr(51) * 2), oy + 22];
+          const zig = hr(52) < 0.5 ? 1 : -1;
+          for (let r = 0; r < 3; r++) {
+            const by = rows[r], k = 60 + r * 10;
+            const top = r === 0 && !nN; // chain's north end: one taller summit
+            const last = r === 2 && !nS; // chain's south end: foothills on both sides
+            const h = top ? 16 + Math.floor(hr(k) * 3) : 12 + Math.floor(hr(k) * 3);
+            const sn = top ? (hr(k + 1) < 0.7 ? 'heavy' : 'patchy') : (hr(k + 1) < 0.35 ? 'patchy' : hr(k + 1) < 0.7 ? 'light' : 'bare');
+            // Spine peaks zig-zag ±2px around the drifting spine (staggered ranks); the ridge leans west so the
+            // near-black east faces dominate and read as one ink line down the chain
+            const side = (r % 2 ? zig : -zig);
+            const sx = spineX(tx, by) + 2 * side;
+            // One smaller side spur per row on the side the spine peak leaves open, tucked behind it. Sides alternate
+            // by row, so every tile has rock reaching both margins and stays readable with a unit standing on it.
+            add(sx - side * (7 + Math.floor(hr(k + 5) * 2)), by - (last ? 0 : 3), 0, k + 6, { h: (last ? 6 : 8) + Math.floor(hr(k + 20) * 3), halfBase: 4.5, noFoot: !last, snow: 'bare', clean: true });
+            if (last) add(sx + side * 6, by, 0, k + 9, { h: 5 + Math.floor(hr(k + 21) * 2), halfBase: 3.5, snow: 'bare', clean: true });
+            add(sx, by, 1, k, { h, halfBase: top ? 6.5 : 4.5 + hr(k + 3), blunt: false, snow: sn, ridgeK: -0.12 + hr(k + 2) * 0.08, noFoot: r < 2 || nS, sym: true, clean: !top });
+          }
+          continue;
+        }
+        const baseY = oy + 20 + (hr(0) < 0.5 ? 0 : 1);
+        // Rows and isolated peaks: one dominant summit near the tile centre plus 2-3 small graded foothill peaks
+        const jit = [-2, -1, 1, 2][Math.floor(hr(1) * 4)];
+        const mx = ox + 12 + jit;
+        // Rows use the raw tier so neighbours alternate spire / broad massif
+        const mainT = (nE || nW) ? tv : (hr(2) < 0.5 ? 1 : 2);
+        // Steep summit so the foothills stand beside it (graded ^^^ silhouette) rather than hiding inside its base
+        add(mx, baseY, mainT, 1, { halfBase: 7.5 + hr(7) * 1.5 });
         // Front rank: two foothill peaks overlapping the summit's foot; the one on an open side is lower (graded)
         const fy = oy + 22;
         small(ox + 5 + Math.floor(hr(3) * 2), fy, 2, nW ? 10 : 8);
         small(ox + 17 + Math.floor(hr(5) * 2), fy, 3, nE ? 10 : 8);
-        // A tiny third foothill in the gap when both sides are open (isolated peak / column)
+        // A tiny third foothill in the gap when both sides are open (isolated peak)
         if (!nW && !nE) small(ox + 12 + jit * 2, fy, 4, 5);
       }
       // Painter order: foothill mounds first (they never overlap another stamp's peaks), then north→south by base line, then west→east
@@ -3140,12 +3174,12 @@
         for (let i = 0; i < p.h; i++) {
           const y = apexY + i;
           const effI = i + (p.blunt ? 1.5 : 0);
-          const notchL = (i > 2 && i < p.h - 2 && ctHash(p.seed, i, 907) < 0.22) ? 1 : 0;
-          const notchR = (i > 2 && i < p.h - 2 && ctHash(p.seed, i, 911) < 0.22) ? 1 : 0;
+          const notchL = (!p.clean && i > 2 && i < p.h - 2 && ctHash(p.seed, i, 907) < 0.22) ? 1 : 0;
+          const notchR = (!p.clean && i > 2 && i < p.h - 2 && ctHash(p.seed, i, 911) < 0.22) ? 1 : 0;
           const xL = p.cx - Math.round(effI * p.sL) + notchL;
           const xR = p.cx + Math.round(effI * p.sR) - notchR;
           const ridgeX = Math.min(xR, p.cx + Math.round(i * p.ridgeK));
-          const foot = i >= p.h - 2;
+          const foot = !p.noFoot && i >= p.h - 2;
           const shadeCrease = i >= shadeStart ? ridgeX + 2 + Math.round((i - shadeStart) * p.sR * 0.5) : -99999;
           for (let x = xL; x <= xR; x++) {
             const lit = x <= ridgeX;
@@ -3164,7 +3198,7 @@
             let col;
             // Pen hatching: short 1px strokes parallel to the lit slope (offset 2 and 4 px in from the edge)
             const hd = x - xL;
-            const hatch = lit && (hd === 2 || hd === 4) && x < ridgeX - 1 && i >= snowLit + 1 && !foot &&
+            const hatch = !p.clean && lit && (hd === 2 || hd === 4) && x < ridgeX - 1 && i >= snowLit + 1 && !foot &&
               ctHash(p.seed, ((i + hd) / 3) | 0, 941 + hd) < 0.55;
             if (i < snowDepth) col = (crease || !lit) ? C.SNOW_SHADE : C.SNOW_LIT;
             else if (crease) col = lit ? C.MID : C.DEPTH;
@@ -3199,7 +3233,9 @@
         const i = y * W + x;
         if (mCol[i] || !occ[i]) continue;
         const rW = x > 0 && mCol[i - 1], rE = x + 1 < W && mCol[i + 1], rN = y > 0 && mCol[i - W], rS = y + 1 < H && mCol[i + W];
-        if (rW || rN) outMark[i] = 2;
+        // Base lines only count as heavy near the bottom of a tile (the contact line); mid-tile shelves under stacked
+        // chain peaks get the light pen line so a N-S chain doesn't read as stacked pine trees.
+        if (rW || (rN && y % T >= 20)) outMark[i] = 2;
         else if (rE || rS) outMark[i] = 1;
       }
       for (let i = 0; i < W * H; i++) if (outMark[i]) mCol[i] = outMark[i] === 2 ? C.OUT : C.SHADOW;
