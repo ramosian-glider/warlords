@@ -255,6 +255,9 @@ Accessible from the main menu after unlocking with the 4-corner gesture (`BL →
 26. **`test_hotseat_min_one_human_guard`:** Verifies Hotseat setup prevents unchecking the last remaining human faction.
 27. **`test_combat_replay_events`:** Verifies `CombatSystem.resolveCombat` emits structured replay events (hits, deaths, town defense flag) and `showBattleModal` renders the 2-row animated stack viewer with `Skip` behavior.
 28. **`test_ai_turn_locks_controls_and_menu_pause`:** Verifies bottom action buttons and Town modal are locked during `AI_TURN`, restored on `PLAYER_TURN`, and that opening/closing the menu pauses/resumes the game.
+29. **`test_connected_terrain_bake_and_cache`:** Verifies the connected terrain canvas is `24px` per tile, cached per map, and rebaked when a new map loads.
+30. **`test_connected_terrain_deterministic`:** Verifies the connected terrain bake is pixel-identical across cache clears and rebakes (no flicker on save/load or redraw).
+31. **`test_connected_terrain_grid_faithful`:** On a synthetic map (isolated peak, E-W/N-S chains, 3×3 massif, lone snow tile, 1-tile snow peninsula, diagonal woods) and a generated map, verifies every passable tile's core (≥ 7px from its edges) shows its true biome, rock never enters a passable tile except the bottom 6 rows directly above a mountain tile, every mountain tile's core is ≥ 55% rock, no rock crosses a mountain tile's east/west edge unless the tile across it is also a mountain (no bridges, lintels or side walls), the 3×3 massif is one continuous range (a summit over each interior 2×2 corner and rock across every interior seam), the N-S chain has no gap at its seams, and 1-tile peninsulas are not thinned.
 
 ---
 
@@ -301,6 +304,36 @@ Accessible from the main menu after unlocking with the 4-corner gesture (`BL →
   - Skeuomorphic warm charcoal-slate, aged iron, and vellum framing; dark-outlined sprites on dark UI cards/drawers sit inside warm-vellum inset wells (`.unit-portrait-well`, `.unit-avatar.pixel-well`).
   - Bottom HUD drawer places `#stack-strip` on its own full-width row when populated so unit stats and `Lv2`/`Lv3`/`Lv4` level badges never truncate on narrow phones.
   - Camera panning is bounded via `clampCamera()` so the map remains inside the viewport.
+- **Connected Terrain (`Options → Terrain`: `Connected` / `Classic`):** see §11.1. Pixel Art mode only; `Classic` draws the per-tile `24×24` sprites from `PixelArt.getTerrainTile` (which the Sprite Editor keeps using).
 - **Opt-In Offline Mode (`sw.js`, `manifest.json`):** Toggleable in `Options` to register a Service Worker caching the single-file app for offline/flight play (automatically reports `LOCAL` when opened directly from `file://`).
 
+### 11.1 Connected Terrain Renderer (`PixelArt.getConnectedTerrainCanvas`)
+Visual-only: the map is baked once per map/towns signature into an offscreen `map.width*24 × map.height*24` canvas and drawn under reachability highlights, towns and units with `imageSmoothingEnabled = false`. Map data, movement, combat and hit-testing are untouched. All randomness is hashed from pixel/tile coordinates, so rebakes are pixel-identical.
+- **Ground (`PLAINS`, `WOODS`, `SNOW`):** mountain tiles first take their surrounding ground biome. Each pixel is then classified from the **exact tile union** with bounded corner rounding, looking only at the 3×3 tile neighbourhood:
+  - *Convex corners* (both orthogonal neighbours differ) are cut with radius `ROUND_R = 8` — the same cut forms the *concave fillet* of the neighbouring biome.
+  - *Checkerboard saddles* (diagonal tile is the same biome): the higher-priority biome (`WOODS > SNOW > PLAINS`) keeps its corner and the other biome's corners are cut with `NECK_R = 10`, so diagonal woods join with a thick neck.
+  - 3-way junctions without a dominant neighbour stay square.
+  - Boundaries wobble by ±`JITTER = 2px` of 10px-cell value noise, then slivers < 3px are removed.
+  - Nothing is pruned: a lone snow tile is an honest rounded patch and a 1-tile peninsula keeps its full width. Pixels ≥ 7px from a tile edge always show the true biome (unit-tested).
+  - Details: 1px darker lip on plains/snow directly south of woods or snow, sparse speckles, feathered snow flecks within 2px outside snow regions, organic dirt patches under towns, and a y-sorted, jittered pine canopy (smaller/sparser trees within 5px of the forest edge, trunks only on the southern edge).
+- **Mountains (transparent overlay after ground/forest):** every mountain tile gets a fill of small peaks, and clusters get **slightly bigger feature peaks** placed by local rules rather than by cutting the range into stamps, so a 2×4 block reads as one range instead of two 2×2 clusters.
+  - *Feature peaks:* a summit (20–22px tall, half-base ≈ 9–10px, heavy snow) straddles the shared corner of every 2×2 window of mountain tiles. Windows overlap, so a 2×4 block gets three summits in a row and a 3×3 block gets four. Every N-S pair of mountain tiles gets a seam peak (15–17px) on the chain spine. Every E-W pair gets one too. If that seam belongs to a 2×2 window, its peak is smaller (12–14px) and shifted 3px off the seam, so it doesn't stack directly in front of or behind a corner summit but still keeps clusters as dense as 1×2 pairs.
+  - *Confinement:* a peak only paints inside the contiguous run of mountain tiles in its base tile row (with a 2px margin, so the `#1f1916` outline stays inside). It may straddle the seam between two mountain tiles, because both squares are blocked, but it never enters a passable tile sideways. It may rise into the tile row directly north by at most `UP_OVERLAP = 6` px over passable ground, or up to nearly the whole tile if every column under it is mountain. Slopes are **fitted** to the run, never clipped, so there are no vertical cliff walls. Peaks that would become needle-thin are lowered.
+  - *Style (inspired by Tolkien's pen-and-ink maps):* dense, graded clusters of small peaks with a near-black shadow face, so a range reads as a dark ink spine.
+  - *Row and isolated tiles:* one steep dominant summit (13–19px tall, half-base ≈ 6.5–8px, the same scale as chain peaks) within ±2px of the tile centre, plus front-rank foothill peaks at the bottom-left and bottom-right. The foothill on an open side is lower, giving a graded `^^^` silhouette. An isolated peak gets a third tiny foothill.
+    - Rows (E-W chains) use non-repeating height tiers (from distance to the range edge), so neighbours alternate between spire and broad massif.
+    - Isolated peaks are a mid or tall summit.
+  - *N-S chains (Tolkien's Misty Mountains):* a mountain tile with a mountain directly north or south (and not part of any 2×2 window) gets three overlapping rows of small peaks (12–14px) instead of one summit.
+    - Each row's spine peak zig-zags ±2px around a spine line. The spine drifts ±2px as a function of the global y, so it continues across tile seams.
+    - Ridges lean west, so the near-black east faces join into one wobbling ink line.
+    - Painting north→south hides each row's base behind the row in front, and mid-tile shelves get the light pen line instead of a heavy base line. Together these avoid the stacked-pine-tree look.
+    - Each row also gets one side spur on the side the spine peak leaves open. Sides alternate by row, so every tile has rock reaching both margins and stays readable with a unit standing on it.
+    - The chain's north end gets a taller snow-capped summit and its south end gets small foothills on both sides.
+    - Rows overlap across every seam, so stacked blocked squares never show a gap (unit-tested).
+  - *2D clusters:* tiles that belong to any 2×2 window get only a sparse fill, because the feature peaks cover the seams and corners. Two small peaks (9–12px) per tile fill the band between rows of corner summits, with one more on an open north rim and a front rank of foothills on an open south rim.
+  - *Rasterisation:* peaks are painted north→south (foothill mounds first). Each has a lit west face and a shaded east face, split by a near-vertical ridge line with a `#b0bec5` highlight.
+    - The shadow face is near-black `#263238`, with a `#37474f` rim and sparse pen strokes parallel to the east slope.
+    - The lit face carries short 1px `#78909c` hatching strokes parallel to its slope, 1–2 creases, optional blunt tops and 1px crag notches. Snow styles are heavy (jagged fingers, extra snow down creases), patchy, light tip and bare; shaded snow is a cool lavender `#aab4c8`.
+  - *Depth lines:* a front peak gets a `#263238` line where its crest or flank overlaps an earlier peak. The merged silhouette gets a variable-weight exterior ink line: heavy `#1f1916` on the shadow (east) side and along the base (bottom 4 rows of a tile with passable ground below), where it forms the contact line with one darker ground row beneath; a lighter `#455a64` pen line on the lit west and top edges.
+- **Grid:** a faint 1px grid (`12%` black, `7%` on snow) is drawn in screen space over the baked terrain, under highlights, towns and units.
 
